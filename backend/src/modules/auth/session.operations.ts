@@ -28,6 +28,10 @@ export const createSession = async (userId: string, ip?: string, userAgent?: str
   return { token, expiresAt };
 };
 
+// A clinic becomes read-only when it is suspended or its trial is over.
+export const isClosed = (organization: { status: string; trialEndsAt: Date | null }): boolean =>
+  organization.status === "SUSPENDED" || (organization.status === "TRIAL" && organization.trialEndsAt !== null && organization.trialEndsAt <= new Date());
+
 type ResolvedSession = { auth: AuthContext; renewedUntil: Date | null };
 
 // Finds a live session, loads current permissions and extends the idle time.
@@ -38,7 +42,7 @@ export const resolveSession = async (token: string): Promise<ResolvedSession | n
       user: {
         select: {
           id: true, firstName: true, lastName: true, organizationId: true, status: true,
-          organization: { select: { timezone: true } }, doctor: { select: { id: true } },
+          isPlatformAdmin: true, organization: { select: { timezone: true, status: true, trialEndsAt: true } }, doctor: { select: { id: true } },
           locations: { select: { locationId: true } },
           roles: { select: { role: { select: { permissions: { select: { permissionKey: true } } } } } },
         },
@@ -54,7 +58,7 @@ export const resolveSession = async (token: string): Promise<ResolvedSession | n
     userId: user.id, userName: `${user.firstName} ${user.lastName}`, sessionId: session.id,
     organizationId: user.organizationId, timezone: user.organization.timezone, permissions,
     locationIds: permissions.has("locations.all") ? null : user.locations.map((item) => item.locationId),
-    doctorId: user.doctor?.id ?? null,
+    doctorId: user.doctor?.id ?? null, isPlatformAdmin: user.isPlatformAdmin, isReadOnly: isClosed(user.organization),
   };
   // Written at most once a minute to avoid an update on every request.
   if (now - session.lastSeenAt.getTime() < 60_000) return { auth, renewedUntil: null };

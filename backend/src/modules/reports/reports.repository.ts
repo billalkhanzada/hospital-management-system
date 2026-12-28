@@ -7,6 +7,7 @@ export type ReportScope = {
   range: { gte: Date; lt: Date };
   // Minutes ahead of UTC, used to group rows by local day.
   offset: number;
+  allLocations: boolean;
 };
 
 const DAILY_SOURCES = {
@@ -53,3 +54,14 @@ export const countStaffActions = (scope: ReportScope) =>
     by: ["userId"], where: { organizationId: scope.organizationId, createdAt: scope.range, user: { locations: { some: { locationId: { in: scope.locationIds } } } } },
     _count: { _all: true }, _max: { createdAt: true },
   });
+
+// Loads every part of the profit report. Salaries belong to the whole clinic, not to one location.
+export const sumProfit = async (scope: ReportScope) => {
+  const [payments, deposits, expenses, payroll] = await Promise.all([
+    prisma.payment.groupBy({ by: ["locationId", "kind"], where: { ...inScope(scope), createdAt: scope.range, method: { not: "ADVANCE" } }, _sum: { amount: true } }),
+    prisma.creditEntry.groupBy({ by: ["locationId"], where: { ...inScope(scope), createdAt: scope.range, invoiceId: null }, _sum: { amount: true } }),
+    prisma.expense.groupBy({ by: ["locationId"], where: { ...inScope(scope), voidedAt: null, spentOn: { gte: new Date(scope.range.gte.getTime() + scope.offset * 60_000), lt: new Date(scope.range.lt.getTime() + scope.offset * 60_000) } }, _sum: { amount: true } }),
+    scope.allLocations ? prisma.payrollRun.aggregate({ where: { organizationId: scope.organizationId, status: "PAID", paidAt: scope.range }, _sum: { total: true } }) : null,
+  ]);
+  return { payments, deposits, expenses, payroll: payroll?._sum.total ?? null };
+};

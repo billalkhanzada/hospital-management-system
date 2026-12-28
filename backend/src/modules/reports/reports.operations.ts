@@ -1,5 +1,6 @@
 import { assertCan, can, locationScope, type AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
+import { toCsv } from "../../common/csv.js";
 import { Decimal, sumMoney, toMoney } from "../../common/money.js";
 import { dateRange, offsetMinutes } from "../../common/time.js";
 import { prisma } from "../../database/prisma.js";
@@ -87,7 +88,7 @@ const revenueReport = async (context: Context): Promise<Report> => {
   return toReport([text("location", "Location"), count("invoices", "Invoices"), amount("subtotal", "Subtotal"), amount("discount", "Discounts"), amount("tax", "Tax"), amount("total", "Invoiced"), amount("balance", "Outstanding")], rows);
 };
 
-const METHOD_LABELS = { CASH: "Cash", CARD: "Card", BANK_TRANSFER: "Bank transfer", INSURANCE: "Insurance", OTHER: "Other" } as const;
+const METHOD_LABELS = { CASH: "Cash", CARD: "Card", WALLET: "Mobile wallet", ONLINE: "Online", ADVANCE: "From advance payment", BANK_TRANSFER: "Bank transfer", INSURANCE: "Insurance", OTHER: "Other" } as const;
 
 const paymentReport = async (context: Context): Promise<Report> => {
   const groups = await repository.sumPayments(context, "method");
@@ -99,6 +100,19 @@ const paymentReport = async (context: Context): Promise<Report> => {
     return { method: METHOD_LABELS[method], payments: paid?._count._all ?? 0, received: toMoney(paid?._sum.amount), refunded: toMoney(refunded?._sum.amount), net: toMoney(net) };
   });
   return toReport([text("method", "Method"), count("payments", "Payments"), amount("received", "Received"), amount("refunded", "Refunded"), amount("net", "Net")], rows);
+};
+
+// Compares money received with money spent. Advance payments count once, when they arrive.
+const profitReport = async (context: Context): Promise<Report> => {
+  const { payments, deposits, expenses, payroll } = await repository.sumProfit(context);
+  const rows = context.locationIds.map((id) => {
+    const paid = sumMoney(payments.filter((row) => row.locationId === id).map((row) => (row._sum.amount ?? new Decimal(0)).times(row.kind === "PAYMENT" ? 1 : -1)));
+    const received = paid.plus(deposits.find((row) => row.locationId === id)?._sum.amount ?? 0);
+    const spent = expenses.find((row) => row.locationId === id)?._sum.amount ?? new Decimal(0);
+    return { location: context.locationNames.get(id) ?? "", received: toMoney(received), expenses: toMoney(spent), profit: toMoney(received.minus(spent)) };
+  });
+  const pay = toMoney(payroll);
+  return toReport([text("location", "Location"), amount("received", "Received"), amount("expenses", "Spent"), amount("profit", "Profit")], payroll ? [...rows, { location: "Paid salaries", received: "0.00", expenses: pay, profit: toMoney(payroll.negated()) }] : rows);
 };
 
 // Compares locations. Money columns appear only with financial access.
@@ -121,32 +135,24 @@ const locationReport = async (context: Context): Promise<Report> => {
 
 const REPORTS: Record<ReportKind, (context: Context) => Promise<Report>> = {
   appointments: appointmentReport, patients: dailyReport("patients", "New patients"), visits: dailyReport("visits", "Visits"), doctors: doctorReport,
-  staff: staffReport, revenue: revenueReport, payments: paymentReport, locations: locationReport,
+  staff: staffReport, revenue: revenueReport, payments: paymentReport, profit: profitReport, locations: locationReport,
 };
 
 // Runs one report for the chosen dates and permitted locations.
 export const runReport = async (auth: AuthContext, kind: ReportKind, query: ReportQuery): Promise<Report> => {
-  if (kind === "revenue" || kind === "payments") assertCan(auth, "reports.financial");
+  if (kind === "revenue" || kind === "payments" || kind === "profit") assertCan(auth, "reports.financial");
   if (kind === "staff") assertCan(auth, "users.view");
   const locations = await prisma.location.findMany({ where: { organizationId: auth.organizationId, id: locationScope(auth, query.locationId) }, select: { id: true, name: true }, orderBy: { name: "asc" } });
   const range = dateRange(query.from, query.to, auth.timezone);
   return REPORTS[kind]({
     organizationId: auth.organizationId, locationIds: locations.map((location) => location.id), locationNames: new Map(locations.map((location) => [location.id, location.name])),
-    range, offset: offsetMinutes(range.gte, auth.timezone), financial: can(auth, "reports.financial"),
+    range, allLocations: auth.locationIds === null && !query.locationId, offset: offsetMinutes(range.gte, auth.timezone), financial: can(auth, "reports.financial"),
   });
-};
-
-// Quotes a cell and stops spreadsheets from running it as a formula.
-const toCsvCell = (value: string | number | null | undefined): string => {
-  const raw = String(value ?? "");
-  const safe = typeof value === "string" && /^[=+\-@\t\r]/.test(raw) && Number.isNaN(Number(raw)) ? `'${raw}` : raw;
-  return `"${safe.replaceAll('"', '""')}"`;
 };
 
 // Exports a report as CSV that Excel opens correctly.
 export const exportReport = async (auth: AuthContext, kind: ReportKind, query: ReportQuery): Promise<string> => {
   const { columns, rows, totals } = await runReport(auth, kind, query);
   await writeAudit(prisma, auth, "report.exported", "Report", null, { kind, from: query.from, to: query.to });
-  const lines = [...rows, ...(totals ? [totals] : [])].map((row) => columns.map((column) => toCsvCell(row[column.key])).join(","));
-  return `\uFEFF${[columns.map((column) => toCsvCell(column.label)).join(","), ...lines].join("\r\n")}`;
+  return toCsv([columns.map((column) => column.label), ...[...rows, ...(totals ? [totals] : [])].map((row) => columns.map((column) => row[column.key]))]);
 };

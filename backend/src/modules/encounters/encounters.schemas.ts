@@ -62,7 +62,9 @@ export const treatmentPlanSchema = Yup.object({
 
 export const prescriptionSchema = Yup.object({
   notes: optionalText("Notes", 2000),
+  overrideReason: optionalText("Reason", 255),
   items: Yup.array().of(Yup.object({
+    medicineId: optionalId("Medicine"),
     medicine: requiredText("Medicine", 150),
     dosage: requiredText("Dosage", 80),
     frequency: requiredText("Frequency", 80),
@@ -70,6 +72,8 @@ export const prescriptionSchema = Yup.object({
     instructions: optionalText("Instructions", 255),
   })).min(1, "Add at least one medicine").max(30).required(),
 });
+
+export const safetySchema = Yup.object({ items: Yup.array().of(Yup.object({ medicineId: optionalId("Medicine"), medicine: requiredText("Medicine", 150) })).max(30).required() });
 
 export const prescriptionQuerySchema = Yup.object({
   ...pageFields, status: choice(PrescriptionStatus, "Status"), patientId: optionalId("Patient"), locationId: optionalId("Location"), search: optionalText("Search", 80),
@@ -89,5 +93,6 @@ export type VitalsInput = Yup.InferType<typeof vitalsSchema>;
 export type DiagnosisInput = Yup.InferType<typeof diagnosisSchema>;
 export type TreatmentPlanInput = Yup.InferType<typeof treatmentPlanSchema>;
 export type PrescriptionInput = Yup.InferType<typeof prescriptionSchema>;
+export type SafetyInput = Yup.InferType<typeof safetySchema>;
 export type PrescriptionQuery = Yup.InferType<typeof prescriptionQuerySchema>;
 export type SubmissionInput = { formId: string; answers: object };

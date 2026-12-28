@@ -1,6 +1,6 @@
 import * as Yup from "yup";
 import { pageFields } from "../../common/pagination.js";
-import { AppointmentStatus, AppointmentType } from "../../generated/prisma/enums.js";
+import { AppointmentMode, AppointmentStatus, AppointmentType } from "../../generated/prisma/enums.js";
 import { choice, optionalDate, optionalId, optionalText, requiredId, requiredInstant, requiredText } from "../../validators/fields.js";
 
 const statuses = Object.values(AppointmentStatus);
@@ -31,6 +31,7 @@ export const createAppointmentSchema = Yup.object({
   startsAt: requiredInstant("Time"),
   duration,
   reason: optionalText("Reason", 255),
+  mode: choice(AppointmentMode, "Visit type").default("IN_PERSON"),
 });
 
 export const updateAppointmentSchema = Yup.object({

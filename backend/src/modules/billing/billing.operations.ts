@@ -1,7 +1,7 @@
 import { assertCan, type AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
 import { conflict, invalid, notFound } from "../../common/errors.js";
-import { Decimal } from "../../common/money.js";
+import { Decimal, roundMoney, sumMoney } from "../../common/money.js";
 import { toPage } from "../../common/pagination.js";
 import { nextNumber } from "../../common/sequence.js";
 import { dateOnly } from "../../common/time.js";
@@ -12,6 +12,7 @@ import { getActiveDoctor } from "../appointments/availability.operations.js";
 import { getActiveLocation } from "../locations/locations.operations.js";
 import { createNotification, findRecipients } from "../notifications/notifications.repository.js";
 import { getActivePatient } from "../patients/patients.operations.js";
+import { cancelPlan } from "../plans/plans.operations.js";
 import * as repository from "./billing.repository.js";
 import type { CreateInvoiceInput, InvoiceQuery, PaymentInput, ServiceInput } from "./billing.schemas.js";
 import { calculateTotals, settle, toLine, type InvoiceLine } from "./invoice-math.js";
@@ -41,6 +42,34 @@ const buildLines = async (auth: AuthContext, input: CreateInvoiceInput): Promise
   return [toLine(null, `Consultation - Dr. ${doctor.user.firstName} ${doctor.user.lastName}`, 1, doctor.consultationFee), ...lines];
 };
 
+type NewInvoice = { locationId: string; patientId: string; lines: InvoiceLine[]; discount?: Decimal; appointmentId?: string | null; notes?: string | null; dueOn?: string | null };
+
+// Saves an invoice inside a transaction. Every kind of sale goes through here.
+export const issueInvoice = async (tx: Prisma.TransactionClient, auth: AuthContext, input: NewInvoice) => {
+  const { taxRate } = await tx.organization.findUniqueOrThrow({ where: { id: auth.organizationId }, select: { taxRate: true } });
+  const totals = calculateTotals(input.lines, input.discount ?? new Decimal(0), taxRate);
+  if (totals.discount.greaterThan(totals.subtotal)) throw invalid("The discount is larger than the subtotal.", { discount: "Discount cannot be more than the subtotal" });
+  const invoiceNumber = await nextNumber(tx, auth.organizationId, "invoice");
+  const invoice = await tx.invoice.create({
+    data: {
+      organizationId: auth.organizationId, locationId: input.locationId, patientId: input.patientId, appointmentId: input.appointmentId, invoiceNumber,
+      ...totals, ...settle(totals.total, new Decimal(0)), notes: input.notes, dueOn: dateOnly(input.dueOn), createdById: auth.userId, items: { create: input.lines },
+    },
+    select: { id: true, invoiceNumber: true, total: true },
+  });
+  await writeAudit(tx, auth, "invoice.created", "Invoice", invoice.id);
+  return invoice;
+};
+
+// Finds the best discount from the patient's paid-up memberships.
+const membershipDiscount = async (organizationId: string, patientId: string): Promise<Decimal> => {
+  const plan = await prisma.patientPlan.findFirst({
+    where: { organizationId, patientId, expiresOn: { gte: dateOnly(new Date().toISOString().slice(0, 10)) as Date }, plan: { kind: "MEMBERSHIP" }, invoice: { status: "PAID" } },
+    orderBy: { plan: { discountPercent: "desc" } }, select: { plan: { select: { discountPercent: true } } },
+  });
+  return plan?.plan.discountPercent ?? new Decimal(0);
+};
+
 // Creates an invoice with totals calculated on the server.
 export const createInvoice = async (auth: AuthContext, input: CreateInvoiceInput) => {
   await getActiveLocation(auth, input.locationId);
@@ -51,25 +80,13 @@ export const createInvoice = async (auth: AuthContext, input: CreateInvoiceInput
     throw invalid("The appointment does not belong to this patient and location.");
   }
   const lines = await buildLines(auth, input);
-  const { taxRate } = await prisma.organization.findUniqueOrThrow({ where: { id: auth.organizationId }, select: { taxRate: true } });
-  const totals = calculateTotals(lines, discount, taxRate);
-  if (discount.greaterThan(totals.subtotal)) throw invalid("The discount is larger than the subtotal.", { discount: "Discount cannot be more than the subtotal" });
-  return inTransaction(async (tx) => {
-    const invoiceNumber = await nextNumber(tx, auth.organizationId, "invoice");
-    const invoice = await tx.invoice.create({
-      data: {
-        organizationId: auth.organizationId, locationId: input.locationId, patientId: input.patientId, appointmentId: input.appointmentId, invoiceNumber,
-        ...totals, ...settle(totals.total, new Decimal(0)), notes: input.notes, dueOn: dateOnly(input.dueOn), createdById: auth.userId, items: { create: lines },
-      },
-      select: { id: true, invoiceNumber: true },
-    });
-    await writeAudit(tx, auth, "invoice.created", "Invoice", invoice.id);
-    return invoice;
-  });
+  const percent = await membershipDiscount(auth.organizationId, input.patientId);
+  const memberSaving = roundMoney(sumMoney(lines.map((line) => line.total)).minus(discount).times(percent).dividedBy(100));
+  return inTransaction((tx) => issueInvoice(tx, auth, { ...input, lines, discount: discount.plus(memberSaving.greaterThan(0) ? memberSaving : 0) }));
 };
 
 // Locks an invoice so two cashiers cannot change its balance together.
-const lockInvoice = async (tx: Prisma.TransactionClient, auth: AuthContext, id: string) => {
+export const lockInvoice = async (tx: Prisma.TransactionClient, auth: AuthContext, id: string) => {
   await tx.$queryRaw`SELECT id FROM invoices WHERE id = ${id} FOR UPDATE`;
   const invoice = await tx.invoice.findFirst({ where: { id, ...repository.invoiceScope(auth) } });
   if (!invoice) throw notFound("Invoice");
@@ -86,8 +103,7 @@ const notifyFinance = async (tx: Prisma.TransactionClient, auth: AuthContext, lo
 };
 
 // Records a payment or refund once and updates the balance.
-const recordMovement = (auth: AuthContext, invoiceId: string, kind: PaymentKind, input: PaymentInput & { reason?: string }): Promise<{ id: string }> =>
-  inTransaction(async (tx) => {
+export const recordMovement = async (tx: Prisma.TransactionClient, auth: AuthContext, invoiceId: string, kind: PaymentKind, input: PaymentInput & { reason?: string }): Promise<{ id: string }> => {
     const invoice = await lockInvoice(tx, auth, invoiceId);
     const repeated = await tx.payment.findUnique({ where: { requestKey: input.requestKey }, select: { id: true, invoiceId: true, kind: true } });
     if (repeated) {
@@ -112,16 +128,17 @@ const recordMovement = (auth: AuthContext, invoiceId: string, kind: PaymentKind,
     await notifyFinance(tx, auth, invoice.locationId, `${kind === "PAYMENT" ? "Payment" : "Refund"} recorded for ${invoice.invoiceNumber}`, invoiceId);
     await writeAudit(tx, auth, kind === "PAYMENT" ? "payment.recorded" : "refund.recorded", "Invoice", invoiceId, { paymentId: payment.id, amount: input.amount });
     return payment;
-  });
+};
 
-export const recordPayment = (auth: AuthContext, invoiceId: string, input: PaymentInput) => recordMovement(auth, invoiceId, "PAYMENT", input);
-export const recordRefund = (auth: AuthContext, invoiceId: string, input: PaymentInput & { reason: string }) => recordMovement(auth, invoiceId, "REFUND", input);
+export const recordPayment = (auth: AuthContext, invoiceId: string, input: PaymentInput) => inTransaction((tx) => recordMovement(tx, auth, invoiceId, "PAYMENT", input));
+export const recordRefund = (auth: AuthContext, invoiceId: string, input: PaymentInput & { reason: string }) => inTransaction((tx) => recordMovement(tx, auth, invoiceId, "REFUND", input));
 
 // Voids an unpaid invoice. The record and its number are kept.
 export const voidInvoice = (auth: AuthContext, id: string, voidReason: string): Promise<void> =>
   inTransaction(async (tx) => {
     const invoice = await lockInvoice(tx, auth, id);
     if (invoice.paid.greaterThan(0)) throw conflict("Refund the payments before voiding this invoice.");
+    await cancelPlan(tx, id);
     await tx.invoice.update({ where: { id }, data: { status: "VOID", voidedAt: new Date(), voidReason, balance: 0 } });
     await writeAudit(tx, auth, "invoice.voided", "Invoice", id);
   });

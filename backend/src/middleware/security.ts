@@ -17,6 +17,8 @@ export const requestId = (request: AuthedRequest, response: Response, next: Next
 // Blocks cross-site writes: browsers cannot send this header from another origin.
 export const csrfCheck = (request: Request, response: Response, next: NextFunction): void => {
   if (SAFE_METHODS.includes(request.method)) return next();
+  // These routes ignore cookies and prove the sender with a signature or an API key.
+  if (/^\/api\/(webhooks|interop)\//.test(request.path)) return next();
   const origin = request.get("origin");
   const trusted = request.get("x-requested-with") === "clinic-web" && (!origin || origin === env.WEB_ORIGIN);
   if (trusted) return next();
@@ -33,3 +35,8 @@ export const authLimiter = rateLimit({
 });
 
 export const resetLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: tooMany });
+
+// Public forms such as bookings and sign-ups are limited per address.
+export const publicLimiter = rateLimit({
+  windowMs: 60 * 60_000, limit: 60, skip: (request) => SAFE_METHODS.includes(request.method), standardHeaders: "draft-8", legacyHeaders: false, message: tooMany,
+});

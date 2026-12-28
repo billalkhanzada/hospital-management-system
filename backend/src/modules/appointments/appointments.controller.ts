@@ -39,6 +39,11 @@ export class AppointmentsController {
     return operations.setAppointmentStatus(auth, id, body.status);
   }
 
+  @RequirePermission("appointments.update") @Post(":id/call") @HttpCode(204)
+  call(@Auth() auth: AuthContext, @Param("id", idPipe) id: string) {
+    return operations.callPatient(auth, id);
+  }
+
   @RequirePermission("appointments.cancel") @Post(":id/cancel") @HttpCode(204) @YupBody(schemas.cancelSchema)
   cancel(@Auth() auth: AuthContext, @Param("id", idPipe) id: string, @Body(yupPipe(schemas.cancelSchema)) body: { reason: string }) {
     return operations.cancelAppointment(auth, id, body.reason);

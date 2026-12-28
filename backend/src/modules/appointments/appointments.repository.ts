@@ -4,10 +4,12 @@ import { dateRange } from "../../common/time.js";
 import type { Db } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { AppointmentStatus } from "../../generated/prisma/enums.js";
+import { videoLink } from "../messages/appointment-messages.js";
 import type { AppointmentQuery } from "./appointments.schemas.js";
 
 export const appointmentSelect = {
-  id: true, type: true, status: true, startsAt: true, endsAt: true, reason: true, cancelReason: true, checkedInAt: true, completedAt: true,
+  id: true, type: true, status: true, startsAt: true, endsAt: true, reason: true, cancelReason: true, checkedInAt: true, completedAt: true, mode: true, source: true, videoRoom: true, tokenNumber: true, calledAt: true,
+  organization: { select: { videoBaseUrl: true } },
   patient: { select: { id: true, firstName: true, lastName: true, patientNumber: true, phone: true } },
   doctor: { select: { id: true, specialty: true, user: { select: { firstName: true, lastName: true } } } },
   location: { select: { id: true, name: true, timezone: true } },
@@ -17,8 +19,8 @@ export const appointmentSelect = {
 type AppointmentRow = Prisma.AppointmentGetPayload<{ select: typeof appointmentSelect }>;
 
 // Flattens the doctor's name and visit id for the frontend.
-export const toAppointment = ({ doctor, encounter, ...row }: AppointmentRow) => ({
-  ...row, encounterId: encounter?.id ?? null,
+export const toAppointment = ({ doctor, encounter, organization, videoRoom, ...row }: AppointmentRow) => ({
+  ...row, videoLink: videoLink(organization.videoBaseUrl, videoRoom), encounterId: encounter?.id ?? null,
   doctor: { id: doctor.id, specialty: doctor.specialty, firstName: doctor.user.firstName, lastName: doctor.user.lastName },
 });
 

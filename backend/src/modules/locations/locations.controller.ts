@@ -29,6 +29,11 @@ export class LocationsController {
     return operations.updateLocation(auth, id, body);
   }
 
+  @RequirePermission("locations.manage") @Post(":id/screen")
+  screen(@Auth() auth: AuthContext, @Param("id", idPipe) id: string) {
+    return operations.renewDisplayKey(auth, id);
+  }
+
   @RequirePermission("locations.manage") @Patch(":id/status") @HttpCode(204) @YupBody(locationStatusSchema)
   setStatus(@Auth() auth: AuthContext, @Param("id", idPipe) id: string, @Body(yupPipe(locationStatusSchema)) body: { isActive: boolean }) {
     return operations.setLocationStatus(auth, id, body.isActive);

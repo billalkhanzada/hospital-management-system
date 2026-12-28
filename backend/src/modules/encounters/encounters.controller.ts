@@ -65,6 +65,11 @@ export class EncountersController {
     return entries.submitForm(auth, id, body);
   }
 
+  @RequirePermission("prescriptions.create") @Post(":id/prescriptions/check") @HttpCode(200) @YupBody(schemas.safetySchema)
+  checkSafety(@Auth() auth: AuthContext, @Param("id", idPipe) id: string, @Body(yupPipe(schemas.safetySchema)) body: schemas.SafetyInput) {
+    return entries.previewSafety(auth, id, body);
+  }
+
   @RequirePermission("prescriptions.create") @Post(":id/prescriptions") @YupBody(schemas.prescriptionSchema)
   addPrescription(@Auth() auth: AuthContext, @Param("id", idPipe) id: string, @Body(yupPipe(schemas.prescriptionSchema)) body: schemas.PrescriptionInput) {
     return entries.addPrescription(auth, id, body);

@@ -1,6 +1,7 @@
 import { Logger } from "@nestjs/common";
 import { Queue, Worker } from "bullmq";
 import { env } from "../config/env.js";
+import { deliverMessage, deliverText, type DirectText } from "../modules/messages/messages.operations.js";
 import { sendMail, type Mail } from "./mail.js";
 import { runMaintenance } from "./reminders.js";
 
@@ -15,6 +16,8 @@ queue?.on("error", (error) => logger.error(`Redis: ${error.message}`));
 // Runs one job by name. Used by the BullMQ worker and by the in-process runner.
 const runJob = async (name: string, data: unknown): Promise<void> => {
   if (name === "mail") await sendMail(data as Mail);
+  if (name === "message") await deliverMessage(data as string);
+  if (name === "text") await deliverText(data as DirectText);
   if (name === "reminders") await runMaintenance();
 };
 
@@ -28,6 +31,24 @@ export const queueMail = async (mail: Mail): Promise<void> => {
     return;
   }
   await queue.add("mail", mail, { attempts: 5, backoff: { type: "exponential", delay: 5_000 }, removeOnComplete: true, removeOnFail: 100 });
+};
+
+// Queues a text that must not be stored, such as a sign-in code.
+export const queueText = async (text: DirectText): Promise<void> => {
+  if (!queue) {
+    setImmediate(() => void runJob("text", text).catch(logFailure("text")));
+    return;
+  }
+  await queue.add("text", text, { attempts: 3, backoff: { type: "exponential", delay: 3_000 }, removeOnComplete: true, removeOnFail: true });
+};
+
+// Queues a stored patient message.
+export const queueMessage = async (id: string): Promise<void> => {
+  if (!queue) {
+    setImmediate(() => void runJob("message", id).catch(logFailure("message")));
+    return;
+  }
+  await queue.add("message", id, { attempts: 5, backoff: { type: "exponential", delay: 5_000 }, removeOnComplete: true, removeOnFail: 100 });
 };
 
 // Starts background work: BullMQ with Redis, or a timer in development.

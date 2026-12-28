@@ -5,14 +5,14 @@ import * as Yup from "yup";
 import { Auth, RequirePermission, type AuthContext } from "../../common/auth-context.js";
 import { YupBody } from "../../common/swagger.js";
 import { env } from "../../config/env.js";
-import type { HistoryStatus } from "../../generated/prisma/enums.js";
-import { optionalId } from "../../validators/fields.js";
+import { DocumentCategory, type HistoryStatus } from "../../generated/prisma/enums.js";
+import { choice, optionalDate, optionalId, optionalText } from "../../validators/fields.js";
 import { idPipe, yupPipe } from "../../validators/yup.pipe.js";
 import * as documents from "./documents.operations.js";
 import * as operations from "./patients.operations.js";
 import * as schemas from "./patients.schemas.js";
 
-const uploadBodySchema = Yup.object({ encounterId: optionalId("Visit") });
+const uploadBodySchema = Yup.object({ encounterId: optionalId("Visit"), category: choice(DocumentCategory, "Category").default("DOCUMENT"), bodyArea: optionalText("Body area", 80), takenOn: optionalDate("Date taken") });
 const uploadLimits = { limits: { fileSize: env.UPLOAD_MAX_MB * 1024 * 1024, files: 1, fields: 5 } };
 
 @ApiTags("Patients")
@@ -70,9 +70,9 @@ export class PatientsController {
   @UseInterceptors(FileInterceptor("file", uploadLimits))
   upload(
     @Auth() auth: AuthContext, @Param("id", idPipe) id: string,
-    @UploadedFile() file: documents.UploadedDocument | undefined, @Body(yupPipe(uploadBodySchema)) body: { encounterId?: string | null },
+    @UploadedFile() file: documents.UploadedDocument | undefined, @Body(yupPipe(uploadBodySchema)) body: Yup.InferType<typeof uploadBodySchema>,
   ) {
-    return documents.saveDocument(auth, id, file, body.encounterId);
+    return documents.saveDocument(auth, id, file, body);
   }
 
   @RequirePermission("patients.documents") @Get(":id/documents/:documentId")

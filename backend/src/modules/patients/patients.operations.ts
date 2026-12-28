@@ -31,7 +31,7 @@ export const getActivePatient = async (auth: AuthContext, id: string, db: Db = p
 };
 
 // Identifies the same person by name, birth date and phone.
-const toIdentityKey = (input: PatientInput): string =>
+export const toIdentityKey = (input: Pick<PatientInput, "firstName" | "lastName" | "dateOfBirth" | "phone">): string =>
   sha256([input.firstName, input.lastName, input.dateOfBirth, input.phone.replace(/\D/g, "")].join("|").toLowerCase());
 
 const toRecord = (input: PatientInput) => ({ ...input, dateOfBirth: new Date(`${input.dateOfBirth}T00:00:00Z`), identityKey: toIdentityKey(input) });

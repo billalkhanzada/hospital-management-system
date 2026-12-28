@@ -1,7 +1,7 @@
-import { DEFAULT_ROLES, PERMISSIONS } from "../src/common/permissions.js";
-import { inTransaction } from "../src/database/prisma.js";
-import type { Specialty } from "../src/generated/prisma/enums.js";
-import type { FormField } from "../src/modules/specialty-forms/specialty-forms.schemas.js";
+import { DEFAULT_ROLES, PERMISSIONS } from "../../common/permissions.js";
+import { inTransaction } from "../../database/prisma.js";
+import type { OrganizationStatus, Specialty } from "../../generated/prisma/enums.js";
+import type { FormField } from "../specialty-forms/specialty-forms.schemas.js";
 
 const field = (key: string, label: string, type: FormField["type"], options: string[] = [], required = false): FormField => ({ key, label, type, options, required });
 
@@ -35,7 +35,32 @@ const STARTER_FORMS: { key: string; name: string; specialty: Specialty; fields: 
   },
 ];
 
-type NewOrganization = { name: string; slug: string; timezone: string; currency: string; taxRate?: string };
+// A short starting list. Each clinic must review and complete it.
+const STARTER_MEDICINES = [
+  ["Paracetamol", "paracetamol", null, "500 mg", "Three times a day"], ["Ibuprofen", "ibuprofen", "NSAID", "400 mg", "Three times a day"], ["Amoxicillin", "amoxicillin", "Penicillin", "500 mg", "Three times a day"],
+  ["Co-amoxiclav", "amoxicillin, clavulanic acid", "Penicillin", "625 mg", "Twice a day"], ["Aspirin", "aspirin", "NSAID", "75 mg", "Once a day"], ["Warfarin", "warfarin", null, "5 mg", "Once a day"], ["Metformin", "metformin", null, "500 mg", "Twice a day"],
+  ["Amlodipine", "amlodipine", null, "5 mg", "Once a day"], ["Omeprazole", "omeprazole", null, "20 mg", "Once a day"], ["Clopidogrel", "clopidogrel", null, "75 mg", "Once a day"], ["Cetirizine", "cetirizine", null, "10 mg", "Once a day"],
+] as const;
+const STARTER_INTERACTIONS = [
+  ["ibuprofen", "warfarin", "SEVERE", "Raises the risk of serious bleeding."], ["aspirin", "warfarin", "SEVERE", "Raises the risk of serious bleeding."], ["clopidogrel", "omeprazole", "MODERATE", "Omeprazole can make clopidogrel less effective."],
+  ["aspirin", "ibuprofen", "MODERATE", "Ibuprofen can reduce the heart protection of aspirin and raise bleeding risk."],
+] as const;
+const SOAP = "Subjective:\n\nObjective:\n\nAssessment:\n\nPlan:\n";
+const STARTER_INTAKE = [
+  field("mainConcern", "What would you like help with?", "textarea", [], true), field("allergies", "Do you have any allergies?", "textarea"), field("medicines", "Which medicines do you take now?", "textarea"),
+  field("conditions", "Do you have any of these?", "multiselect", ["Diabetes", "High blood pressure", "Heart disease", "Asthma", "None"]), field("pregnant", "Pregnant or breastfeeding", "checkbox"),
+];
+const CONSENT = "I have been told about the treatment, its benefits, its risks and the other choices. My questions were answered. I agree to the treatment and know that I can change my mind before it starts.";
+
+const starterContent = () => ({
+  forms: { create: STARTER_FORMS },
+  medicines: { create: STARTER_MEDICINES.map(([name, ingredients, allergyGroup, strength, frequency]) => ({ name, ingredients, allergyGroup, strength, frequency })) },
+  drugInteractions: { create: STARTER_INTERACTIONS.map(([first, second, severity, advice]) => ({ first, second, severity, advice })) },
+  noteTemplates: { create: { name: "SOAP note", notes: SOAP } },
+  formTemplates: { create: [{ kind: "INTAKE" as const, name: "New patient form", fields: STARTER_INTAKE }, { kind: "CONSENT" as const, name: "Treatment consent", body: CONSENT, fields: [] }] },
+});
+
+type NewOrganization = { name: string; slug: string; timezone: string; currency: string; taxRate?: string; status?: OrganizationStatus; trialEndsAt?: Date };
 
 // Creates a clinic with the built-in roles and starter specialty forms.
 export const createOrganization = (input: NewOrganization) =>
@@ -44,7 +69,7 @@ export const createOrganization = (input: NewOrganization) =>
       const data = { module: key.split(".")[0] ?? key, description };
       await tx.permission.upsert({ where: { key }, create: { key, ...data }, update: data });
     }
-    const organization = await tx.organization.create({ data: { ...input, specialties: ["GENERAL", "DENTAL", "DERMATOLOGY", "PHYSIOTHERAPY"], forms: { create: STARTER_FORMS } } });
+    const organization = await tx.organization.create({ data: { ...input, specialties: ["GENERAL", "DENTAL", "DERMATOLOGY", "PHYSIOTHERAPY"], ...starterContent() } });
     const roles: Record<string, string> = {};
     for (const role of DEFAULT_ROLES) {
       const created = await tx.role.create({

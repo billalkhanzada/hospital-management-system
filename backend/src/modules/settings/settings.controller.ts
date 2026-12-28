@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Put, Query } from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
+import { Body, Controller, Delete, Get, HttpCode, Param, Put, Query, UploadedFile, UseInterceptors } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { ApiConsumes, ApiTags } from "@nestjs/swagger";
 import { Auth, RequirePermission, type AuthContext } from "../../common/auth-context.js";
 import { YupBody } from "../../common/swagger.js";
 import { idPipe, yupPipe } from "../../validators/yup.pipe.js";
@@ -17,6 +18,12 @@ export class SettingsController {
   @RequirePermission("settings.manage") @Put("settings") @HttpCode(204) @YupBody(schemas.settingsSchema)
   update(@Auth() auth: AuthContext, @Body(yupPipe(schemas.settingsSchema)) body: schemas.SettingsInput) {
     return operations.updateSettings(auth, body);
+  }
+
+  @RequirePermission("settings.manage") @Put("settings/logo") @HttpCode(204) @ApiConsumes("multipart/form-data")
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 1024 * 1024, files: 1 } }))
+  logo(@Auth() auth: AuthContext, @UploadedFile() file?: { buffer: Buffer }) {
+    return operations.saveLogo(auth, file);
   }
 
   @RequirePermission("settings.manage") @Get("integrations")

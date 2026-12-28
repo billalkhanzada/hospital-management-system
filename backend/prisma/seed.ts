@@ -6,7 +6,8 @@ import { env } from "../src/config/env.js";
 import { prisma } from "../src/database/prisma.js";
 import type { AppointmentStatus, PaymentMethod, Specialty } from "../src/generated/prisma/enums.js";
 import { calculateTotals, settle, toLine } from "../src/modules/billing/invoice-math.js";
-import { createOrganization } from "./organization.js";
+import { createOrganization } from "../src/modules/platform/create-organization.js";
+import { addFeatures } from "./seed-features.js";
 
 const SLUG = "demo-harbor-clinics";
 const TIMEZONE = "Asia/Karachi";
@@ -51,7 +52,7 @@ const createUser = (email: string, firstName: string, lastName: string, role: st
     },
   });
 const all = [central.id, north.id, garden.id];
-await createUser("admin", "Ayesha", "Siddiqui", "Super Admin", "System administrator", all);
+const admin = await createUser("admin", "Ayesha", "Siddiqui", "Super Admin", "System administrator", all);
 await createUser("owner", "Kamran", "Yousuf", "Clinic Owner", "Founder", all);
 await createUser("manager", "Nadia", "Rahim", "Clinic Manager", "Branch manager", [central.id, north.id]);
 const receptionist = await createUser("reception", "Hina", "Aslam", "Receptionist", "Front desk", [central.id]);
@@ -164,7 +165,9 @@ for (let offset = -30; offset <= 10; offset += 1) {
     }
   }
 }
-await prisma.numberSequence.createMany({ data: [{ organizationId, key: "patient", value: patients.length }, { organizationId, key: "invoice", value: invoiceCount }] });
+// ---------- Everything beside the visits ----------
+await addFeatures({ organizationId, locations: { central, north, garden }, patients, doctors: doctors.map((doctor) => doctor.record), userId: nurse.id, adminId: admin.id });
+await prisma.numberSequence.createMany({ data: [{ organizationId, key: "lab", value: 2 }, { organizationId, key: "estimate", value: 1 }, { organizationId, key: "patient", value: patients.length }, { organizationId, key: "invoice", value: invoiceCount }] });
 
 // ---------- Tasks ----------
 const taskRows = [["Call patient about test results", "HIGH", 0], ["Order dental gloves", "NORMAL", 2], ["Confirm tomorrow's bookings", "URGENT", 0], ["Update insurance details", "LOW", 5]] as const;

@@ -5,7 +5,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import type { DoctorQuery } from "./doctors.schemas.js";
 
 const select = {
-  id: true, specialty: true, qualifications: true, licenseNumber: true, consultationFee: true, bio: true,
+  id: true, specialty: true, qualifications: true, licenseNumber: true, consultationFee: true, bio: true, acceptsOnline: true,
   user: {
     select: {
       id: true, firstName: true, lastName: true, email: true, phone: true, status: true,

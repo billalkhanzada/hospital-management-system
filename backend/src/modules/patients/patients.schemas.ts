@@ -1,6 +1,6 @@
 import * as Yup from "yup";
 import { pageFields } from "../../common/pagination.js";
-import { Gender, HistoryStatus, HistoryType } from "../../generated/prisma/enums.js";
+import { Gender, Language, MessageChannel, HistoryStatus, HistoryType } from "../../generated/prisma/enums.js";
 import { choice, optionalEmail, optionalId, optionalPhone, optionalText, requiredDate, requiredId, requiredPhone, requiredText } from "../../validators/fields.js";
 
 export const patientQuerySchema = Yup.object({
@@ -28,6 +28,8 @@ export const patientSchema = Yup.object({
   emergencyPhone: optionalPhone,
   emergencyRelation: optionalText("Relationship", 60),
   notes: optionalText("Notes", 2000),
+  messageChannel: choice(MessageChannel, "Contact by").default("EMAIL"),
+  language: choice(Language, "Language").default("EN"),
 });
 
 export const archiveSchema = Yup.object({ archived: Yup.boolean().required() });

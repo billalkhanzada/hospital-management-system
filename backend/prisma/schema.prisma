@@ -111,6 +111,9 @@ enum PaymentMethod {
   BANK_TRANSFER
   INSURANCE
   OTHER
+  WALLET
+  ONLINE
+  ADVANCE
 }
 
 enum NotificationType {
@@ -119,43 +122,94 @@ enum NotificationType {
   TASK
   PAYMENT
   SYSTEM
+  INVENTORY
+  MESSAGE
 }
 
 model Organization {
-  id                        String   @id @default(uuid(7)) @db.Char(36)
-  name                      String   @db.VarChar(150)
-  slug                      String   @unique @db.VarChar(80)
-  phone                     String?  @db.VarChar(30)
-  email                     String?  @db.VarChar(190)
-  address                   String?  @db.VarChar(255)
-  timezone                  String   @default("UTC") @db.VarChar(64)
-  currency                  String   @default("USD") @db.Char(3)
-  brandColor                String   @default("#12506b") @db.Char(7)
-  slotMinutes               Int      @default(30)
-  reminderHours             Int      @default(24)
-  taxRate                   Decimal  @default(0) @db.Decimal(5, 2)
-  specialties               Json
-  appointmentRemindersOn    Boolean  @default(true)
-  taskRemindersOn           Boolean  @default(true)
-  paymentNotificationsOn    Boolean  @default(true)
-  createdAt                 DateTime @default(now())
-  updatedAt                 DateTime @updatedAt
+  id                     String  @id @default(uuid(7)) @db.Char(36)
+  name                   String  @db.VarChar(150)
+  slug                   String  @unique @db.VarChar(80)
+  phone                  String? @db.VarChar(30)
+  email                  String? @db.VarChar(190)
+  address                String? @db.VarChar(255)
+  timezone               String  @default("UTC") @db.VarChar(64)
+  currency               String  @default("USD") @db.Char(3)
+  brandColor             String  @default("#12506b") @db.Char(7)
+  slotMinutes            Int     @default(30)
+  reminderHours          Int     @default(24)
+  taxRate                Decimal @default(0) @db.Decimal(5, 2)
+  specialties            Json
+  appointmentRemindersOn Boolean @default(true)
+  taskRemindersOn        Boolean @default(true)
+  paymentNotificationsOn Boolean @default(true)
 
-  locations     Location[]
-  users         User[]
-  roles         Role[]
-  patients      Patient[]
-  doctors       Doctor[]
-  appointments  Appointment[]
-  encounters    Encounter[]
-  forms         SpecialtyForm[]
-  tasks         Task[]
-  services      ServiceItem[]
-  invoices      Invoice[]
-  payments      Payment[]
-  auditLogs     AuditLog[]
-  sequences     NumberSequence[]
-  integrations  Integration[]
+  status               OrganizationStatus @default(ACTIVE)
+  planKey              String?            @db.VarChar(40)
+  trialEndsAt          DateTime?
+  stripeCustomerId     String?            @unique @db.VarChar(80)
+  stripeSubscriptionId String?            @unique @db.VarChar(80)
+  onlineBookingOn      Boolean            @default(false)
+  assistantOn          Boolean            @default(false)
+  feedbackOn           Boolean            @default(false)
+  recallsOn            Boolean            @default(true)
+  bookingNotice        String?            @db.VarChar(500)
+  about                String?            @db.Text
+  logoStoredName       String?            @db.VarChar(80)
+  reviewUrl            String?            @db.VarChar(255)
+  videoBaseUrl         String?            @db.VarChar(255)
+  transferDetails      String?            @db.VarChar(500)
+  taxNumber            String?            @db.VarChar(40)
+  salesTaxNumber       String?            @db.VarChar(40)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  locations             Location[]
+  users                 User[]
+  roles                 Role[]
+  patients              Patient[]
+  doctors               Doctor[]
+  appointments          Appointment[]
+  encounters            Encounter[]
+  forms                 SpecialtyForm[]
+  tasks                 Task[]
+  services              ServiceItem[]
+  invoices              Invoice[]
+  payments              Payment[]
+  auditLogs             AuditLog[]
+  sequences             NumberSequence[]
+  integrations          Integration[]
+  connections           Connection[]
+  messages              Message[]
+  accessLinks           AccessLink[]
+  waitlistEntries       WaitlistEntry[]
+  recalls               Recall[]
+  medicines             Medicine[]
+  drugInteractions      DrugInteraction[]
+  prescriptionTemplates PrescriptionTemplate[]
+  noteTemplates         NoteTemplate[]
+  labTests              LabTest[]
+  labOrders             LabOrder[]
+  letters               Letter[]
+  labCases              LabCase[]
+  exercises             Exercise[]
+  estimates             Estimate[]
+  carePlans             CarePlan[]
+  patientPlans          PatientPlan[]
+  inventoryItems        InventoryItem[]
+  insurers              Insurer[]
+  claims                Claim[]
+  creditEntries         CreditEntry[]
+  expenses              Expense[]
+  payrollRuns           PayrollRun[]
+  transferClaims        TransferClaim[]
+  onlineCheckouts       OnlineCheckout[]
+  formTemplates         FormTemplate[]
+  patientForms          PatientForm[]
+  feedbacks             Feedback[]
+  patientAccounts       PatientAccount[]
+  assistantMessages     AssistantMessage[]
+  apiKeys               ApiKey[]
 
   @@map("organizations")
 }
@@ -172,6 +226,7 @@ model NumberSequence {
 
 model Location {
   id             String   @id @default(uuid(7)) @db.Char(36)
+  displayKey     String?  @unique @db.Char(43)
   organizationId String   @db.Char(36)
   name           String   @db.VarChar(120)
   code           String   @db.VarChar(12)
@@ -185,16 +240,24 @@ model Location {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization Organization     @relation(fields: [organizationId], references: [id])
-  hours        LocationHour[]
-  users        UserLocation[]
-  patients     Patient[]
-  schedules    DoctorSchedule[]
-  appointments Appointment[]
-  encounters   Encounter[]
-  tasks        Task[]
-  invoices     Invoice[]
-  payments     Payment[]
+  organization    Organization     @relation(fields: [organizationId], references: [id])
+  hours           LocationHour[]
+  users           UserLocation[]
+  patients        Patient[]
+  schedules       DoctorSchedule[]
+  appointments    Appointment[]
+  encounters      Encounter[]
+  tasks           Task[]
+  invoices        Invoice[]
+  payments        Payment[]
+  waitlistEntries WaitlistEntry[]
+  recalls         Recall[]
+  labOrders       LabOrder[]
+  labCases        LabCase[]
+  estimates       Estimate[]
+  stockBatches    StockBatch[]
+  creditEntries   CreditEntry[]
+  expenses        Expense[]
 
   @@unique([organizationId, code])
   @@unique([organizationId, name])
@@ -216,6 +279,11 @@ model LocationHour {
 
 model User {
   id               String        @id @default(uuid(7)) @db.Char(36)
+  isPlatformAdmin  Boolean       @default(false)
+  totpSecret       String?       @db.VarChar(255)
+  totpEnabledAt    DateTime?
+  totpLastStep     Int?
+  recoveryCodes    Json?
   organizationId   String        @db.Char(36)
   email            String        @unique @db.VarChar(190)
   passwordHash     String?       @db.VarChar(255)
@@ -334,39 +402,59 @@ model UserLocation {
 
 // identityKey hashes name, birth date and phone so the database rejects duplicates.
 model Patient {
-  id                String    @id @default(uuid(7)) @db.Char(36)
-  organizationId    String    @db.Char(36)
-  locationId        String    @db.Char(36)
-  patientNumber     String    @db.VarChar(20)
-  identityKey       String    @db.Char(64)
-  firstName         String    @db.VarChar(80)
-  lastName          String    @db.VarChar(80)
-  dateOfBirth       DateTime  @db.Date
-  gender            Gender    @default(UNDISCLOSED)
-  phone             String    @db.VarChar(30)
-  email             String?   @db.VarChar(190)
-  address           String?   @db.VarChar(255)
-  city              String?   @db.VarChar(80)
-  bloodGroup        String?   @db.VarChar(5)
-  emergencyName     String?   @db.VarChar(120)
-  emergencyPhone    String?   @db.VarChar(30)
-  emergencyRelation String?   @db.VarChar(60)
-  notes             String?   @db.Text
+  id                String         @id @default(uuid(7)) @db.Char(36)
+  messageChannel    MessageChannel @default(EMAIL)
+  language          Language       @default(EN)
+  organizationId    String         @db.Char(36)
+  locationId        String         @db.Char(36)
+  patientNumber     String         @db.VarChar(20)
+  identityKey       String         @db.Char(64)
+  firstName         String         @db.VarChar(80)
+  lastName          String         @db.VarChar(80)
+  dateOfBirth       DateTime       @db.Date
+  gender            Gender         @default(UNDISCLOSED)
+  phone             String         @db.VarChar(30)
+  email             String?        @db.VarChar(190)
+  address           String?        @db.VarChar(255)
+  city              String?        @db.VarChar(80)
+  bloodGroup        String?        @db.VarChar(5)
+  emergencyName     String?        @db.VarChar(120)
+  emergencyPhone    String?        @db.VarChar(30)
+  emergencyRelation String?        @db.VarChar(60)
+  notes             String?        @db.Text
   archivedAt        DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
-  organization   Organization              @relation(fields: [organizationId], references: [id])
-  location       Location                  @relation(fields: [locationId], references: [id])
-  history        PatientMedicalHistory[]
-  documents      PatientDocument[]
-  appointments   Appointment[]
-  encounters     Encounter[]
-  treatmentPlans TreatmentPlan[]
-  prescriptions  Prescription[]
-  submissions    SpecialtyFormSubmission[]
-  tasks          Task[]
-  invoices       Invoice[]
+  organization          Organization              @relation(fields: [organizationId], references: [id])
+  location              Location                  @relation(fields: [locationId], references: [id])
+  history               PatientMedicalHistory[]
+  documents             PatientDocument[]
+  appointments          Appointment[]
+  encounters            Encounter[]
+  treatmentPlans        TreatmentPlan[]
+  prescriptions         Prescription[]
+  submissions           SpecialtyFormSubmission[]
+  tasks                 Task[]
+  invoices              Invoice[]
+  messages              Message[]
+  waitlistEntries       WaitlistEntry[]
+  recalls               Recall[]
+  labOrders             LabOrder[]
+  letters               Letter[]
+  vaccinations          Vaccination[]
+  toothRecords          ToothRecord[]
+  perioExams            PerioExam[]
+  labCases              LabCase[]
+  outcomeScores         OutcomeScore[]
+  exercisePlans         ExercisePlan[]
+  estimates             Estimate[]
+  patientPlans          PatientPlan[]
+  stockMovements        StockMovement[]
+  insurancePolicies     InsurancePolicy[]
+  creditEntries         CreditEntry[]
+  patientForms          PatientForm[]
+  patientAccountMembers PatientAccountMember[]
 
   @@unique([organizationId, patientNumber])
   @@unique([organizationId, identityKey])
@@ -394,41 +482,48 @@ model PatientMedicalHistory {
 }
 
 model PatientDocument {
-  id           String     @id @default(uuid(7)) @db.Char(36)
-  patientId    String     @db.Char(36)
-  encounterId  String?    @db.Char(36)
-  fileName     String     @db.VarChar(190)
-  storedName   String     @unique @db.VarChar(80)
-  mimeType     String     @db.VarChar(80)
+  id           String           @id @default(uuid(7)) @db.Char(36)
+  patientId    String           @db.Char(36)
+  encounterId  String?          @db.Char(36)
+  fileName     String           @db.VarChar(190)
+  storedName   String           @unique @db.VarChar(80)
+  mimeType     String           @db.VarChar(80)
   size         Int
-  uploadedById String     @db.Char(36)
+  category     DocumentCategory @default(DOCUMENT)
+  bodyArea     String?          @db.VarChar(80)
+  takenOn      DateTime?        @db.Date
+  uploadedById String           @db.Char(36)
   archivedAt   DateTime?
-  createdAt    DateTime   @default(now())
-  patient      Patient    @relation(fields: [patientId], references: [id])
-  encounter    Encounter? @relation(fields: [encounterId], references: [id])
+  createdAt    DateTime         @default(now())
+  patient      Patient          @relation(fields: [patientId], references: [id])
+  encounter    Encounter?       @relation(fields: [encounterId], references: [id])
 
   @@index([patientId, archivedAt])
   @@map("patient_documents")
 }
 
 model Doctor {
-  id              String           @id @default(uuid(7)) @db.Char(36)
-  organizationId  String           @db.Char(36)
-  userId          String           @unique @db.Char(36)
-  specialty       Specialty
-  qualifications  String?          @db.VarChar(255)
-  licenseNumber   String?          @db.VarChar(60)
-  consultationFee Decimal          @default(0) @db.Decimal(12, 2)
-  bio             String?          @db.Text
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  organization    Organization     @relation(fields: [organizationId], references: [id])
-  user            User             @relation(fields: [userId], references: [id])
-  schedules       DoctorSchedule[]
-  timeOff         DoctorTimeOff[]
-  appointments    Appointment[]
-  encounters      Encounter[]
-  prescriptions   Prescription[]
+  id                String           @id @default(uuid(7)) @db.Char(36)
+  acceptsOnline     Boolean          @default(true)
+  commissionPercent Decimal          @default(0) @db.Decimal(5, 2)
+  organizationId    String           @db.Char(36)
+  userId            String           @unique @db.Char(36)
+  specialty         Specialty
+  qualifications    String?          @db.VarChar(255)
+  licenseNumber     String?          @db.VarChar(60)
+  consultationFee   Decimal          @default(0) @db.Decimal(12, 2)
+  bio               String?          @db.Text
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  organization      Organization     @relation(fields: [organizationId], references: [id])
+  user              User             @relation(fields: [userId], references: [id])
+  schedules         DoctorSchedule[]
+  timeOff           DoctorTimeOff[]
+  appointments      Appointment[]
+  encounters        Encounter[]
+  prescriptions     Prescription[]
+  waitlistEntries   WaitlistEntry[]
+  letters           Letter[]
 
   @@index([organizationId, specialty])
   @@map("doctors")
@@ -440,6 +535,7 @@ model StaffProfile {
   jobTitle       String?   @db.VarChar(100)
   qualifications String?   @db.VarChar(255)
   joinedOn       DateTime? @db.Date
+  monthlySalary  Decimal   @default(0) @db.Decimal(12, 2)
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("staff_profiles")
@@ -474,6 +570,12 @@ model DoctorTimeOff {
 
 model Appointment {
   id             String            @id @default(uuid(7)) @db.Char(36)
+  mode           AppointmentMode   @default(IN_PERSON)
+  source         AppointmentSource @default(STAFF)
+  videoRoom      String?           @db.VarChar(60)
+  tokenNumber    Int?
+  calledAt       DateTime?
+  feedbackSentAt DateTime?
   organizationId String            @db.Char(36)
   locationId     String            @db.Char(36)
   patientId      String            @db.Char(36)
@@ -496,6 +598,7 @@ model Appointment {
   doctor         Doctor            @relation(fields: [doctorId], references: [id])
   encounter      Encounter?
   invoices       Invoice[]
+  feedback       Feedback?
 
   @@index([organizationId, startsAt])
   @@index([locationId, startsAt, status])
@@ -540,6 +643,9 @@ model Encounter {
   submissions    SpecialtyFormSubmission[]
   documents      PatientDocument[]
   invoices       Invoice[]
+  labOrders      LabOrder[]
+  bodyCharts     BodyChart[]
+  letters        Letter[]
 
   @@index([organizationId, startedAt])
   @@index([locationId, startedAt])
@@ -625,19 +731,21 @@ model TreatmentPlan {
 }
 
 model Prescription {
-  id           String             @id @default(uuid(7)) @db.Char(36)
-  encounterId  String             @db.Char(36)
-  patientId    String             @db.Char(36)
-  doctorId     String             @db.Char(36)
-  status       PrescriptionStatus @default(ACTIVE)
-  notes        String?            @db.Text
-  cancelReason String?            @db.VarChar(255)
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  encounter    Encounter          @relation(fields: [encounterId], references: [id])
-  patient      Patient            @relation(fields: [patientId], references: [id])
-  doctor       Doctor             @relation(fields: [doctorId], references: [id])
-  items        PrescriptionItem[]
+  id             String             @id @default(uuid(7)) @db.Char(36)
+  encounterId    String             @db.Char(36)
+  patientId      String             @db.Char(36)
+  doctorId       String             @db.Char(36)
+  status         PrescriptionStatus @default(ACTIVE)
+  notes          String?            @db.Text
+  cancelReason   String?            @db.VarChar(255)
+  safetyWarnings Json?
+  overrideReason String?            @db.VarChar(255)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  encounter      Encounter          @relation(fields: [encounterId], references: [id])
+  patient        Patient            @relation(fields: [patientId], references: [id])
+  doctor         Doctor             @relation(fields: [doctorId], references: [id])
+  items          PrescriptionItem[]
 
   @@index([encounterId])
   @@index([patientId, createdAt])
@@ -648,6 +756,7 @@ model Prescription {
 model PrescriptionItem {
   id             String       @id @default(uuid(7)) @db.Char(36)
   prescriptionId String       @db.Char(36)
+  medicineId     String?      @db.Char(36)
   medicine       String       @db.VarChar(150)
   dosage         String       @db.VarChar(80)
   frequency      String       @db.VarChar(80)
@@ -757,35 +866,40 @@ model ServiceItem {
 
 // Invoices are never deleted: a wrong invoice is voided and stays on record.
 model Invoice {
-  id             String        @id @default(uuid(7)) @db.Char(36)
-  organizationId String        @db.Char(36)
-  locationId     String        @db.Char(36)
-  patientId      String        @db.Char(36)
-  appointmentId  String?       @db.Char(36)
-  encounterId    String?       @db.Char(36)
-  invoiceNumber  String        @db.VarChar(20)
-  status         InvoiceStatus @default(ISSUED)
-  subtotal       Decimal       @db.Decimal(12, 2)
-  discount       Decimal       @default(0) @db.Decimal(12, 2)
-  taxRate        Decimal       @default(0) @db.Decimal(5, 2)
-  tax            Decimal       @default(0) @db.Decimal(12, 2)
-  total          Decimal       @db.Decimal(12, 2)
-  paid           Decimal       @default(0) @db.Decimal(12, 2)
-  balance        Decimal       @db.Decimal(12, 2)
-  notes          String?       @db.VarChar(500)
-  dueOn          DateTime?     @db.Date
-  voidedAt       DateTime?
-  voidReason     String?       @db.VarChar(255)
-  createdById    String        @db.Char(36)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  organization   Organization  @relation(fields: [organizationId], references: [id])
-  location       Location      @relation(fields: [locationId], references: [id])
-  patient        Patient       @relation(fields: [patientId], references: [id])
-  appointment    Appointment?  @relation(fields: [appointmentId], references: [id])
-  encounter      Encounter?    @relation(fields: [encounterId], references: [id])
-  items          InvoiceItem[]
-  payments       Payment[]
+  id              String           @id @default(uuid(7)) @db.Char(36)
+  organizationId  String           @db.Char(36)
+  locationId      String           @db.Char(36)
+  patientId       String           @db.Char(36)
+  appointmentId   String?          @db.Char(36)
+  encounterId     String?          @db.Char(36)
+  invoiceNumber   String           @db.VarChar(20)
+  status          InvoiceStatus    @default(ISSUED)
+  subtotal        Decimal          @db.Decimal(12, 2)
+  discount        Decimal          @default(0) @db.Decimal(12, 2)
+  taxRate         Decimal          @default(0) @db.Decimal(5, 2)
+  tax             Decimal          @default(0) @db.Decimal(12, 2)
+  total           Decimal          @db.Decimal(12, 2)
+  paid            Decimal          @default(0) @db.Decimal(12, 2)
+  balance         Decimal          @db.Decimal(12, 2)
+  notes           String?          @db.VarChar(500)
+  dueOn           DateTime?        @db.Date
+  voidedAt        DateTime?
+  voidReason      String?          @db.VarChar(255)
+  createdById     String           @db.Char(36)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  organization    Organization     @relation(fields: [organizationId], references: [id])
+  location        Location         @relation(fields: [locationId], references: [id])
+  patient         Patient          @relation(fields: [patientId], references: [id])
+  appointment     Appointment?     @relation(fields: [appointmentId], references: [id])
+  encounter       Encounter?       @relation(fields: [encounterId], references: [id])
+  items           InvoiceItem[]
+  payments        Payment[]
+  patientPlan     PatientPlan?
+  claims          Claim[]
+  installments    Installment[]
+  transferClaims  TransferClaim[]
+  onlineCheckouts OnlineCheckout[]
 
   @@unique([organizationId, invoiceNumber])
   @@index([organizationId, status, createdAt])
@@ -879,4 +993,931 @@ model Integration {
 
   @@unique([organizationId, provider])
   @@map("integrations")
+}
+
+enum OrganizationStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+}
+
+enum MessageChannel {
+  WHATSAPP
+  SMS
+  EMAIL
+  NONE
+}
+
+enum Language {
+  EN
+  UR
+}
+
+enum AppointmentMode {
+  IN_PERSON
+  VIDEO
+}
+
+enum AppointmentSource {
+  STAFF
+  ONLINE
+  PORTAL
+}
+
+enum DocumentCategory {
+  DOCUMENT
+  PHOTO
+  XRAY
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum WaitlistStatus {
+  WAITING
+  OFFERED
+  BOOKED
+  CLOSED
+}
+
+enum RecallStatus {
+  PENDING
+  SENT
+  DONE
+  CANCELLED
+}
+
+enum LinkKind {
+  APPOINTMENT
+  FORM
+  FEEDBACK
+}
+
+enum FormKind {
+  INTAKE
+  CONSENT
+}
+
+enum FormStatus {
+  SENT
+  COMPLETED
+  CANCELLED
+}
+
+enum LabStatus {
+  ORDERED
+  COLLECTED
+  COMPLETED
+  CANCELLED
+}
+
+enum LabFlag {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum LetterType {
+  REFERRAL
+  CERTIFICATE
+  GENERAL
+}
+
+enum ToothStatus {
+  EXISTING
+  PLANNED
+  DONE
+}
+
+enum LabCaseStatus {
+  SENT
+  RECEIVED
+  FITTED
+  CANCELLED
+}
+
+enum EstimateStatus {
+  DRAFT
+  ACCEPTED
+  DECLINED
+  INVOICED
+}
+
+enum PlanKind {
+  PACKAGE
+  MEMBERSHIP
+}
+
+enum StockMoveType {
+  PURCHASE
+  USE
+  ADJUST
+}
+
+enum ClaimStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  PAID
+  REJECTED
+}
+
+enum PayrollStatus {
+  DRAFT
+  PAID
+}
+
+enum TransferStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+enum ConnectionKind {
+  TWILIO
+  STRIPE
+}
+
+enum InteractionSeverity {
+  MODERATE
+  SEVERE
+}
+
+// Provider credentials, encrypted with ENCRYPTION_KEY. The API never returns them.
+model Connection {
+  id             String         @id @default(uuid(7)) @db.Char(36)
+  organizationId String         @db.Char(36)
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  kind           ConnectionKind
+  config         String         @db.Text
+  hint           String         @db.VarChar(80)
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([organizationId, kind])
+  @@map("connections")
+}
+
+model Message {
+  id             String         @id @default(uuid(7)) @db.Char(36)
+  organizationId String         @db.Char(36)
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  patientId      String?        @db.Char(36)
+  patient        Patient?       @relation(fields: [patientId], references: [id])
+  channel        MessageChannel
+  kind           String         @db.VarChar(30)
+  recipient      String         @db.VarChar(190)
+  subject        String         @db.VarChar(150)
+  body           String         @db.Text
+  status         MessageStatus  @default(QUEUED)
+  error          String?        @db.VarChar(255)
+  sentAt         DateTime?
+  createdAt      DateTime       @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([patientId, createdAt])
+  @@map("messages")
+}
+
+// Single-purpose links for patients without an account. Only the hash is stored.
+model AccessLink {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  kind           LinkKind
+  referenceId    String       @db.Char(36)
+  tokenHash      String       @unique @db.Char(64)
+  expiresAt      DateTime
+  usedAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([kind, referenceId])
+  @@index([expiresAt])
+  @@map("access_links")
+}
+
+model WaitlistEntry {
+  id             String         @id @default(uuid(7)) @db.Char(36)
+  organizationId String         @db.Char(36)
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  locationId     String         @db.Char(36)
+  location       Location       @relation(fields: [locationId], references: [id])
+  patientId      String         @db.Char(36)
+  patient        Patient        @relation(fields: [patientId], references: [id])
+  doctorId       String?        @db.Char(36)
+  doctor         Doctor?        @relation(fields: [doctorId], references: [id])
+  fromDate       DateTime       @db.Date
+  toDate         DateTime       @db.Date
+  note           String?        @db.VarChar(255)
+  status         WaitlistStatus @default(WAITING)
+  offeredAt      DateTime?
+  createdAt      DateTime       @default(now())
+
+  @@index([locationId, status, createdAt])
+  @@map("waitlist_entries")
+}
+
+model Recall {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  locationId     String       @db.Char(36)
+  location       Location     @relation(fields: [locationId], references: [id])
+  patientId      String       @db.Char(36)
+  patient        Patient      @relation(fields: [patientId], references: [id])
+  reason         String       @db.VarChar(150)
+  dueOn          DateTime     @db.Date
+  status         RecallStatus @default(PENDING)
+  sentAt         DateTime?
+  createdById    String       @db.Char(36)
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, status, dueOn])
+  @@index([patientId])
+  @@map("recalls")
+}
+
+model Medicine {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String       @db.VarChar(150)
+  ingredients    String       @db.VarChar(255)
+  allergyGroup   String?      @db.VarChar(60)
+  form           String?      @db.VarChar(40)
+  strength       String?      @db.VarChar(80)
+  frequency      String?      @db.VarChar(80)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, name])
+  @@map("medicines")
+}
+
+// A list each clinic keeps itself. It is not a complete interaction database.
+model DrugInteraction {
+  id             String              @id @default(uuid(7)) @db.Char(36)
+  organizationId String              @db.Char(36)
+  organization   Organization        @relation(fields: [organizationId], references: [id])
+  first          String              @db.VarChar(80)
+  second         String              @db.VarChar(80)
+  severity       InteractionSeverity
+  advice         String              @db.VarChar(255)
+
+  @@unique([organizationId, first, second])
+  @@map("drug_interactions")
+}
+
+model PrescriptionTemplate {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String       @db.VarChar(120)
+  items          Json
+  notes          String?      @db.Text
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, name])
+  @@map("prescription_templates")
+}
+
+model NoteTemplate {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String       @db.VarChar(120)
+  specialty      Specialty?
+  symptoms       String?      @db.Text
+  notes          String       @db.Text
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, name])
+  @@map("note_templates")
+}
+
+model LabTest {
+  id             String         @id @default(uuid(7)) @db.Char(36)
+  organizationId String         @db.Char(36)
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  code           String         @db.VarChar(20)
+  name           String         @db.VarChar(150)
+  unit           String?        @db.VarChar(30)
+  low            Decimal?       @db.Decimal(12, 3)
+  high           Decimal?       @db.Decimal(12, 3)
+  isActive       Boolean        @default(true)
+  labOrderItems  LabOrderItem[]
+
+  @@unique([organizationId, code])
+  @@map("lab_tests")
+}
+
+// Patients see results only after reviewedAt is set.
+model LabOrder {
+  id             String         @id @default(uuid(7)) @db.Char(36)
+  organizationId String         @db.Char(36)
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  locationId     String         @db.Char(36)
+  location       Location       @relation(fields: [locationId], references: [id])
+  patientId      String         @db.Char(36)
+  patient        Patient        @relation(fields: [patientId], references: [id])
+  encounterId    String?        @db.Char(36)
+  encounter      Encounter?     @relation(fields: [encounterId], references: [id])
+  orderNumber    String         @db.VarChar(20)
+  status         LabStatus      @default(ORDERED)
+  notes          String?        @db.VarChar(500)
+  orderedById    String         @db.Char(36)
+  reviewedAt     DateTime?
+  reviewedById   String?        @db.Char(36)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  items          LabOrderItem[]
+
+  @@unique([organizationId, orderNumber])
+  @@index([locationId, status, createdAt])
+  @@index([patientId, createdAt])
+  @@map("lab_orders")
+}
+
+// Range and unit are copied, so later changes to a test do not alter old results.
+model LabOrderItem {
+  id         String    @id @default(uuid(7)) @db.Char(36)
+  orderId    String    @db.Char(36)
+  order      LabOrder  @relation(fields: [orderId], references: [id])
+  testId     String    @db.Char(36)
+  test       LabTest   @relation(fields: [testId], references: [id])
+  name       String    @db.VarChar(150)
+  unit       String?   @db.VarChar(30)
+  low        Decimal?  @db.Decimal(12, 3)
+  high       Decimal?  @db.Decimal(12, 3)
+  value      String?   @db.VarChar(120)
+  flag       LabFlag?
+  resultedAt DateTime?
+
+  @@unique([orderId, testId])
+  @@map("lab_order_items")
+}
+
+model BodyChart {
+  id           String    @id @default(uuid(7)) @db.Char(36)
+  encounterId  String    @db.Char(36)
+  encounter    Encounter @relation(fields: [encounterId], references: [id])
+  marks        Json
+  recordedById String    @db.Char(36)
+  createdAt    DateTime  @default(now())
+
+  @@index([encounterId])
+  @@map("body_charts")
+}
+
+model Letter {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  patientId      String       @db.Char(36)
+  patient        Patient      @relation(fields: [patientId], references: [id])
+  encounterId    String       @db.Char(36)
+  encounter      Encounter    @relation(fields: [encounterId], references: [id])
+  doctorId       String       @db.Char(36)
+  doctor         Doctor       @relation(fields: [doctorId], references: [id])
+  type           LetterType
+  recipient      String?      @db.VarChar(190)
+  body           String       @db.Text
+  restFrom       DateTime?    @db.Date
+  restTo         DateTime?    @db.Date
+  createdAt      DateTime     @default(now())
+
+  @@index([patientId, createdAt])
+  @@map("letters")
+}
+
+model Vaccination {
+  id           String    @id @default(uuid(7)) @db.Char(36)
+  patientId    String    @db.Char(36)
+  patient      Patient   @relation(fields: [patientId], references: [id])
+  vaccine      String    @db.VarChar(120)
+  dose         String?   @db.VarChar(40)
+  givenOn      DateTime  @db.Date
+  lotNumber    String?   @db.VarChar(60)
+  nextDueOn    DateTime? @db.Date
+  recordedById String    @db.Char(36)
+  createdAt    DateTime  @default(now())
+
+  @@index([patientId, givenOn])
+  @@map("vaccinations")
+}
+
+model ToothRecord {
+  id           String      @id @default(uuid(7)) @db.Char(36)
+  patientId    String      @db.Char(36)
+  patient      Patient     @relation(fields: [patientId], references: [id])
+  tooth        String      @db.Char(2)
+  surface      String?     @db.VarChar(20)
+  finding      String      @db.VarChar(120)
+  status       ToothStatus @default(EXISTING)
+  note         String?     @db.VarChar(255)
+  recordedById String      @db.Char(36)
+  createdAt    DateTime    @default(now())
+
+  @@index([patientId, tooth])
+  @@map("tooth_records")
+}
+
+model PerioExam {
+  id           String   @id @default(uuid(7)) @db.Char(36)
+  patientId    String   @db.Char(36)
+  patient      Patient  @relation(fields: [patientId], references: [id])
+  readings     Json
+  note         String?  @db.VarChar(500)
+  recordedById String   @db.Char(36)
+  createdAt    DateTime @default(now())
+
+  @@index([patientId, createdAt])
+  @@map("perio_exams")
+}
+
+model LabCase {
+  id             String        @id @default(uuid(7)) @db.Char(36)
+  organizationId String        @db.Char(36)
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  locationId     String        @db.Char(36)
+  location       Location      @relation(fields: [locationId], references: [id])
+  patientId      String        @db.Char(36)
+  patient        Patient       @relation(fields: [patientId], references: [id])
+  labName        String        @db.VarChar(120)
+  item           String        @db.VarChar(150)
+  teeth          String?       @db.VarChar(80)
+  shade          String?       @db.VarChar(30)
+  sentOn         DateTime      @db.Date
+  dueOn          DateTime?     @db.Date
+  status         LabCaseStatus @default(SENT)
+  notes          String?       @db.VarChar(500)
+  createdAt      DateTime      @default(now())
+
+  @@index([locationId, status, dueOn])
+  @@map("lab_cases")
+}
+
+model OutcomeScore {
+  id           String   @id @default(uuid(7)) @db.Char(36)
+  patientId    String   @db.Char(36)
+  patient      Patient  @relation(fields: [patientId], references: [id])
+  tool         String   @db.VarChar(20)
+  score        Decimal  @db.Decimal(5, 1)
+  measuredOn   DateTime @db.Date
+  recordedById String   @db.Char(36)
+  createdAt    DateTime @default(now())
+
+  @@index([patientId, tool, measuredOn])
+  @@map("outcome_scores")
+}
+
+model Exercise {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String       @db.VarChar(120)
+  instructions   String       @db.Text
+  videoUrl       String?      @db.VarChar(255)
+  isActive       Boolean      @default(true)
+
+  @@unique([organizationId, name])
+  @@map("exercises")
+}
+
+model ExercisePlan {
+  id          String    @id @default(uuid(7)) @db.Char(36)
+  patientId   String    @db.Char(36)
+  patient     Patient   @relation(fields: [patientId], references: [id])
+  title       String    @db.VarChar(120)
+  items       Json
+  endedAt     DateTime?
+  createdById String    @db.Char(36)
+  createdAt   DateTime  @default(now())
+
+  @@index([patientId, createdAt])
+  @@map("exercise_plans")
+}
+
+model Estimate {
+  id             String         @id @default(uuid(7)) @db.Char(36)
+  organizationId String         @db.Char(36)
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  locationId     String         @db.Char(36)
+  location       Location       @relation(fields: [locationId], references: [id])
+  patientId      String         @db.Char(36)
+  patient        Patient        @relation(fields: [patientId], references: [id])
+  estimateNumber String         @db.VarChar(20)
+  title          String         @db.VarChar(150)
+  status         EstimateStatus @default(DRAFT)
+  items          Json
+  total          Decimal        @db.Decimal(12, 2)
+  validUntil     DateTime?      @db.Date
+  invoiceId      String?        @unique @db.Char(36)
+  createdById    String         @db.Char(36)
+  createdAt      DateTime       @default(now())
+
+  @@unique([organizationId, estimateNumber])
+  @@index([patientId, createdAt])
+  @@map("estimates")
+}
+
+// A prepaid package or a membership that the clinic sells.
+model CarePlan {
+  id              String        @id @default(uuid(7)) @db.Char(36)
+  organizationId  String        @db.Char(36)
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  kind            PlanKind
+  name            String        @db.VarChar(120)
+  price           Decimal       @db.Decimal(12, 2)
+  sessions        Int?
+  discountPercent Decimal       @default(0) @db.Decimal(5, 2)
+  validDays       Int
+  isActive        Boolean       @default(true)
+  patientPlans    PatientPlan[]
+
+  @@unique([organizationId, name])
+  @@map("care_plans")
+}
+
+model PatientPlan {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  patientId      String       @db.Char(36)
+  patient        Patient      @relation(fields: [patientId], references: [id])
+  planId         String       @db.Char(36)
+  plan           CarePlan     @relation(fields: [planId], references: [id])
+  invoiceId      String       @unique @db.Char(36)
+  invoice        Invoice      @relation(fields: [invoiceId], references: [id])
+  sessionsTotal  Int?
+  sessionsUsed   Int          @default(0)
+  expiresOn      DateTime     @db.Date
+  createdAt      DateTime     @default(now())
+  uses           PlanUse[]
+
+  @@index([patientId, expiresOn])
+  @@map("patient_plans")
+}
+
+model PlanUse {
+  id            String      @id @default(uuid(7)) @db.Char(36)
+  patientPlanId String      @db.Char(36)
+  patientPlan   PatientPlan @relation(fields: [patientPlanId], references: [id])
+  note          String?     @db.VarChar(255)
+  recordedById  String      @db.Char(36)
+  createdAt     DateTime    @default(now())
+
+  @@index([patientPlanId])
+  @@map("plan_uses")
+}
+
+model InventoryItem {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  sku            String       @db.VarChar(30)
+  name           String       @db.VarChar(150)
+  unit           String       @db.VarChar(30)
+  reorderLevel   Int          @default(0)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  batches        StockBatch[]
+
+  @@unique([organizationId, sku])
+  @@map("inventory_items")
+}
+
+model StockBatch {
+  id         String          @id @default(uuid(7)) @db.Char(36)
+  itemId     String          @db.Char(36)
+  item       InventoryItem   @relation(fields: [itemId], references: [id])
+  locationId String          @db.Char(36)
+  location   Location        @relation(fields: [locationId], references: [id])
+  lotNumber  String          @db.VarChar(60)
+  expiresOn  DateTime?       @db.Date
+  quantity   Int
+  unitCost   Decimal         @db.Decimal(12, 2)
+  createdAt  DateTime        @default(now())
+  movements  StockMovement[]
+
+  @@unique([itemId, locationId, lotNumber])
+  @@index([locationId, expiresOn])
+  @@map("stock_batches")
+}
+
+// Append-only history. The batch quantity always equals the sum of its movements.
+model StockMovement {
+  id           String        @id @default(uuid(7)) @db.Char(36)
+  batchId      String        @db.Char(36)
+  batch        StockBatch    @relation(fields: [batchId], references: [id])
+  type         StockMoveType
+  quantity     Int
+  note         String?       @db.VarChar(255)
+  patientId    String?       @db.Char(36)
+  patient      Patient?      @relation(fields: [patientId], references: [id])
+  encounterId  String?       @db.Char(36)
+  recordedById String        @db.Char(36)
+  createdAt    DateTime      @default(now())
+
+  @@index([batchId, createdAt])
+  @@index([encounterId])
+  @@map("stock_movements")
+}
+
+model Insurer {
+  id                String            @id @default(uuid(7)) @db.Char(36)
+  organizationId    String            @db.Char(36)
+  organization      Organization      @relation(fields: [organizationId], references: [id])
+  name              String            @db.VarChar(120)
+  phone             String?           @db.VarChar(30)
+  isActive          Boolean           @default(true)
+  insurancePolicies InsurancePolicy[]
+  claims            Claim[]
+
+  @@unique([organizationId, name])
+  @@map("insurers")
+}
+
+model InsurancePolicy {
+  id              String    @id @default(uuid(7)) @db.Char(36)
+  patientId       String    @db.Char(36)
+  patient         Patient   @relation(fields: [patientId], references: [id])
+  insurerId       String    @db.Char(36)
+  insurer         Insurer   @relation(fields: [insurerId], references: [id])
+  policyNumber    String    @db.VarChar(60)
+  coveragePercent Decimal   @db.Decimal(5, 2)
+  expiresOn       DateTime? @db.Date
+
+  @@unique([patientId, insurerId])
+  @@map("insurance_policies")
+}
+
+model Claim {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  invoiceId      String       @db.Char(36)
+  invoice        Invoice      @relation(fields: [invoiceId], references: [id])
+  insurerId      String       @db.Char(36)
+  insurer        Insurer      @relation(fields: [insurerId], references: [id])
+  policyNumber   String       @db.VarChar(60)
+  amount         Decimal      @db.Decimal(12, 2)
+  status         ClaimStatus  @default(DRAFT)
+  reference      String?      @db.VarChar(100)
+  note           String?      @db.VarChar(255)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId, status, createdAt])
+  @@index([invoiceId])
+  @@map("claims")
+}
+
+model Installment {
+  id         String    @id @default(uuid(7)) @db.Char(36)
+  invoiceId  String    @db.Char(36)
+  invoice    Invoice   @relation(fields: [invoiceId], references: [id])
+  dueOn      DateTime  @db.Date
+  amount     Decimal   @db.Decimal(12, 2)
+  remindedAt DateTime?
+
+  @@index([invoiceId, dueOn])
+  @@map("installments")
+}
+
+// Advance payments. Deposits are positive, use on an invoice is negative.
+model CreditEntry {
+  id             String         @id @default(uuid(7)) @db.Char(36)
+  organizationId String         @db.Char(36)
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  locationId     String         @db.Char(36)
+  location       Location       @relation(fields: [locationId], references: [id])
+  patientId      String         @db.Char(36)
+  patient        Patient        @relation(fields: [patientId], references: [id])
+  amount         Decimal        @db.Decimal(12, 2)
+  method         PaymentMethod?
+  invoiceId      String?        @db.Char(36)
+  note           String?        @db.VarChar(255)
+  requestKey     String         @unique @db.Char(36)
+  recordedById   String         @db.Char(36)
+  createdAt      DateTime       @default(now())
+
+  @@index([patientId, createdAt])
+  @@index([locationId, createdAt])
+  @@map("credit_entries")
+}
+
+model Expense {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  locationId     String       @db.Char(36)
+  location       Location     @relation(fields: [locationId], references: [id])
+  category       String       @db.VarChar(40)
+  description    String       @db.VarChar(190)
+  amount         Decimal      @db.Decimal(12, 2)
+  spentOn        DateTime     @db.Date
+  voidedAt       DateTime?
+  recordedById   String       @db.Char(36)
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, spentOn])
+  @@index([locationId, spentOn])
+  @@map("expenses")
+}
+
+model PayrollRun {
+  id             String        @id @default(uuid(7)) @db.Char(36)
+  organizationId String        @db.Char(36)
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  month          String        @db.Char(7)
+  status         PayrollStatus @default(DRAFT)
+  lines          Json
+  total          Decimal       @db.Decimal(12, 2)
+  paidAt         DateTime?
+  createdById    String        @db.Char(36)
+  createdAt      DateTime      @default(now())
+
+  @@unique([organizationId, month])
+  @@map("payroll_runs")
+}
+
+// A patient says they paid by mobile wallet. Staff confirm it before it counts.
+model TransferClaim {
+  id             String         @id @default(uuid(7)) @db.Char(36)
+  organizationId String         @db.Char(36)
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  invoiceId      String         @db.Char(36)
+  invoice        Invoice        @relation(fields: [invoiceId], references: [id])
+  amount         Decimal        @db.Decimal(12, 2)
+  reference      String         @db.VarChar(100)
+  status         TransferStatus @default(PENDING)
+  reviewedById   String?        @db.Char(36)
+  createdAt      DateTime       @default(now())
+
+  @@unique([organizationId, reference])
+  @@index([organizationId, status])
+  @@map("transfer_claims")
+}
+
+model OnlineCheckout {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  invoiceId      String       @db.Char(36)
+  invoice        Invoice      @relation(fields: [invoiceId], references: [id])
+  providerId     String       @unique @db.VarChar(120)
+  amount         Decimal      @db.Decimal(12, 2)
+  completedAt    DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([invoiceId])
+  @@map("online_checkouts")
+}
+
+model FormTemplate {
+  id             String        @id @default(uuid(7)) @db.Char(36)
+  organizationId String        @db.Char(36)
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  kind           FormKind
+  name           String        @db.VarChar(120)
+  body           String?       @db.Text
+  fields         Json
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  forms          PatientForm[]
+
+  @@unique([organizationId, name])
+  @@map("form_templates")
+}
+
+// The wording is copied, so it always shows exactly what the patient signed.
+model PatientForm {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  patientId      String       @db.Char(36)
+  patient        Patient      @relation(fields: [patientId], references: [id])
+  templateId     String       @db.Char(36)
+  template       FormTemplate @relation(fields: [templateId], references: [id])
+  kind           FormKind
+  name           String       @db.VarChar(120)
+  body           String?      @db.Text
+  fields         Json
+  status         FormStatus   @default(SENT)
+  answers        Json?
+  signerName     String?      @db.VarChar(160)
+  signature      String?      @db.MediumText
+  signerIp       String?      @db.VarChar(64)
+  completedAt    DateTime?
+  sentById       String       @db.Char(36)
+  createdAt      DateTime     @default(now())
+
+  @@index([patientId, createdAt])
+  @@index([organizationId, status])
+  @@map("patient_forms")
+}
+
+model Feedback {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  appointmentId  String       @unique @db.Char(36)
+  appointment    Appointment  @relation(fields: [appointmentId], references: [id])
+  rating         Int          @db.TinyInt
+  comment        String?      @db.VarChar(1000)
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("feedback")
+}
+
+// A portal login. One account can hold a whole family.
+model PatientAccount {
+  id             String                 @id @default(uuid(7)) @db.Char(36)
+  organizationId String                 @db.Char(36)
+  organization   Organization           @relation(fields: [organizationId], references: [id])
+  contact        String                 @db.VarChar(190)
+  codeHash       String?                @db.Char(64)
+  codeExpiresAt  DateTime?
+  codeAttempts   Int                    @default(0)
+  lastLoginAt    DateTime?
+  createdAt      DateTime               @default(now())
+  members        PatientAccountMember[]
+  sessions       PatientSession[]
+
+  @@unique([organizationId, contact])
+  @@map("patient_accounts")
+}
+
+model PatientAccountMember {
+  id        String         @id @default(uuid(7)) @db.Char(36)
+  accountId String         @db.Char(36)
+  account   PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  patientId String         @db.Char(36)
+  patient   Patient        @relation(fields: [patientId], references: [id])
+
+  @@unique([accountId, patientId])
+  @@index([patientId])
+  @@map("patient_account_members")
+}
+
+model PatientSession {
+  id        String         @id @default(uuid(7)) @db.Char(36)
+  accountId String         @db.Char(36)
+  account   PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  tokenHash String         @unique @db.Char(64)
+  expiresAt DateTime
+  createdAt DateTime       @default(now())
+
+  @@index([accountId])
+  @@index([expiresAt])
+  @@map("patient_sessions")
+}
+
+// Short memory of the WhatsApp assistant. Deleted after 30 days.
+model AssistantMessage {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  conversation   String       @db.Char(64)
+  role           String       @db.VarChar(10)
+  text           String       @db.Text
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, conversation, createdAt])
+  @@index([createdAt])
+  @@map("assistant_messages")
+}
+
+// What this product sells to clinics.
+model Plan {
+  id            String  @id @default(uuid(7)) @db.Char(36)
+  key           String  @unique @db.VarChar(40)
+  name          String  @db.VarChar(80)
+  monthlyPrice  Decimal @db.Decimal(12, 2)
+  currency      String  @db.Char(3)
+  maxStaff      Int
+  maxLocations  Int
+  stripePriceId String? @db.VarChar(80)
+  isActive      Boolean @default(true)
+
+  @@map("plans")
+}
+
+model ApiKey {
+  id             String       @id @default(uuid(7)) @db.Char(36)
+  organizationId String       @db.Char(36)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String       @db.VarChar(80)
+  prefix         String       @db.VarChar(12)
+  keyHash        String       @unique @db.Char(64)
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@map("api_keys")
 }

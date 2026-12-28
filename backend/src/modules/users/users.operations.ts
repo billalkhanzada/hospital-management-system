@@ -6,6 +6,7 @@ import { dateOnly } from "../../common/time.js";
 import { inTransaction, prisma, type Db } from "../../database/prisma.js";
 import type { AccountStatus } from "../../generated/prisma/enums.js";
 import { sendInvitation } from "../auth/auth.operations.js";
+import { assertPlanAllows } from "../platform/subscription.operations.js";
 import { assertCanGrant } from "../roles/roles.operations.js";
 import { toStaffMember } from "./users.mapper.js";
 import * as repository from "./users.repository.js";
@@ -59,6 +60,7 @@ const getManageableUser = async (auth: AuthContext, id: string) => {
 // Creates an account and emails the person a link to set a password.
 export const createUser = async (auth: AuthContext, input: CreateUserInput) => {
   if (input.doctor) assertCan(auth, "doctors.manage");
+  await assertPlanAllows(auth.organizationId, "staff");
   await assertAssignable(prisma, auth, input.roleIds, input.locationIds);
   if (await prisma.user.findUnique({ where: { email: input.email }, select: { id: true } })) {
     throw conflict("This email is already in use.", { email: "This email is already in use" });
@@ -107,7 +109,8 @@ export const updateUser = async (auth: AuthContext, id: string, input: UpdateUse
 
 // Activates or deactivates an account. Deactivation ends its sessions at once.
 export const setUserStatus = async (auth: AuthContext, id: string, status: AccountStatus): Promise<void> => {
-  await getManageableUser(auth, id);
+  const current = await getManageableUser(auth, id);
+  if (status === "ACTIVE" && current.status !== "ACTIVE") await assertPlanAllows(auth.organizationId, "staff");
   await inTransaction(async (tx) => {
     await tx.user.update({ where: { id }, data: { status, failedLoginCount: 0, lockedUntil: null } });
     if (status === "INACTIVE") await tx.session.deleteMany({ where: { userId: id } });

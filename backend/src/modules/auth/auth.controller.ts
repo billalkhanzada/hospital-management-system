@@ -5,6 +5,7 @@ import { Auth, Public, SignedIn, type AuthContext } from "../../common/auth-cont
 import { YupBody } from "../../common/swagger.js";
 import { yupPipe } from "../../validators/yup.pipe.js";
 import * as operations from "./auth.operations.js";
+import * as twoFactor from "./two-factor.operations.js";
 import * as schemas from "./auth.schemas.js";
 import { clearSessionCookie, setSessionCookie } from "./session.operations.js";
 
@@ -36,6 +37,21 @@ export class AuthController {
   @SignedIn() @Post("change-password") @HttpCode(204) @YupBody(schemas.changePasswordSchema)
   changePassword(@Auth() auth: AuthContext, @Body(yupPipe(schemas.changePasswordSchema)) body: schemas.ChangePasswordInput) {
     return operations.changePassword(auth, body);
+  }
+
+  @SignedIn() @Post("two-factor") @HttpCode(200)
+  startTwoFactor(@Auth() auth: AuthContext) {
+    return twoFactor.startTwoFactor(auth);
+  }
+
+  @SignedIn() @Post("two-factor/enable") @HttpCode(200) @YupBody(schemas.twoFactorCodeSchema)
+  enableTwoFactor(@Auth() auth: AuthContext, @Body(yupPipe(schemas.twoFactorCodeSchema)) body: { code: string }) {
+    return twoFactor.enableTwoFactor(auth, body.code);
+  }
+
+  @SignedIn() @Post("two-factor/disable") @HttpCode(204) @YupBody(schemas.passwordSchema)
+  disableTwoFactor(@Auth() auth: AuthContext, @Body(yupPipe(schemas.passwordSchema)) body: { password: string }) {
+    return twoFactor.disableTwoFactor(auth, body.password);
   }
 
   @Public() @Post("forgot-password") @HttpCode(204) @YupBody(schemas.forgotPasswordSchema)

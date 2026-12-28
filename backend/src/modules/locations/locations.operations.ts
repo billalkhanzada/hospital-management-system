@@ -2,6 +2,8 @@ import { assertLocation, type AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
 import { conflict, notFound } from "../../common/errors.js";
 import { inTransaction, prisma, type Db } from "../../database/prisma.js";
+import { createToken } from "../../common/crypto.js";
+import { assertPlanAllows } from "../platform/subscription.operations.js";
 import * as repository from "./locations.repository.js";
 import type { LocationInput } from "./locations.schemas.js";
 
@@ -23,13 +25,24 @@ export const getActiveLocation = async (auth: AuthContext, id: string, db: Db = 
 };
 
 // Creates a location. A creator without full access is assigned to it.
-export const createLocation = (auth: AuthContext, input: LocationInput) =>
-  inTransaction(async (tx) => {
+export const createLocation = async (auth: AuthContext, input: LocationInput) => {
+  await assertPlanAllows(auth.organizationId, "locations");
+  return inTransaction(async (tx) => {
     const location = await repository.createLocation(tx, auth.organizationId, input);
     if (auth.locationIds) await tx.userLocation.create({ data: { userId: auth.userId, locationId: location.id } });
     await writeAudit(tx, auth, "location.created", "Location", location.id);
     return location;
   });
+};
+
+// Creates a new address for the waiting-room screen. The old one stops working.
+export const renewDisplayKey = async (auth: AuthContext, id: string): Promise<{ key: string }> => {
+  await getLocation(auth, id);
+  const key = createToken();
+  await prisma.location.update({ where: { id }, data: { displayKey: key } });
+  await writeAudit(prisma, auth, "location.screen_created", "Location", id);
+  return { key };
+};
 
 export const updateLocation = async (auth: AuthContext, id: string, input: LocationInput) => {
   await getLocation(auth, id);
@@ -42,7 +55,8 @@ export const updateLocation = async (auth: AuthContext, id: string, input: Locat
 
 // Opens or closes a location. Upcoming bookings must be moved first.
 export const setLocationStatus = async (auth: AuthContext, id: string, isActive: boolean): Promise<void> => {
-  await getLocation(auth, id);
+  const current = await getLocation(auth, id);
+  if (isActive && !current.isActive) await assertPlanAllows(auth.organizationId, "locations");
   const upcoming = isActive ? 0 : await prisma.appointment.count({ where: { locationId: id, status: "SCHEDULED", startsAt: { gt: new Date() } } });
   if (upcoming) throw conflict(`Move or cancel ${upcoming} upcoming appointment(s) before deactivating this location.`);
   await prisma.location.update({ where: { id }, data: { isActive } });

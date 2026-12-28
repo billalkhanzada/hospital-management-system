@@ -18,6 +18,10 @@ export const PERMISSIONS = {
   "prescriptions.view": "View prescriptions",
   "prescriptions.create": "Write and cancel prescriptions",
   "forms.manage": "Edit specialty forms",
+  "labs.view": "View lab orders and results",
+  "labs.manage": "Order lab tests and enter results",
+  "ai.use": "Use the AI writing assistant",
+  "followups.manage": "Manage the waiting list, recalls and patient messages",
   "tasks.view": "View tasks",
   "tasks.manage": "Create, assign and update tasks",
   "billing.view": "View invoices and payments",
@@ -26,6 +30,11 @@ export const PERMISSIONS = {
   "billing.discount": "Give invoice discounts",
   "billing.refund": "Record refunds",
   "services.manage": "Edit the service price list",
+  "insurance.manage": "Manage insurers and claims",
+  "inventory.view": "View stock",
+  "inventory.manage": "Receive and correct stock",
+  "expenses.manage": "Record clinic expenses",
+  "payroll.manage": "Edit salaries and run payroll",
   "reports.view": "View activity reports",
   "reports.financial": "View revenue and payment reports",
   "locations.view": "View clinic locations",
@@ -45,7 +54,7 @@ export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as PermissionKey[];
 const except = (...hidden: PermissionKey[]): PermissionKey[] => ALL_PERMISSIONS.filter((key) => !hidden.includes(key));
 
 // Clinical writing rights. An owner may give these to staff without holding them.
-export const CLINICAL_PERMISSIONS: PermissionKey[] = ["encounters.create", "encounters.update", "encounters.sign", "prescriptions.create"];
+export const CLINICAL_PERMISSIONS: PermissionKey[] = ["encounters.create", "encounters.update", "encounters.sign", "prescriptions.create", "labs.manage", "ai.use"];
 
 export type DefaultRole = { name: string; description: string; permissions: PermissionKey[] };
 
@@ -54,14 +63,14 @@ export const DEFAULT_ROLES: DefaultRole[] = [
   {
     name: "Clinic Owner",
     description: "Runs the clinic group. Reads clinical records but does not write them",
-    permissions: except("encounters.create", "encounters.update", "encounters.sign", "prescriptions.create"),
+    permissions: except("encounters.create", "encounters.update", "encounters.sign", "prescriptions.create", "labs.manage", "ai.use"),
   },
   {
     name: "Clinic Manager",
     description: "Runs day-to-day work at assigned locations",
     permissions: except(
       "locations.all", "roles.manage", "settings.manage", "encounters.view", "encounters.create", "encounters.update",
-      "encounters.sign", "prescriptions.view", "prescriptions.create", "forms.manage", "locations.manage", "audit.view",
+      "encounters.sign", "prescriptions.view", "prescriptions.create", "forms.manage", "locations.manage", "audit.view", "labs.view", "labs.manage", "ai.use",
     ),
   },
   {
@@ -70,7 +79,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     permissions: [
       "patients.view", "patients.create", "patients.update", "appointments.view", "appointments.create",
       "appointments.update", "appointments.cancel", "doctors.view", "tasks.view", "tasks.manage", "billing.view",
-      "billing.create", "billing.update", "locations.view",
+      "billing.create", "billing.update", "locations.view", "followups.manage", "inventory.view",
     ],
   },
   {
@@ -80,6 +89,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       "patients.view", "patients.update", "patients.documents", "appointments.view", "appointments.create",
       "appointments.update", "doctors.view", "encounters.view", "encounters.create", "encounters.update",
       "encounters.sign", "prescriptions.view", "prescriptions.create", "tasks.view", "tasks.manage", "locations.view",
+      "labs.view", "labs.manage", "ai.use", "inventory.view", "followups.manage",
     ],
   },
   {
@@ -88,7 +98,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     permissions: [
       "patients.view", "patients.update", "patients.documents", "appointments.view", "appointments.update",
       "doctors.view", "encounters.view", "encounters.create", "encounters.update", "prescriptions.view", "tasks.view",
-      "tasks.manage", "locations.view",
+      "tasks.manage", "locations.view", "labs.view", "labs.manage", "inventory.view", "inventory.manage",
     ],
   },
   {
@@ -97,7 +107,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     permissions: [
       "patients.view", "appointments.view", "doctors.view", "billing.view", "billing.create", "billing.update",
       "billing.discount", "billing.refund", "services.manage", "reports.view", "reports.financial", "tasks.view",
-      "tasks.manage", "locations.view",
+      "tasks.manage", "locations.view", "insurance.manage", "expenses.manage", "inventory.view",
     ],
   },
 ];

@@ -1,6 +1,6 @@
 import * as Yup from "yup";
 import { pageFields } from "../../common/pagination.js";
-import { InvoiceStatus, PaymentMethod } from "../../generated/prisma/enums.js";
+import { InvoiceStatus, type PaymentMethod } from "../../generated/prisma/enums.js";
 import { choice, money, optionalDate, optionalId, optionalText, requiredId, requiredText } from "../../validators/fields.js";
 
 export const invoiceQuerySchema = Yup.object({
@@ -28,11 +28,12 @@ export const createInvoiceSchema = Yup.object({
   notes: optionalText("Notes", 500),
 });
 
-const positiveMoney = money("Amount").test("positive", "Amount must be more than zero", (value) => Number(value) > 0);
+export const positiveMoney = money("Amount").test("positive", "Amount must be more than zero", (value) => Number(value) > 0);
 
 export const paymentSchema = Yup.object({
   amount: positiveMoney,
-  method: choice(PaymentMethod, "Method").required("Method is required"),
+  // Online and advance payments are recorded only by the system.
+  method: choice(["CASH", "CARD", "BANK_TRANSFER", "WALLET", "INSURANCE", "OTHER"] as PaymentMethod[], "Method").required("Method is required"),
   reference: optionalText("Reference", 100),
   requestKey: requiredId("Request key"),
 });

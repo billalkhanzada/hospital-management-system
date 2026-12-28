@@ -2,7 +2,7 @@ import * as Yup from "yup";
 import { pageFields } from "../../common/pagination.js";
 import { isTimezone } from "../../common/time.js";
 import { Specialty } from "../../generated/prisma/enums.js";
-import { optionalEmail, optionalId, optionalPhone, optionalText, requiredText } from "../../validators/fields.js";
+import { optionalEmail, optionalId, optionalLink, optionalPhone, optionalText, requiredText } from "../../validators/fields.js";
 
 const currencies = Intl.supportedValuesOf("currency");
 
@@ -21,6 +21,17 @@ export const settingsSchema = Yup.object({
   appointmentRemindersOn: Yup.boolean().required(),
   taskRemindersOn: Yup.boolean().required(),
   paymentNotificationsOn: Yup.boolean().required(),
+  onlineBookingOn: Yup.boolean().default(false),
+  assistantOn: Yup.boolean().default(false),
+  feedbackOn: Yup.boolean().default(false),
+  recallsOn: Yup.boolean().default(true),
+  bookingNotice: optionalText("Booking notice", 500),
+  about: optionalText("About the clinic", 5000),
+  reviewUrl: optionalLink("Review page"),
+  videoBaseUrl: optionalLink("Video service"),
+  transferDetails: optionalText("Mobile wallet details", 500),
+  taxNumber: optionalText("Tax number", 40),
+  salesTaxNumber: optionalText("Sales tax number", 40),
 });
 
 export const integrationSchema = Yup.object({

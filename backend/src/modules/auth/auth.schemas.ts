@@ -1,10 +1,14 @@
 import * as Yup from "yup";
-import { newPassword, optionalPhone, requiredEmail, requiredText } from "../../validators/fields.js";
+import { newPassword, optionalPhone, optionalText, requiredEmail, requiredText } from "../../validators/fields.js";
 
 export const loginSchema = Yup.object({
   email: requiredEmail,
   password: Yup.string().max(128).required("Password is required"),
+  code: optionalText("Code", 20),
 });
+
+export const twoFactorCodeSchema = Yup.object({ code: Yup.string().trim().matches(/^\d{6}$/, "Enter the 6 digits").required("Code is required") });
+export const passwordSchema = Yup.object({ password: Yup.string().max(128).required("Password is required") });
 
 export const forgotPasswordSchema = Yup.object({ email: requiredEmail });
 

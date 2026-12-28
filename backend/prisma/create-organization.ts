@@ -6,7 +6,7 @@ import { isTimezone } from "../src/common/time.js";
 import { prisma } from "../src/database/prisma.js";
 import { sendInvitation } from "../src/modules/auth/auth.operations.js";
 import { requiredEmail, requiredText } from "../src/validators/fields.js";
-import { createOrganization } from "./organization.js";
+import { createOrganization } from "../src/modules/platform/create-organization.js";
 
 const schema = Yup.object({
   name: requiredText("--name", 150), email: requiredEmail, first: requiredText("--first", 80), last: requiredText("--last", 80),

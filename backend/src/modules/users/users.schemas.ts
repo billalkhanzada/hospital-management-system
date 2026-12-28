@@ -17,6 +17,7 @@ export const doctorDetailsSchema = Yup.object({
   licenseNumber: optionalText("License number", 60),
   consultationFee: money("Consultation fee"),
   bio: optionalText("About", 2000),
+  acceptsOnline: Yup.boolean().default(true),
 });
 
 const accountFields = {

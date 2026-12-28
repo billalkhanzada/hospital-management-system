@@ -14,6 +14,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "org:create": "tsx prisma/create-organization.ts",
+    "platform:admin": "tsx prisma/platform-admin.ts",
     "jobs:run": "tsx prisma/run-jobs.ts"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "ioredis": "^6.2.0",
     "nodemailer": "^11.4.1",
     "prisma": "^7.10.1",
+    "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "yup": "^1.7.1"
@@ -42,6 +44,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
     "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
     "eslint": "^9.39.5",
     "tsx": "^4.23.16",
     "typescript": "6.0",

@@ -5,10 +5,13 @@ import { basename, join, resolve } from "node:path";
 import type { AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
 import { invalid, notFound } from "../../common/errors.js";
+import { dateOnly } from "../../common/time.js";
 import { env } from "../../config/env.js";
 import { prisma } from "../../database/prisma.js";
+import type { DocumentCategory } from "../../generated/prisma/enums.js";
 import { getActivePatient, getPatient } from "./patients.operations.js";
 
+export type DocumentDetails = { encounterId?: string | null; category?: DocumentCategory; bodyArea?: string | null; takenOn?: string | null };
 export type UploadedDocument = { originalname: string; buffer: Buffer; size: number };
 
 const uploadDir = resolve(env.UPLOAD_DIR);
@@ -19,7 +22,7 @@ const FILE_TYPES = [
 ];
 
 // Detects the type from the file content, not from the name the browser sent.
-const detectType = (buffer: Buffer) => FILE_TYPES.find(({ signature }) => buffer.subarray(0, signature.length).equals(signature));
+export const detectType = (buffer: Buffer) => FILE_TYPES.find(({ signature }) => buffer.subarray(0, signature.length).equals(signature));
 
 // Removes folders and control characters from a file name.
 const cleanName = (name: string): string => {
@@ -31,16 +34,18 @@ export const listDocuments = async (auth: AuthContext, patientId: string) => {
   await getPatient(auth, patientId);
   return prisma.patientDocument.findMany({
     where: { patientId, archivedAt: null }, orderBy: { createdAt: "desc" },
-    select: { id: true, fileName: true, mimeType: true, size: true, encounterId: true, createdAt: true },
+    select: { id: true, fileName: true, mimeType: true, size: true, encounterId: true, category: true, bodyArea: true, takenOn: true, createdAt: true },
   });
 };
 
 // Checks and stores a file outside the public folder under a random name.
-export const saveDocument = async (auth: AuthContext, patientId: string, file: UploadedDocument | undefined, encounterId?: string | null) => {
+export const saveDocument = async (auth: AuthContext, patientId: string, file: UploadedDocument | undefined, details: DocumentDetails = {}) => {
+  const { encounterId, category, bodyArea, takenOn } = details;
   await getActivePatient(auth, patientId);
   if (!file?.size) throw invalid("Choose a file to upload.", { file: "Choose a file to upload" });
   const type = detectType(file.buffer);
   if (!type) throw invalid("Only PDF, PNG and JPG files are allowed.", { file: "Only PDF, PNG and JPG files are allowed" });
+  if (category && category !== "DOCUMENT" && type.extension === "pdf") throw invalid("Choose a PNG or JPG picture.", { file: "Choose a PNG or JPG picture" });
   if (encounterId && !(await prisma.encounter.count({ where: { id: encounterId, patientId } }))) throw notFound("Visit");
   const storedName = `${randomUUID()}.${type.extension}`;
   const path = join(uploadDir, storedName);
@@ -48,7 +53,7 @@ export const saveDocument = async (auth: AuthContext, patientId: string, file: U
   await writeFile(path, file.buffer, { flag: "wx", mode: 0o600 });
   try {
     const document = await prisma.patientDocument.create({
-      data: { patientId, encounterId, storedName, fileName: cleanName(file.originalname), mimeType: type.mimeType, size: file.size, uploadedById: auth.userId },
+      data: { patientId, encounterId, category, bodyArea, takenOn: dateOnly(takenOn), storedName, fileName: cleanName(file.originalname), mimeType: type.mimeType, size: file.size, uploadedById: auth.userId },
       select: { id: true, fileName: true },
     });
     await writeAudit(prisma, auth, "document.uploaded", "Patient", patientId, { documentId: document.id });

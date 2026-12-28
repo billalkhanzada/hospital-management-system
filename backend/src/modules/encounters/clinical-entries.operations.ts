@@ -1,6 +1,6 @@
 import type { AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
-import { conflict, forbidden, notFound } from "../../common/errors.js";
+import { appError, conflict, forbidden, notFound } from "../../common/errors.js";
 import { toPage } from "../../common/pagination.js";
 import { inTransaction, prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -8,7 +8,8 @@ import { validateInput } from "../../validators/yup.pipe.js";
 import { buildAnswersSchema, type FormField } from "../specialty-forms/specialty-forms.schemas.js";
 import { lockOpenEncounter } from "./encounters.operations.js";
 import * as repository from "./encounters.repository.js";
-import type { DiagnosisInput, PrescriptionInput, PrescriptionQuery, SubmissionInput, TreatmentPlanInput, VitalsInput } from "./encounters.schemas.js";
+import { checkSafety } from "./safety.operations.js";
+import type { DiagnosisInput, PrescriptionInput, PrescriptionQuery, SafetyInput, SubmissionInput, TreatmentPlanInput, VitalsInput } from "./encounters.schemas.js";
 
 type Created = { id: string };
 type OpenEncounter = Awaited<ReturnType<typeof lockOpenEncounter>>;
@@ -33,11 +34,21 @@ export const addTreatmentPlan = (auth: AuthContext, encounterId: string, input: 
     tx.treatmentPlan.create({ data: { ...input, encounterId, patientId: encounter.patientId, recordedById: auth.userId } }));
 
 // Writes a prescription in the name of the signed-in doctor.
-export const addPrescription = (auth: AuthContext, encounterId: string, { items, notes }: PrescriptionInput) => {
+export const addPrescription = (auth: AuthContext, encounterId: string, { items, notes, overrideReason }: PrescriptionInput) => {
   const { doctorId } = auth;
   if (!doctorId) throw forbidden("Only doctors can write prescriptions.");
-  return addEntry(auth, encounterId, "prescription.created", (tx, encounter) =>
-    tx.prescription.create({ data: { notes, encounterId, doctorId, patientId: encounter.patientId, items: { create: items } } }));
+  return addEntry(auth, encounterId, "prescription.created", async (tx, encounter) => {
+    const warnings = await checkSafety(tx, auth.organizationId, encounter.patientId, items);
+    if (warnings.length && !overrideReason) throw appError(409, "SAFETY_WARNING", `Check before prescribing. ${warnings.map((warning) => warning.text).join(" ")}`, { overrideReason: "Write why you still want to prescribe this" });
+    return tx.prescription.create({ data: { notes, encounterId, doctorId, patientId: encounter.patientId, safetyWarnings: warnings.length ? warnings : undefined, overrideReason: warnings.length ? overrideReason : null, items: { create: items } } });
+  });
+};
+
+// Lists warnings while the doctor is still writing.
+export const previewSafety = async (auth: AuthContext, encounterId: string, { items }: SafetyInput) => {
+  const encounter = await prisma.encounter.findFirst({ where: { id: encounterId, ...repository.encounterScope(auth) }, select: { patientId: true } });
+  if (!encounter) throw notFound("Visit");
+  return checkSafety(prisma, auth.organizationId, encounter.patientId, items);
 };
 
 // Checks answers against the stored questions before saving them.
