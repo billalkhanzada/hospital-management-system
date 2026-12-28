@@ -4,12 +4,14 @@ import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { controlClass } from "@/components/ui/control";
 import { Select } from "@/components/ui/select";
 import type { Option } from "@/constants/labels";
+import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
 
 type BaseProps = { name: string; label: string; required?: boolean; hint?: string; className?: string };
 
 export function FieldMessage({ id, children }: { id?: string; children?: ReactNode }) {
-  return children ? <p id={id} role="alert" className="mt-1 text-[0.8125rem] text-bad">{children}</p> : null;
+  const { show } = useText();
+  return children ? <p id={id} role="alert" className="mt-1 text-[0.8125rem] text-bad">{show(children)}</p> : null;
 }
 
 // Connects one field to Formik. Typing marks it as touched so errors show live.
@@ -24,11 +26,12 @@ const useControl = (name: string) => {
 type FrameProps = BaseProps & { id: string; error?: string; children: ReactNode };
 
 function FieldFrame({ id, label, required, hint, error, className, children }: FrameProps) {
+  const { say } = useText();
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label} {required && <span className="text-bad" aria-hidden>*</span>}</label>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{say(label)} {required && <span className="text-bad" aria-hidden>*</span>}</label>
       {children}
-      {hint && !error && <p id={`${id}-hint`} className="mt-1 text-[0.8125rem] text-ink-faint">{hint}</p>}
+      {hint && !error && <p id={`${id}-hint`} className="mt-1 text-[0.8125rem] text-ink-faint">{say(hint)}</p>}
       <FieldMessage id={`${id}-error`}>{error}</FieldMessage>
     </div>
   );
@@ -36,7 +39,7 @@ function FieldFrame({ id, label, required, hint, error, className, children }: F
 
 const describe = (id: string, error?: string, hint?: string): string | undefined => (error ? `${id}-error` : hint ? `${id}-hint` : undefined);
 
-type TextFieldProps = BaseProps & Pick<InputHTMLAttributes<HTMLInputElement>, "type" | "autoComplete" | "inputMode" | "placeholder" | "disabled" | "min" | "max" | "step" | "maxLength"> & { onPick?: (value: string) => void };
+type TextFieldProps = BaseProps & Pick<InputHTMLAttributes<HTMLInputElement>, "type" | "autoComplete" | "inputMode" | "placeholder" | "disabled" | "min" | "max" | "step" | "maxLength" | "list"> & { onPick?: (value: string) => void };
 
 export function TextField({ name, label, required, hint, className, type = "text", onPick, ...input }: TextFieldProps) {
   const { field, id, error, change } = useControl(name);
@@ -77,17 +80,19 @@ export function SelectField({ name, label, required, hint, className, options, p
 }
 
 export function CheckboxField({ name, label, hint, className }: BaseProps) {
+  const { say } = useText();
   const [field, , helpers] = useField<boolean>(name);
   return (
     <label className={cn("flex items-start gap-3 py-1 text-sm", className)}>
       <input type="checkbox" name={name} checked={Boolean(field.value)} onChange={(event) => void helpers.setValue(event.target.checked)} className="mt-0.5 size-4.5 shrink-0 accent-brand" />
-      <span><span className="font-semibold">{label}</span>{hint && <span className="block text-ink-faint">{hint}</span>}</span>
+      <span><span className="font-semibold">{say(label)}</span>{hint && <span className="block text-ink-faint">{say(hint)}</span>}</span>
     </label>
   );
 }
 
 // Lets people choose several options as checkboxes.
 export function CheckboxGroup({ name, label, required, options, className }: BaseProps & { options: Option[] }) {
+  const { say } = useText();
   const [field, meta, helpers] = useField<string[]>(name);
   const toggle = (value: string): void => {
     void helpers.setTouched(true, false);
@@ -95,11 +100,11 @@ export function CheckboxGroup({ name, label, required, options, className }: Bas
   };
   return (
     <fieldset className={className}>
-      <legend className="mb-1.5 text-sm font-semibold">{label} {required && <span className="text-bad" aria-hidden>*</span>}</legend>
+      <legend className="mb-1.5 text-sm font-semibold">{say(label)} {required && <span className="text-bad" aria-hidden>*</span>}</legend>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         {options.map((option) => (
           <label key={option.value} className="flex min-h-8 items-center gap-2 text-sm">
-            <input type="checkbox" checked={field.value.includes(option.value)} onChange={() => toggle(option.value)} className="size-4.5 accent-brand" />{option.label}
+            <input type="checkbox" checked={field.value.includes(option.value)} onChange={() => toggle(option.value)} className="size-4.5 accent-brand" />{say(option.label)}
           </label>
         ))}
       </div>

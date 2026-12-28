@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useState } from "react";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
@@ -18,6 +19,7 @@ import { chosen, optional } from "@/utils/validation";
 const timeOffSchema = Yup.object({ startsOn: chosen("First day"), endsOn: chosen("Last day").test("order", "Must not be before the first day", (value, context) => !value || value >= (context.parent.startsOn ?? "")), reason: optional("Reason", 190) });
 
 export function TimeOffPanel({ doctor }: { doctor: DoctorProfile }) {
+  const { say } = useText();
   const { can } = usePermissions();
   const { timezone } = useCurrentUser().organization;
   const [isAdding, setIsAdding] = useState(false);
@@ -39,7 +41,7 @@ export function TimeOffPanel({ doctor }: { doctor: DoctorProfile }) {
             <li key={entry.id} className="flex items-start justify-between gap-3"><div><p className="font-semibold">{describe(entry)}</p>{entry.reason && <p className="text-sm text-ink-soft">{entry.reason}</p>}</div>{canEdit && <Button size="sm" variant="quiet" onClick={() => setRemoving(entry)}>Remove</Button>}</li>
           ))}
         </ul>
-      ) : <p className="text-ink-soft">No time off planned.</p>}
+      ) : <p className="text-ink-soft">{say("No time off planned.")}</p>}
       {isAdding && (
         <Modal title="Add time off" onClose={() => setIsAdding(false)} width="sm">
           <AppForm initialValues={{ startsOn: "", endsOn: "", reason: "" }} schema={timeOffSchema} onSubmit={async (values) => { await add.mutateAsync({ id: doctor.id, ...values }); setIsAdding(false); }}>

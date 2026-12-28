@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -17,6 +18,7 @@ import { fetchDashboard, type Dashboard } from "../service";
 const AppointmentDialog = dynamic(() => import("@/features/appointments/components/appointment-dialog").then((module) => module.AppointmentDialog));
 
 export function DashboardScreen() {
+  const { say } = useText();
   const user = useCurrentUser();
   const { locationId, location } = useActiveLocation();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export function DashboardScreen() {
           <div className="space-y-5">
             <Figures data={data} currency={user.organization.currency} />
             {data.appointments && (
-              <Panel title={data.ownCalendar ? "My day" : "The day by doctor"} actions={<Link href="/appointments" className="text-sm font-semibold text-brand hover:underline">Open calendar</Link>}>
+              <Panel title={data.ownCalendar ? "My day" : "The day by doctor"} actions={<Link href="/appointments" className="text-sm font-semibold text-brand hover:underline">{say("Open calendar")}</Link>}>
                 {data.appointments.day.length ? <DayRail appointments={data.appointments.day} day={data.date} onOpen={setOpenId} /> : <EmptyState title="No appointments today" action={<ButtonLink href="/appointments" variant="secondary">Open calendar</ButtonLink>} />}
               </Panel>
             )}
@@ -60,7 +62,7 @@ function Figures({ data, currency }: { data: Dashboard; currency: string }) {
   const counts = appointments?.counts;
   return (
     <div className="overflow-hidden rounded-panel border border-line bg-surface">
-      <dl className="-mr-px -mb-px flex flex-wrap *:grow *:basis-2/5 sm:*:basis-1/4 xl:*:basis-32 *:border-r *:border-b *:border-line">
+      <dl className="-mr-px -mb-px flex flex-wrap *:grow *:basis-2/5 sm:*:basis-1/4 xl:*:basis-32 *:border-e *:border-b *:border-line">
         {counts && <Figure label="Appointments today" value={counts.total} note={`${counts.noShow} no-shows`} />}
         {counts && <Figure label="Completed" value={counts.completed} />}
         {counts && <Figure label="Pending" value={counts.pending} />}
@@ -81,15 +83,16 @@ function Figures({ data, currency }: { data: Dashboard; currency: string }) {
 }
 
 function Upcoming({ items, onOpen }: { items: Appointment[]; onOpen: (id: string) => void }) {
+  const { say } = useText();
   return (
     <Panel title="Next appointments" flush>
       {items.length ? (
         <ul className="divide-y divide-line">
           {items.map((item) => (
             <li key={item.id}>
-              <button type="button" onClick={() => onOpen(item.id)} className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
-                <span className="min-w-0"><span className="block truncate font-semibold">{fullName(item.patient)}</span><span className="block truncate text-sm text-ink-soft">Dr. {fullName(item.doctor)}</span></span>
-                <span className="shrink-0 text-right text-sm"><span className="block font-semibold">{formatTime(item.startsAt, item.location.timezone)}</span><span className="block text-ink-soft">{formatWeekday(localDay(item.startsAt, item.location.timezone))}</span></span>
+              <button type="button" onClick={() => onOpen(item.id)} className="flex w-full items-center justify-between gap-4 px-4 py-3 text-start hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
+                <span className="min-w-0"><span className="block truncate font-semibold">{fullName(item.patient)}</span><span className="block truncate text-sm text-ink-soft">{say("Dr.")}{" "}{fullName(item.doctor)}</span></span>
+                <span className="shrink-0 text-end text-sm"><span className="block font-semibold">{formatTime(item.startsAt, item.location.timezone)}</span><span className="block text-ink-soft">{formatWeekday(localDay(item.startsAt, item.location.timezone))}</span></span>
               </button>
             </li>
           ))}

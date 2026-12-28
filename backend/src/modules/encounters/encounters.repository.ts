@@ -14,7 +14,7 @@ const listSelect = {
   id: true, status: true, specialty: true, chiefComplaint: true, startedAt: true, signedAt: true, ...people,
 } satisfies Prisma.EncounterSelect;
 
-const prescriptionInclude = { items: { omit: { prescriptionId: true } }, doctor: people.doctor } as const;
+const prescriptionInclude = { items: { omit: { prescriptionId: true } }, doctor: { select: { ...people.doctor.select, qualifications: true, licenseNumber: true } } } as const;
 
 export const encounterScope = (auth: AuthContext, locationId?: string | null): Prisma.EncounterWhereInput => ({
   organizationId: auth.organizationId, locationId: locationScope(auth, locationId),
@@ -24,8 +24,11 @@ const nameSearch = (search?: string | null): Prisma.PatientWhereInput | undefine
   search ? { AND: search.split(/\s+/).map((word) => ({ OR: [{ firstName: { contains: word } }, { lastName: { contains: word } }, { patientNumber: { contains: word } }] })) } : undefined;
 
 // Replaces the nested account with the doctor's name.
+// Puts the name beside the other details of a doctor.
+const toDoctor = <T extends { user: { firstName: string; lastName: string } }>({ user, ...doctor }: T): Omit<T, "user"> & T["user"] => ({ ...doctor, ...user });
+
 export const withDoctorName = <T extends { doctor: { id: string; user: { firstName: string; lastName: string } } }>({ doctor, ...row }: T) => ({
-  ...row, doctor: { id: doctor.id, ...doctor.user },
+  ...row, doctor: toDoctor(doctor),
 });
 
 // Finds one page of visits and the total count.

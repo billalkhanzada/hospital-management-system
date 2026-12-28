@@ -33,7 +33,7 @@ export function Dropdown({ label, trigger, triggerClass, align = "right", childr
     <div ref={root} className="relative" onKeyDown={handleKey}>
       <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className={triggerClass}>{trigger}</button>
       {isOpen && (
-        <div role="menu" aria-label={label} onClick={() => button.current?.focus()} className={cn("absolute top-full z-30 mt-1.5 max-h-80 min-w-56 animate-panel-in overflow-y-auto rounded-panel border border-line bg-surface p-1.5 shadow-lg", align === "right" ? "right-0" : "left-0")}>
+        <div role="menu" aria-label={label} onClick={() => button.current?.focus()} className={cn("absolute top-full z-30 mt-1.5 max-h-80 min-w-56 animate-panel-in overflow-y-auto rounded-panel border border-line bg-surface p-1.5 shadow-lg", align === "right" ? "end-0" : "start-0")}>
           {children(() => setIsOpen(false))}
         </div>
       )}
@@ -41,4 +41,4 @@ export function Dropdown({ label, trigger, triggerClass, align = "right", childr
   );
 }
 
-export const menuItemClass = "flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm hover:bg-canvas focus-visible:bg-canvas";
+export const menuItemClass = "flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-start text-sm hover:bg-canvas focus-visible:bg-canvas";

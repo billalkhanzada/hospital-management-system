@@ -13,7 +13,7 @@ import { useActiveLocation } from "@/features/auth/hooks";
 import { useFilters } from "@/hooks/use-filters";
 import { formatDay, fullName } from "@/utils/format";
 import { fetchPrescriptions, type Prescription } from "../service";
-import { MedicineList } from "./visit-prescriptions";
+import { MedicineList } from "./medicine-list";
 
 const COLUMNS: Column<Prescription>[] = [
   { label: "Patient", hideLabelOnMobile: true, render: (row) => <Link href={`/patients/${row.patient.id}`} className="font-semibold text-brand hover:underline">{fullName(row.patient)}</Link> },

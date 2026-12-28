@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
@@ -24,6 +25,7 @@ import type { StaffMember } from "../types";
 import { StaffFormDialog } from "./staff-form";
 
 export function StaffScreen() {
+  const { say } = useText();
   const { can } = usePermissions();
   const user = useCurrentUser();
   const router = useRouter();
@@ -38,12 +40,12 @@ export function StaffScreen() {
   const setStatus = useSave({ save: setStaffStatus, refresh: [KEYS.users, KEYS.doctors, KEYS.dashboard], success: "Account updated" });
   const columns: Column<StaffMember>[] = [
     { label: "Name", hideLabelOnMobile: true, render: (row) => <><span className="font-semibold">{fullName(row)}</span><span className="block text-ink-soft">{row.email}</span></> },
-    { label: "Role", render: (row) => row.roles.map((role) => role.name).join(", ") }, { label: "Job title", render: (row) => (row.doctor ? <Link href={`/doctors/${row.doctor.id}`} className="font-semibold text-brand hover:underline">Doctor profile</Link> : row.jobTitle) }, { label: "Locations", render: (row) => row.locations.map((item) => item.name).join(", ") },
-    { label: "Last sign-in", render: (row) => (row.lastLoginAt ? formatDateTime(row.lastLoginAt, user.organization.timezone) : <span className="text-ink-faint">Never</span>) }, { label: "Status", render: (row) => <Badge tone={row.status === "ACTIVE" ? "good" : "neutral"}>{row.status === "ACTIVE" ? "Active" : "Inactive"}</Badge> },
+    { label: "Role", render: (row) => row.roles.map((role) => role.name).join(", ") }, { label: "Job title", render: (row) => (row.doctor ? <Link href={`/doctors/${row.doctor.id}`} className="font-semibold text-brand hover:underline">{say("Doctor profile")}</Link> : row.jobTitle) }, { label: "Locations", render: (row) => row.locations.map((item) => item.name).join(", ") },
+    { label: "Last sign-in", render: (row) => (row.lastLoginAt ? formatDateTime(row.lastLoginAt, user.organization.timezone) : <span className="text-ink-faint">{say("Never")}</span>) }, { label: "Status", render: (row) => <Badge tone={row.status === "ACTIVE" ? "good" : "neutral"}>{row.status === "ACTIVE" ? "Active" : "Inactive"}</Badge> },
     ...(can("users.manage") ? [{
       label: "Actions", align: "right" as const, render: (row: StaffMember) => row.id !== user.id && (
-        <Dropdown label={`Actions for ${fullName(row)}`} triggerClass="ml-auto grid size-9 place-items-center rounded-control hover:bg-canvas" trigger={<MoreHorizontal className="size-4" aria-hidden />}>
-          {(close) => <><button type="button" role="menuitem" className={menuItemClass} onClick={() => { close(); setEditing(row); }}>Edit</button><button type="button" role="menuitem" className={menuItemClass} onClick={() => { close(); setSwitching(row); }}>{row.status === "ACTIVE" ? "Deactivate account" : "Activate account"}</button></>}
+        <Dropdown label={`Actions for ${fullName(row)}`} triggerClass="ms-auto grid size-9 place-items-center rounded-control hover:bg-canvas" trigger={<MoreHorizontal className="size-4" aria-hidden />}>
+          {(close) => <><button type="button" role="menuitem" className={menuItemClass} onClick={() => { close(); setEditing(row); }}>{say("Edit")}</button><button type="button" role="menuitem" className={menuItemClass} onClick={() => { close(); setSwitching(row); }}>{row.status === "ACTIVE" ? "Deactivate account" : "Activate account"}</button></>}
         </Dropdown>
       ),
     }] : []),

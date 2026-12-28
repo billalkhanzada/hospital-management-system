@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,7 @@ import { TaskFormDialog } from "./task-form";
 const STATUS_OPTIONS = [{ value: "", label: "Open tasks" }, { value: "DONE", label: "Done" }, { value: "CANCELLED", label: "Cancelled" }, { value: "ALL", label: "All tasks" }];
 
 export function TasksScreen() {
+  const { say } = useText();
   const { can } = usePermissions();
   const { timezone } = useCurrentUser().organization;
   const { locationId } = useActiveLocation();
@@ -33,9 +35,9 @@ export function TasksScreen() {
   const query = useQuery({ queryKey: [KEYS.tasks, params], queryFn: ({ signal }) => fetchTasks(params, signal) });
   const isLate = (task: Task): boolean => Boolean(task.dueAt && Date.parse(task.dueAt) < now && (task.status === "OPEN" || task.status === "IN_PROGRESS"));
   const columns: Column<Task>[] = [
-    { label: "Task", hideLabelOnMobile: true, render: (row) => <button type="button" onClick={() => setOpenId(row.id)} className="rounded text-left font-semibold text-brand hover:underline">{row.title}</button> },
-    { label: "Due", render: (row) => (row.dueAt ? <span className={isLate(row) ? "font-semibold text-bad" : ""}>{isLate(row) && "Late, "}{formatDateTime(row.dueAt, timezone)}</span> : <span className="text-ink-faint">No date</span>) },
-    { label: "Assigned to", render: (row) => (row.assignedTo ? fullName(row.assignedTo) : <span className="text-ink-faint">Nobody yet</span>) }, { label: "Patient", render: (row) => (row.patient ? fullName(row.patient) : "") },
+    { label: "Task", hideLabelOnMobile: true, render: (row) => <button type="button" onClick={() => setOpenId(row.id)} className="rounded text-start font-semibold text-brand hover:underline">{row.title}</button> },
+    { label: "Due", render: (row) => (row.dueAt ? <span className={isLate(row) ? "font-semibold text-bad" : ""}>{isLate(row) && "Late, "}{formatDateTime(row.dueAt, timezone)}</span> : <span className="text-ink-faint">{say("No date")}</span>) },
+    { label: "Assigned to", render: (row) => (row.assignedTo ? fullName(row.assignedTo) : <span className="text-ink-faint">{say("Nobody yet")}</span>) }, { label: "Patient", render: (row) => (row.patient ? fullName(row.patient) : "") },
     { label: "Priority", render: (row) => <Badge tone={row.priority === "URGENT" ? "bad" : row.priority === "HIGH" ? "warn" : "neutral"}>{PRIORITY_LABELS[row.priority as keyof typeof PRIORITY_LABELS]}</Badge> }, { label: "Status", render: (row) => <Badge tone={TASK_STATUS_TONES[row.status]}>{TASK_STATUS_LABELS[row.status]}</Badge> },
   ];
   return (

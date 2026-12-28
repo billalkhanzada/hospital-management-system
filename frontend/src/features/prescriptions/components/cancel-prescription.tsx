@@ -16,7 +16,7 @@ export function CancelPrescriptionButton({ id }: { id: string }) {
   if (!can("prescriptions.create") || !doctorId) return null;
   return (
     <>
-      <Button size="sm" variant="quiet" className="mt-1 -ml-3 text-bad" onClick={() => setIsOpen(true)}>Cancel prescription</Button>
+      <Button size="sm" variant="quiet" className="mt-1 -ms-3 text-bad" onClick={() => setIsOpen(true)}>Cancel prescription</Button>
       {isOpen && <ConfirmDialog title="Cancel this prescription?" confirmLabel="Cancel prescription" isDanger reasonLabel="Reason" isLoading={cancel.isPending} onClose={() => setIsOpen(false)} onConfirm={(reason) => cancel.mutate({ id, reason }, { onSuccess: () => setIsOpen(false) })}>It stays in the record, marked as cancelled with your reason.</ConfirmDialog>}
     </>
   );

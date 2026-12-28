@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useNow } from "@/hooks/use-now";
 import { cn } from "@/utils/cn";
 import { clock, formatTime, fullName, localDay, localMinutes } from "@/utils/format";
@@ -25,6 +26,7 @@ const hourRange = (appointments: Appointment[]): [number, number] => {
 
 // Draws one row per doctor and one block per appointment across the clinic day.
 export function DayRail({ appointments, day, onOpen }: DayRailProps) {
+  const { say } = useText();
   const now = useNow();
   const [from, to] = hourRange(appointments);
   const timezone = appointments[0]?.location.timezone ?? "UTC";
@@ -40,7 +42,7 @@ export function DayRail({ appointments, day, onOpen }: DayRailProps) {
         <div className="relative min-w-[44rem] pt-6">
           {doctors.map((doctor) => (
             <div key={doctor.id} className="grid grid-cols-[9rem_1fr] items-center border-t border-line">
-              <span className="truncate pr-3 text-sm font-medium">Dr. {fullName(doctor)}</span>
+              <span className="truncate pe-3 text-sm font-medium">{say("Dr.")}{" "}{fullName(doctor)}</span>
               <div className="relative h-13">
                 {appointments.filter((item) => item.doctor.id === doctor.id).map((item) => {
                   const start = localMinutes(item.startsAt, item.location.timezone);
@@ -49,21 +51,21 @@ export function DayRail({ appointments, day, onOpen }: DayRailProps) {
                   return (
                     <button
                       key={item.id} type="button" onClick={() => onOpen(item.id)} aria-label={label}
-                      style={{ left: `calc(${place(start)}% + 1px)`, width: `calc(${(length / (to - from)) * 100}% - 2px)` }}
+                      style={{ insetInlineStart: `calc(${place(start)}% + 1px)`, width: `calc(${(length / (to - from)) * 100}% - 2px)` }}
                       className={cn("group absolute inset-y-2 rounded hover:z-20 hover:brightness-95 focus-visible:z-20", BLOCKS[item.status])}
                     >
-                      <span className={cn("pointer-events-none absolute bottom-full mb-1 hidden rounded bg-ink px-2 py-1 text-left text-xs whitespace-nowrap text-white group-hover:block group-focus-visible:block", place(start) > 60 ? "right-0" : "left-0")}>{label}</span>
+                      <span className={cn("pointer-events-none absolute bottom-full mb-1 hidden rounded bg-ink px-2 py-1 text-start text-xs whitespace-nowrap text-white group-hover:block group-focus-visible:block", place(start) > 60 ? "end-0" : "start-0")}>{label}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
           ))}
-          <div className="pointer-events-none absolute inset-y-0 right-0 left-36" aria-hidden>
+          <div className="pointer-events-none absolute inset-y-0 end-0 start-36" aria-hidden>
             {hours.map((minutes) => (
-              <span key={minutes} style={{ left: `${place(minutes)}%` }} className="absolute inset-y-0 border-l border-line/70 pt-0.5 pl-1 text-[0.6875rem] leading-none text-ink-faint">{minutes < to && clock(minutes).replace(":00", "")}</span>
+              <span key={minutes} style={{ insetInlineStart: `${place(minutes)}%` }} className="absolute inset-y-0 border-s border-line/70 pt-0.5 ps-1 text-[0.6875rem] leading-none text-ink-faint">{minutes < to && clock(minutes).replace(":00", "")}</span>
             ))}
-            {showNow && <span style={{ left: `${place(nowMinutes)}%` }} className="absolute top-4 bottom-0 z-10 w-0.5 bg-now"><span className="absolute -top-1 -left-[3px] size-2 rounded-full bg-now" /></span>}
+            {showNow && <span style={{ insetInlineStart: `${place(nowMinutes)}%` }} className="absolute top-4 bottom-0 z-10 w-0.5 bg-now"><span className="absolute -top-1 -start-[3px] size-2 rounded-full bg-now" /></span>}
           </div>
         </div>
       </div>

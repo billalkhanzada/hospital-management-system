@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { useField } from "formik";
 import { useState } from "react";
@@ -21,6 +22,7 @@ import { deleteRole, fetchPermissions, fetchRoles, saveRole, type PermissionInfo
 const roleSchema = Yup.object({ name: required("Role name", 80), description: optional("Description", 255), permissions: Yup.array().min(1, "Choose at least one permission") });
 
 export function RolesScreen() {
+  const { say } = useText();
   const user = useCurrentUser();
   const [editing, setEditing] = useState<Role | "new" | null>(null);
   const [deleting, setDeleting] = useState<Role | null>(null);
@@ -36,7 +38,7 @@ export function RolesScreen() {
             <ul className="divide-y divide-line">
               {roles.map((role) => (
                 <li key={role.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-                  <div className="min-w-0"><p className="flex items-center gap-2 font-semibold">{role.name}{!role.isSystem && <Badge tone="brand">Custom</Badge>}</p><p className="text-sm text-ink-soft">{role.description}</p><p className="text-sm text-ink-faint">{role.permissions.length} permissions, {role.userCount} {role.userCount === 1 ? "person" : "people"}</p></div>
+                  <div className="min-w-0"><p className="flex items-center gap-2 font-semibold">{role.name}{!role.isSystem && <Badge tone="brand">Custom</Badge>}</p><p className="text-sm text-ink-soft">{role.description}</p><p className="text-sm text-ink-faint">{role.permissions.length}{" "}{say("permissions,")}{" "}{role.userCount} {role.userCount === 1 ? "person" : "people"}</p></div>
                   <div className="flex gap-2">{canEdit(role) && <Button size="sm" variant="secondary" aria-label={`Edit ${role.name}`} onClick={() => setEditing(role)}>Edit</Button>}{!role.isSystem && <Button size="sm" variant="quiet" disabled={role.userCount > 0} title={role.userCount ? "Move the people in this role first" : undefined} aria-label={`Delete ${role.name}`} onClick={() => setDeleting(role)}>Delete</Button>}</div>
                 </li>
               ))}

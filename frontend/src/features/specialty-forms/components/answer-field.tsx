@@ -2,11 +2,8 @@
 import { useField } from "formik";
 import { CheckboxField, CheckboxGroup, FieldMessage, SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { cn } from "@/utils/cn";
+import { JAWS } from "@/constants/teeth";
 import type { FormField } from "../service";
-
-const numbers = (quadrant: number, reversed: boolean): string[] => { const list = Array.from({ length: 8 }, (_, index) => `${quadrant}${index + 1}`); return reversed ? list.toReversed() : list; };
-// Upper and lower rows as the dentist sees them, in FDI numbers.
-const JAWS = [["Upper teeth", [...numbers(1, true), ...numbers(2, false)]], ["Lower teeth", [...numbers(4, true), ...numbers(3, false)]]] as const;
 
 type ChoiceProps = { name: string; label: string; required: boolean };
 
@@ -19,7 +16,7 @@ function ToothChart({ name, label, required }: ChoiceProps) {
       <div className="space-y-1.5 overflow-x-auto pb-1">
         {JAWS.map(([jaw, teeth]) => (
           <div key={jaw} role="group" aria-label={jaw} className="flex w-max gap-1">
-            {teeth.map((tooth, index) => <button key={tooth} type="button" aria-pressed={field.value.includes(tooth)} aria-label={`Tooth ${tooth}`} onClick={() => toggle(tooth)} className={cn("h-10 w-8 border text-xs font-semibold", jaw === "Upper teeth" ? "rounded-t rounded-b-xl" : "rounded-t-xl rounded-b", index === 8 && "ml-2", field.value.includes(tooth) ? "border-brand bg-brand text-on-brand" : "border-line-strong/70 hover:bg-canvas")}>{tooth}</button>)}
+            {teeth.map((tooth, index) => <button key={tooth} type="button" aria-pressed={field.value.includes(tooth)} aria-label={`Tooth ${tooth}`} onClick={() => toggle(tooth)} className={cn("h-10 w-8 border text-xs font-semibold", jaw === "Upper teeth" ? "rounded-t rounded-b-xl" : "rounded-t-xl rounded-b", index === 8 && "ms-2", field.value.includes(tooth) ? "border-brand bg-brand text-on-brand" : "border-line-strong/70 hover:bg-canvas")}>{tooth}</button>)}
           </div>
         ))}
       </div>

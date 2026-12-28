@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useState } from "react";
 import { AppForm } from "@/components/forms/app-form";
 import { FormActions, TextField } from "@/components/forms/fields";
@@ -19,6 +20,7 @@ const readings = (vitals: Vitals): [string, string][] => {
 };
 
 export function VitalsPanel({ encounter, canEdit }: { encounter: Encounter; canEdit: boolean }) {
+  const { say } = useText();
   const [isAdding, setIsAdding] = useState(false);
   const add = useAddEntry("Vitals recorded");
   const submit = async (body: Record<string, string>): Promise<void> => { await add.mutateAsync({ id: encounter.id, kind: "vitals", body }); setIsAdding(false); };
@@ -28,12 +30,12 @@ export function VitalsPanel({ encounter, canEdit }: { encounter: Encounter; canE
         <ul className="space-y-4 divide-y divide-line">
           {encounter.vitals.map((vitals) => (
             <li key={vitals.id} className="not-first:pt-4">
-              <p className="mb-2 text-sm text-ink-soft">Recorded at {formatTime(vitals.recordedAt, encounter.location.timezone)}</p>
+              <p className="mb-2 text-sm text-ink-soft">{say("Recorded at")}{" "}{formatTime(vitals.recordedAt, encounter.location.timezone)}</p>
               <dl className="grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-3">{readings(vitals).map(([label, value]) => <div key={label}><dt className="text-[0.8125rem] text-ink-faint">{label}</dt><dd className="font-semibold">{value}</dd></div>)}</dl>
             </li>
           ))}
         </ul>
-      ) : <p className="text-ink-soft">No vitals recorded.</p>}
+      ) : <p className="text-ink-soft">{say("No vitals recorded.")}</p>}
       {isAdding && (
         <Modal title="Record vitals" onClose={() => setIsAdding(false)}>
           <AppForm initialValues={EMPTY} schema={vitalsSchema} onSubmit={submit}>

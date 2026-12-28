@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -30,6 +31,7 @@ export function TaskDialog({ id, onClose }: { id: string; onClose: () => void })
 }
 
 function Details({ task, onEdit }: { task: TaskDetail; onEdit: () => void }) {
+  const { say } = useText();
   const { can } = usePermissions();
   const { timezone } = useCurrentUser().organization;
   const setStatus = useSave({ save: setTaskStatus, refresh: [KEYS.tasks], success: "Task updated" });
@@ -43,8 +45,8 @@ function Details({ task, onEdit }: { task: TaskDetail; onEdit: () => void }) {
         ["Patient", task.patient ? <Link key="patient" href={`/patients/${task.patient.id}`} className="font-semibold text-brand hover:underline">{fullName(task.patient)}</Link> : "Not linked"], ["Created by", fullName(task.createdBy)],
       ]} />
       {can("tasks.manage") && <div className="mt-5 flex flex-wrap gap-2">{NEXT_STEPS[task.status].map((step, index) => <Button key={step.status} variant={index ? "secondary" : "primary"} disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: task.id, status: step.status })}>{step.label}</Button>)}<Button variant="quiet" onClick={onEdit}>Edit</Button></div>}
-      <h4 className="mt-6 border-t border-line pt-5 font-bold">Comments</h4>
-      {task.comments.length ? <ul className="mt-3 space-y-3">{task.comments.map((item) => <li key={item.id}><p className="text-sm text-ink-soft"><span className="font-semibold text-ink">{fullName(item.author)}</span> {formatDateTime(item.createdAt, timezone)}</p><p className="whitespace-pre-line">{item.text}</p></li>)}</ul> : <p className="mt-2 text-ink-soft">No comments yet.</p>}
+      <h4 className="mt-6 border-t border-line pt-5 font-bold">{say("Comments")}</h4>
+      {task.comments.length ? <ul className="mt-3 space-y-3">{task.comments.map((item) => <li key={item.id}><p className="text-sm text-ink-soft"><span className="font-semibold text-ink">{fullName(item.author)}</span> {formatDateTime(item.createdAt, timezone)}</p><p className="whitespace-pre-line">{item.text}</p></li>)}</ul> : <p className="mt-2 text-ink-soft">{say("No comments yet.")}</p>}
       {can("tasks.manage") && (
         <AppForm className="mt-4" initialValues={{ text: "" }} schema={Yup.object({ text: required("Comment", 2000) })} onSubmit={async ({ text }, helpers) => { await comment.mutateAsync({ id: task.id, text }); helpers.resetForm(); }}>
           {(form) => <><TextareaField name="text" label="Add a comment" rows={2} /><FormActions><Button type="submit" variant="secondary" isLoading={form.isSubmitting}>Add comment</Button></FormActions></>}

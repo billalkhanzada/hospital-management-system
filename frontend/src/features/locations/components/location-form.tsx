@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
 import { CheckboxField, FormActions, SelectField, TextField } from "@/components/forms/fields";
@@ -20,6 +21,7 @@ const locationSchema = Yup.object({
 });
 
 export function LocationFormDialog({ location, onClose }: { location?: Location; onClose: () => void }) {
+  const { say } = useText();
   const { organization } = useCurrentUser();
   const save = useSave({ save: saveLocation, refresh: [KEYS.locations, KEYS.me, KEYS.appointments], success: "Location saved", showError: false });
   const days = WEEK_ORDER.map((weekday) => {
@@ -41,12 +43,12 @@ export function LocationFormDialog({ location, onClose }: { location?: Location;
               <SelectField name="timezone" label="Timezone" required options={TIMEZONES} /><SelectField name="slotMinutes" label="Appointment times every" placeholder="Use clinic setting" options={SLOT_LENGTHS} />
             </div>
             <fieldset className="border-t border-line pt-5">
-              <legend className="float-left mb-3 w-full font-bold">Opening hours</legend>
+              <legend className="float-left mb-3 w-full font-bold">{say("Opening hours")}</legend>
               <ul className="clear-both space-y-3">
                 {form.values.days.map((day, index) => (
                   <li key={day.weekday} className="grid min-h-10 grid-cols-2 items-start gap-3 sm:grid-cols-[9rem_1fr_1fr]">
                     <CheckboxField name={`days.${index}.isOpen`} label={WEEKDAYS[day.weekday]} className="max-sm:col-span-2 sm:pt-8" />
-                    {day.isOpen ? <><TextField name={`days.${index}.opens`} label="Opens" type="time" /><TextField name={`days.${index}.closes`} label="Closes" type="time" /></> : <span className="text-ink-faint sm:pt-8">Closed</span>}
+                    {day.isOpen ? <><TextField name={`days.${index}.opens`} label="Opens" type="time" /><TextField name={`days.${index}.closes`} label="Closes" type="time" /></> : <span className="text-ink-faint sm:pt-8">{say("Closed")}</span>}
                   </li>
                 ))}
               </ul>

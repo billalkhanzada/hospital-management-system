@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { useField } from "formik";
 import { X } from "lucide-react";
@@ -17,6 +18,7 @@ type PatientPickerProps = { name: string; label: string; required?: boolean; ini
 
 // Finds a patient by name, number or phone. Works with the keyboard.
 export function PatientPicker({ name, label, required, initial }: PatientPickerProps) {
+  const { say } = useText();
   const [, meta, helpers] = useField<string>(name);
   const [chosen, setChosen] = useState<PatientRef | null>(initial ?? null);
   const [text, setText] = useState("");
@@ -45,7 +47,7 @@ export function PatientPicker({ name, label, required, initial }: PatientPickerP
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label} {required && <span className="text-bad" aria-hidden>*</span>}</label>
       {chosen ? (
-        <div className="flex h-10 items-center justify-between rounded-control border border-line-strong bg-canvas pl-3 text-sm">
+        <div className="flex h-10 items-center justify-between rounded-control border border-line-strong bg-canvas ps-3 text-sm">
           <span className="truncate"><strong className="font-semibold">{fullName(chosen)}</strong> <span className="text-ink-soft">{chosen.patientNumber}</span></span>
           <Button variant="quiet" size="icon" aria-label="Choose another patient" onClick={() => choose(null)}><X className="size-4" aria-hidden /></Button>
         </div>
@@ -59,7 +61,7 @@ export function PatientPicker({ name, label, required, initial }: PatientPickerP
         <ul id={`${id}-list`} role="listbox" aria-label="Matching patients" className="mt-1 max-h-60 overflow-y-auto rounded-control border border-line bg-surface shadow-md">
           {results.map((patient, index) => (
             <li key={patient.id} id={`${id}-${index}`} role="option" aria-selected={index === active} onPointerDown={(event) => event.preventDefault()} onClick={() => choose(patient)} className={cn("cursor-pointer px-3 py-2 text-sm hover:bg-canvas", index === active && "bg-canvas")}>
-              <span className="font-semibold">{fullName(patient)}</span> <span className="text-ink-soft">{patient.patientNumber}, born {formatDay(patient.dateOfBirth)}</span>
+              <span className="font-semibold">{fullName(patient)}</span> <span className="text-ink-soft">{patient.patientNumber}{say(", born")}{" "}{formatDay(patient.dateOfBirth)}</span>
             </li>
           ))}
           {!results.length && <li role="status" className="px-3 py-2.5 text-sm text-ink-soft">{query.isFetching ? "Searching" : query.isError ? "Search failed. Try again." : "No patient found"}</li>}

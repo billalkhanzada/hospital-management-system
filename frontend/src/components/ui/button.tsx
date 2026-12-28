@@ -1,6 +1,8 @@
+"use client";
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
 
 const VARIANTS = {
@@ -18,15 +20,17 @@ const classesFor = ({ variant = "primary", size = "md" }: Look, extra?: string):
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & Look & { isLoading?: boolean };
 
-export function Button({ variant, size, isLoading, disabled, className, children, type = "button", ...props }: ButtonProps) {
+export function Button({ variant, size, isLoading, disabled, className, children, type = "button", "aria-label": name, title, ...props }: ButtonProps) {
+  const { say, show } = useText();
   return (
-    <button type={type} disabled={disabled || isLoading} aria-busy={isLoading || undefined} className={classesFor({ variant, size }, className)} {...props}>
+    <button type={type} disabled={disabled || isLoading} aria-busy={isLoading || undefined} aria-label={name && say(name)} title={title && say(title)} className={classesFor({ variant, size }, className)} {...props}>
       {isLoading && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
-      {children}
+      {show(children)}
     </button>
   );
 }
 
 export function ButtonLink({ href, variant, size, className, children }: Look & { href: string; className?: string; children: ReactNode }) {
-  return <Link href={href} className={classesFor({ variant, size }, className)}>{children}</Link>;
+  const { show } = useText();
+  return <Link href={href} className={classesFor({ variant, size }, className)}>{show(children)}</Link>;
 }

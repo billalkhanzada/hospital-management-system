@@ -8,4 +8,5 @@ export const bookAppointment = (input: BookingInput) => postJson<{ id: string }>
 export const updateAppointment = ({ id, ...input }: { id: string; type: string; reason: string }) => putJson(`/appointments/${id}`, input);
 export const rescheduleAppointment = ({ id, ...input }: { id: string } & Pick<BookingInput, "doctorId" | "locationId" | "startsAt" | "duration">) => postJson(`/appointments/${id}/reschedule`, input);
 export const setAppointmentStatus = ({ id, status }: { id: string; status: AppointmentStatus }) => postJson(`/appointments/${id}/status`, { status });
+export const callPatient = (id: string) => postJson(`/appointments/${id}/call`);
 export const cancelAppointment = ({ id, reason }: { id: string; reason: string }) => postJson(`/appointments/${id}/cancel`, { reason });

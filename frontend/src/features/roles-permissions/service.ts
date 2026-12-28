@@ -4,7 +4,7 @@ export type Role = { id: string; name: string; description: string | null; isSys
 export type PermissionInfo = { key: string; module: string; description: string };
 export type RoleInput = { name: string; description: string; permissions: string[] };
 
-export const CLINICAL_PERMISSIONS = ["encounters.create", "encounters.update", "encounters.sign", "prescriptions.create"];
+export const CLINICAL_PERMISSIONS = ["encounters.create", "encounters.update", "encounters.sign", "prescriptions.create", "labs.manage", "ai.use"];
 export const fetchRoles = () => getJson<Role[]>("/roles");
 export const fetchPermissions = () => getJson<PermissionInfo[]>("/roles/permissions");
 export const saveRole = async ({ id, ...input }: RoleInput & { id?: string }): Promise<void> => { await (id ? putJson(`/roles/${id}`, input) : postJson("/roles", input)); };

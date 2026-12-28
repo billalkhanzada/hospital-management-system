@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import { Facts, PageHeader, Panel } from "@/components/ui/panel";
 import { EmptyState, QueryView } from "@/components/ui/states";
 import { Tabs } from "@/components/ui/tabs";
 import { KEYS } from "@/constants/query-keys";
+import { PatientSummary } from "@/features/ai/components/patient-summary";
 import { AppointmentDialog } from "@/features/appointments/components/appointment-dialog";
 import { AppointmentTable } from "@/features/appointments/components/appointment-table";
 import { BookingDialog } from "@/features/appointments/components/booking-form";
@@ -16,21 +18,26 @@ import { fetchAppointments } from "@/features/appointments/service";
 import { usePermissions } from "@/features/auth/hooks";
 import { InvoiceTable } from "@/features/billing/components/invoice-table";
 import { fetchInvoices } from "@/features/billing/service";
+import { CareTab } from "@/features/charts/components/care-tab";
+import { PatientCharts } from "@/features/charts/components/patient-charts";
 import { EncounterTable } from "@/features/encounters/components/encounter-table";
 import { fetchEncounters } from "@/features/encounters/service";
+import { PatientMoney } from "@/features/finance/components/patient-money";
 import { useSave } from "@/hooks/use-save";
 import type { Permission } from "@/types/api";
 import { ageFrom, formatDay, fullName } from "@/utils/format";
 import { fetchPatient, setArchived } from "../service";
-import { GENDER_LABELS, type Patient } from "../types";
+import { CHANNEL_LABELS, GENDER_LABELS, LANGUAGE_LABELS, type Patient } from "../types";
+import { FamilyPanel } from "./family-panel";
 import { PatientDocuments } from "./patient-documents";
 import { PatientFormDialog } from "./patient-form";
+import { PatientForms } from "./patient-forms";
 import { AllergyNotice, PatientHistory } from "./patient-history";
 
-type TabId = "overview" | "history" | "appointments" | "visits" | "documents" | "billing";
+type TabId = "overview" | "history" | "charts" | "care" | "appointments" | "visits" | "documents" | "forms" | "billing";
 const TABS: { id: TabId; label: string; permission: Permission }[] = [
-  { id: "overview", label: "Overview", permission: "patients.view" }, { id: "history", label: "Medical history", permission: "encounters.view" }, { id: "appointments", label: "Appointments", permission: "appointments.view" },
-  { id: "visits", label: "Visits", permission: "encounters.view" }, { id: "documents", label: "Documents", permission: "patients.documents" }, { id: "billing", label: "Billing", permission: "billing.view" },
+  { id: "overview", label: "Overview", permission: "patients.view" }, { id: "history", label: "Medical history", permission: "encounters.view" }, { id: "charts", label: "Charts", permission: "encounters.view" }, { id: "care", label: "Care", permission: "encounters.view" }, { id: "appointments", label: "Appointments", permission: "appointments.view" },
+  { id: "visits", label: "Visits", permission: "encounters.view" }, { id: "documents", label: "Documents", permission: "patients.documents" }, { id: "forms", label: "Forms", permission: "patients.view" }, { id: "billing", label: "Billing", permission: "billing.view" },
 ];
 
 export function PatientProfile({ id }: { id: string }) {
@@ -39,6 +46,7 @@ export function PatientProfile({ id }: { id: string }) {
 }
 
 function Profile({ patient }: { patient: Patient }) {
+  const { say } = useText();
   const { can } = usePermissions();
   const [tab, setTab] = useState<TabId>("overview");
   const [dialog, setDialog] = useState<"edit" | "book" | "archive" | null>(null);
@@ -50,7 +58,7 @@ function Profile({ patient }: { patient: Patient }) {
     <>
       <PageHeader
         title={fullName(patient)}
-        description={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">{patient.patientNumber}, {ageFrom(patient.dateOfBirth)} years, {gender} {isArchived && <Badge>Archived</Badge>}</span>}
+        description={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">{patient.patientNumber}, {ageFrom(patient.dateOfBirth)}{" "}{say("years,")}{" "}{gender} {isArchived && <Badge>Archived</Badge>}</span>}
         actions={
           <>
             {can("patients.archive") && <Button variant="quiet" onClick={() => setDialog("archive")}>{isArchived ? "Restore" : "Archive"}</Button>}
@@ -61,12 +69,15 @@ function Profile({ patient }: { patient: Patient }) {
       />
       <AllergyNotice patientId={patient.id} />
       <Tabs label="Patient record" tabs={TABS.filter((item) => can(item.permission))} active={tab} onChange={setTab}>
-        {tab === "overview" && <Overview patient={patient} />}
+        {tab === "overview" && <Overview patient={patient} isArchived={isArchived} />}
         {tab === "history" && <PatientHistory patientId={patient.id} isArchived={isArchived} />}
+        {tab === "charts" && <PatientCharts patientId={patient.id} isArchived={isArchived} />}
+        {tab === "care" && <CareTab patient={patient} isArchived={isArchived} />}
+        {tab === "forms" && <PatientForms patientId={patient.id} isArchived={isArchived} />}
         {tab === "appointments" && <AppointmentHistory patientId={patient.id} />}
         {tab === "visits" && <VisitHistory patientId={patient.id} />}
         {tab === "documents" && <PatientDocuments patientId={patient.id} isArchived={isArchived} />}
-        {tab === "billing" && <BillingHistory patientId={patient.id} />}
+        {tab === "billing" && <><PatientMoney patientId={patient.id} isArchived={isArchived} /><BillingHistory patientId={patient.id} /></>}
       </Tabs>
       {dialog === "edit" && <PatientFormDialog patient={patient} onClose={close} />}
       {dialog === "book" && <BookingDialog patient={patient} onClose={close} />}
@@ -79,12 +90,14 @@ function Profile({ patient }: { patient: Patient }) {
   );
 }
 
-function Overview({ patient }: { patient: Patient }) {
+function Overview({ patient, isArchived }: { patient: Patient; isArchived: boolean }) {
+  const { say } = useText();
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-      <Panel title="Contact"><Facts items={[["Phone", patient.phone], ["Email", patient.email], ["Address", [patient.address, patient.city].filter(Boolean).join(", ")], ["Home location", patient.location.name], ["Date of birth", formatDay(patient.dateOfBirth)], ["Blood group", patient.bloodGroup]]} /></Panel>
+      <Panel title="Contact"><Facts items={[["Phone", patient.phone], ["Email", patient.email], ["Address", [patient.address, patient.city].filter(Boolean).join(", ")], ["Home location", patient.location.name], ["Date of birth", formatDay(patient.dateOfBirth)], ["Blood group", patient.bloodGroup], ["Messages", `${CHANNEL_LABELS[patient.messageChannel]}, ${LANGUAGE_LABELS[patient.language]}`]]} /></Panel>
       <Panel title="Emergency contact"><Facts items={[["Name", patient.emergencyName], ["Relationship", patient.emergencyRelation], ["Phone", patient.emergencyPhone]]} /></Panel>
-      <Panel title="Front desk notes" className="lg:col-span-2"><p className="whitespace-pre-line">{patient.notes || <span className="text-ink-faint">No notes</span>}</p></Panel>
+      <PatientSummary patientId={patient.id} /><FamilyPanel patientId={patient.id} isArchived={isArchived} />
+      <Panel title="Front desk notes"><p className="whitespace-pre-line">{patient.notes || <span className="text-ink-faint">{say("No notes")}</span>}</p></Panel>
     </div>
   );
 }

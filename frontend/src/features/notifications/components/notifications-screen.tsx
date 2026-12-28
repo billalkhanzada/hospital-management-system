@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -15,6 +16,7 @@ import { formatDateTime } from "@/utils/format";
 import { fetchNotifications, markAllRead, markRead, type Notification } from "../service";
 
 export function NotificationsScreen() {
+  const { say } = useText();
   const router = useRouter();
   const { timezone } = useCurrentUser().organization;
   const [page, setPage] = useState(1);
@@ -34,8 +36,8 @@ export function NotificationsScreen() {
               <ul className="divide-y divide-line">
                 {data.items.map((item) => (
                   <li key={item.id}>
-                    <button type="button" onClick={() => open(item)} className="flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
-                      <span className={cn("mt-2 size-2 shrink-0 rounded-full", item.readAt ? "bg-transparent" : "bg-now")}>{!item.readAt && <span className="sr-only">Unread</span>}</span>
+                    <button type="button" onClick={() => open(item)} className="flex w-full items-start gap-3 px-4 py-3.5 text-start hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
+                      <span className={cn("mt-2 size-2 shrink-0 rounded-full", item.readAt ? "bg-transparent" : "bg-now")}>{!item.readAt && <span className="sr-only">{say("Unread")}</span>}</span>
                       <span className="min-w-0 grow"><span className={cn("block", !item.readAt && "font-semibold")}>{item.title}</span><span className="block text-ink-soft">{item.body}</span><span className="block text-sm text-ink-faint">{formatDateTime(item.createdAt, timezone)}</span></span>
                     </button>
                   </li>

@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -9,12 +10,15 @@ import { QueryView } from "@/components/ui/states";
 import { SPECIALTY_LABELS } from "@/constants/labels";
 import { KEYS } from "@/constants/query-keys";
 import { usePermissions } from "@/features/auth/hooks";
+import { BodyChartPanel, LetterButton } from "@/features/charts/components/visit-charts";
 import { DiagnosesPanel, TreatmentPlansPanel } from "@/features/clinical-records/components/assessment-panels";
 import { AddendaPanel, NotesPanel } from "@/features/clinical-records/components/notes-panels";
 import { VitalsPanel } from "@/features/clinical-records/components/vitals-panel";
+import { LabOrdersPanel } from "@/features/labs/components/labs-screen";
 import { AllergyNotice } from "@/features/patients/components/patient-history";
 import { VisitPrescriptions } from "@/features/prescriptions/components/visit-prescriptions";
 import { VisitForms } from "@/features/specialty-forms/components/visit-forms";
+import { StockUsePanel } from "@/features/stock/components/stock-use-panel";
 import { useSave } from "@/hooks/use-save";
 import { ageFrom, formatDateTime, fullName } from "@/utils/format";
 import { fetchEncounter, signEncounter } from "../service";
@@ -28,6 +32,7 @@ export function EncounterWorkspace({ id }: { id: string }) {
 
 // Everything recorded during one visit. Each panel saves on its own.
 function Workspace({ encounter }: { encounter: Encounter }) {
+  const { say } = useText();
   const { can } = usePermissions();
   const [isSigning, setIsSigning] = useState(false);
   const [hasUnsavedNotes, setHasUnsavedNotes] = useState(false);
@@ -46,10 +51,10 @@ function Workspace({ encounter }: { encounter: Encounter }) {
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Link href={`/patients/${patient.id}`} className="font-semibold text-brand hover:underline">{patient.patientNumber}</Link>
-            <span>{ageFrom(patient.dateOfBirth)} years</span><span>{SPECIALTY_LABELS[encounter.specialty]} with Dr. {fullName(doctor)}</span><span>{location.name}, {formatDateTime(encounter.startedAt, location.timezone)}</span><EncounterStatusBadge status={encounter.status} />
+            <span>{ageFrom(patient.dateOfBirth)}{" "}{say("years")}</span><span>{SPECIALTY_LABELS[encounter.specialty]}{" "}{say("with Dr.")}{" "}{fullName(doctor)}</span><span>{location.name}, {formatDateTime(encounter.startedAt, location.timezone)}</span><EncounterStatusBadge status={encounter.status} />
           </span>
         }
-        actions={isOpen && can("encounters.sign") && encounter.canSign && <Button disabled={!encounter.notes || hasUnsavedNotes} title={hasUnsavedNotes ? "Save your notes first" : encounter.notes ? undefined : "Write notes first"} onClick={() => setIsSigning(true)}>Sign visit</Button>}
+        actions={<>{can("encounters.update") && <LetterButton encounter={encounter} />}{isOpen && can("encounters.sign") && encounter.canSign && <Button disabled={!encounter.notes || hasUnsavedNotes} title={hasUnsavedNotes ? "Save your notes first" : encounter.notes ? undefined : "Write notes first"} onClick={() => setIsSigning(true)}>Sign visit</Button>}</>}
       />
       <AllergyNotice patientId={patient.id} />
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -61,6 +66,9 @@ function Workspace({ encounter }: { encounter: Encounter }) {
         <div className="space-y-5">
           <VitalsPanel {...panel} /><DiagnosesPanel {...panel} /><TreatmentPlansPanel {...panel} />
           {can("prescriptions.view") && <VisitPrescriptions encounter={encounter} canEdit={isOpen && can("prescriptions.create")} />}
+          {can("labs.view") && <LabOrdersPanel patient={patient} encounterId={encounter.id} locationId={encounter.locationId} canOrder={isOpen && can("labs.manage")} />}
+          <BodyChartPanel {...panel} />
+          {can("inventory.view") && <StockUsePanel patientId={patient.id} visit={encounter} canAdd={canEdit} />}
         </div>
       </div>
       {isSigning && (

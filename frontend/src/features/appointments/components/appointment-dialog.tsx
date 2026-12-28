@@ -15,12 +15,13 @@ import { toOptions } from "@/constants/labels";
 import { KEYS } from "@/constants/query-keys";
 import { usePermissions } from "@/features/auth/hooks";
 import { startEncounter } from "@/features/encounters/service";
+import { JoinVideo } from "@/features/public/components/appointment-link";
 import { useNow } from "@/hooks/use-now";
 import { useSave } from "@/hooks/use-save";
 import { formatDateTime, formatTime, fullName } from "@/utils/format";
 import { detailsSchema, startVisitSchema } from "../schema";
-import { cancelAppointment, fetchAppointment, setAppointmentStatus, updateAppointment } from "../service";
-import { STATUS_LABELS, STATUS_TONES, TYPE_LABELS, typeLabel, type Appointment } from "../types";
+import { callPatient, cancelAppointment, fetchAppointment, setAppointmentStatus, updateAppointment } from "../service";
+import { MODE_LABELS, STATUS_LABELS, STATUS_TONES, TYPE_LABELS, typeLabel, type Appointment } from "../types";
 import { RescheduleDialog } from "./booking-form";
 
 type Step = "view" | "edit" | "move" | "cancel" | "no-show" | "start";
@@ -65,6 +66,7 @@ type DetailsProps = { appointment: Appointment; isSaving: boolean; onStep: (step
 
 function Details({ appointment, isSaving, onStep, onStatus }: DetailsProps) {
   const { can } = usePermissions();
+  const call = useSave({ save: callPatient, refresh: REFRESH, success: "Patient called on the waiting room screen" });
   const now = useNow();
   const { status, patient, doctor, location } = appointment;
   const canUpdate = can("appointments.update");
@@ -80,10 +82,12 @@ function Details({ appointment, isSaving, onStep, onStatus }: DetailsProps) {
         <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
       </div>
       <Facts items={[
-        ["Time", `${formatDateTime(appointment.startsAt, location.timezone)} to ${formatTime(appointment.endsAt, location.timezone)}`], ["Doctor", `Dr. ${fullName(doctor)}`], ["Location", location.name], ["Type", typeLabel(appointment.type)], ["Reason", appointment.reason],
+        ["Time", `${formatDateTime(appointment.startsAt, location.timezone)} to ${formatTime(appointment.endsAt, location.timezone)}`], ["Doctor", `Dr. ${fullName(doctor)}`], ["Location", location.name], ["Type", typeLabel(appointment.type)], ...(appointment.mode === "VIDEO" ? [["How", MODE_LABELS.VIDEO] as [string, string]] : []), ...(appointment.tokenNumber ? [["Token", String(appointment.tokenNumber)] as [string, string]] : []), ["Reason", appointment.reason],
         ...(appointment.cancelReason ? [["Reason for cancelling", appointment.cancelReason] as [string, string]] : []),
       ]} />
       <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
+        {appointment.videoLink && <JoinVideo href={appointment.videoLink} />}
+        {canUpdate && isWaiting && appointment.tokenNumber && <Button variant="secondary" isLoading={call.isPending} onClick={() => call.mutate(appointment.id)}>{appointment.calledAt ? "Call again" : "Call patient"}</Button>}
         {canUpdate && isScheduled && <Button isLoading={isSaving} onClick={() => onStatus("CHECKED_IN")}>Check in</Button>}
         {can("encounters.create") && !appointment.encounterId && (isScheduled || isWaiting || status === "IN_PROGRESS") && <Button variant={isScheduled ? "secondary" : "primary"} onClick={() => onStep("start")}>Start visit</Button>}
         {can("encounters.view") && appointment.encounterId && <ButtonLink href={`/encounters/${appointment.encounterId}`}>Open visit</ButtonLink>}

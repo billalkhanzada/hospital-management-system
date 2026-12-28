@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
@@ -46,9 +47,9 @@ export function AppointmentsScreen() {
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {(view === "day" || view === "week") && (
             <div className="flex items-center gap-1">
-              <Button variant="secondary" size="icon" aria-label={view === "week" ? "Previous week" : "Previous day"} onClick={() => setDay(addDays(day, -step))}><ChevronLeft className="size-4" aria-hidden /></Button>
+              <Button variant="secondary" size="icon" aria-label={view === "week" ? "Previous week" : "Previous day"} onClick={() => setDay(addDays(day, -step))}><ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden /></Button>
               <input type="date" aria-label="Date" value={day} onChange={(event) => { if (event.target.value) setDay(event.target.value); }} className={`${controlClass} h-10 w-40`} />
-              <Button variant="secondary" size="icon" aria-label={view === "week" ? "Next week" : "Next day"} onClick={() => setDay(addDays(day, step))}><ChevronRight className="size-4" aria-hidden /></Button>
+              <Button variant="secondary" size="icon" aria-label={view === "week" ? "Next week" : "Next day"} onClick={() => setDay(addDays(day, step))}><ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden /></Button>
               <Button variant="quiet" disabled={day === today} onClick={() => setDay(today)}>Today</Button>
             </div>
           )}
@@ -88,6 +89,7 @@ function DayView({ day, scope, onOpen }: ViewProps & { day: string }) {
 }
 
 function WeekView({ day, today, scope, onOpen, onPickDay }: ViewProps & { day: string; today: string; onPickDay: (day: string) => void }) {
+  const { say } = useText();
   const weekStart = startOfWeek(day);
   const query = useAppointments({ ...scope, from: weekStart, to: addDays(weekStart, 6), status: "SCHEDULED,CHECKED_IN,IN_PROGRESS,COMPLETED,NO_SHOW", pageSize: 500 });
   return (
@@ -95,7 +97,7 @@ function WeekView({ day, today, scope, onOpen, onPickDay }: ViewProps & { day: s
       <QueryView query={query}>
         {(data) => (
           <>
-            {data.total > data.items.length && <p className="bg-warn-tint px-5 py-2 text-sm text-warn">Showing the first {data.items.length} of {data.total}. Choose a location or doctor to see the rest.</p>}
+            {data.total > data.items.length && <p className="bg-warn-tint px-5 py-2 text-sm text-warn">{say("Showing the first")}{" "}{data.items.length}{" "}{say("of")}{" "}{data.total}{say(". Choose a location or doctor to see the rest.")}</p>}
             <WeekCalendar appointments={data.items} weekStart={weekStart} today={today} onOpen={onOpen} onPickDay={onPickDay} />
           </>
         )}
@@ -106,6 +108,7 @@ function WeekView({ day, today, scope, onOpen, onPickDay }: ViewProps & { day: s
 
 // Lists people who have arrived, longest wait first.
 function QueueView({ today, scope, onOpen }: ViewProps & { today: string }) {
+  const { say } = useText();
   const now = useNow();
   const query = useAppointments({ ...scope, from: today, to: today, status: "CHECKED_IN,IN_PROGRESS", pageSize: 200 }, { refetchInterval: 30_000 });
   return (
@@ -115,7 +118,7 @@ function QueueView({ today, scope, onOpen }: ViewProps & { today: string }) {
           <ol className="divide-y divide-line">
             {data.items.toSorted((a, b) => Date.parse(a.checkedInAt ?? a.startsAt) - Date.parse(b.checkedInAt ?? b.startsAt)).map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
-                <div><p className="font-semibold">{fullName(item.patient)}</p><p className="text-sm text-ink-soft">Dr. {fullName(item.doctor)}, {item.status === "IN_PROGRESS" ? STATUS_LABELS.IN_PROGRESS.toLowerCase() : `waiting ${Math.max(0, Math.round((now - Date.parse(item.checkedInAt ?? item.startsAt)) / 60_000))} min`}</p></div>
+                <div><p className="font-semibold">{item.tokenNumber && <span className="me-2 inline-block min-w-8 rounded-control bg-brand-tint px-1.5 text-center text-brand">{item.tokenNumber}</span>}{fullName(item.patient)}</p><p className="text-sm text-ink-soft">{say("Dr.")}{" "}{fullName(item.doctor)}, {item.status === "IN_PROGRESS" ? STATUS_LABELS.IN_PROGRESS.toLowerCase() : `waiting ${Math.max(0, Math.round((now - Date.parse(item.checkedInAt ?? item.startsAt)) / 60_000))} min`}</p></div>
                 <Button variant="secondary" size="sm" onClick={() => onOpen(item.id)}>Open</Button>
               </li>
             ))}

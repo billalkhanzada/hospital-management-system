@@ -10,7 +10,7 @@ export const REPORTS: { kind: string; label: string; measure: string; permission
   { kind: "appointments", label: "Appointments", measure: "total", permission: "reports.view" }, { kind: "patients", label: "New patients", measure: "total", permission: "reports.view" },
   { kind: "visits", label: "Visits", measure: "total", permission: "reports.view" }, { kind: "doctors", label: "Doctor performance", measure: "total", permission: "reports.view" },
   { kind: "staff", label: "Staff activity", measure: "actions", permission: "users.view" }, { kind: "revenue", label: "Revenue", measure: "total", permission: "reports.financial" },
-  { kind: "payments", label: "Payments", measure: "received", permission: "reports.financial" }, { kind: "locations", label: "Location comparison", measure: "total", permission: "reports.view" },
+  { kind: "payments", label: "Payments", measure: "received", permission: "reports.financial" }, { kind: "profit", label: "Profit and loss", measure: "profit", permission: "reports.financial" }, { kind: "locations", label: "Location comparison", measure: "total", permission: "reports.view" },
 ];
 
 export const fetchReport = (kind: string, params: ReportParams, signal?: AbortSignal) => getJson<Report>(`/reports/${kind}`, params, signal);

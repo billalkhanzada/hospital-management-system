@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { FieldArray } from "formik";
 import { Plus, X } from "lucide-react";
@@ -26,6 +27,7 @@ const invoiceSchema = Yup.object({
 });
 
 export function InvoiceFormDialog({ appointment, onClose }: { appointment?: Appointment; onClose: () => void }) {
+  const { say } = useText();
   const router = useRouter();
   const { can } = usePermissions();
   const { organization } = useCurrentUser();
@@ -71,7 +73,7 @@ export function InvoiceFormDialog({ appointment, onClose }: { appointment?: Appo
             </FieldArray>
             <div className="grid gap-4 sm:grid-cols-2"><TextField name="discount" label={`Discount (${organization.currency})`} inputMode="decimal" disabled={!can("billing.discount")} hint={can("billing.discount") ? undefined : "Your role cannot give discounts"} /><TextField name="dueOn" label="Due date" type="date" /></div>
             <TextareaField name="notes" label="Notes on invoice" rows={2} />
-            <p className="flex items-baseline justify-between border-t border-line pt-4"><span className="text-ink-soft">Estimated total with {Number(organization.taxRate)}% tax</span><strong className="text-xl">{formatMoney(estimate(form.values), organization.currency)}</strong></p>
+            <p className="flex items-baseline justify-between border-t border-line pt-4"><span className="text-ink-soft">{say("Estimated total with")}{" "}{Number(organization.taxRate)}{say("% tax")}</span><strong className="text-xl">{formatMoney(estimate(form.values), organization.currency)}</strong></p>
             <FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={form.isSubmitting}>Create invoice</Button></FormActions>
           </>
         )}

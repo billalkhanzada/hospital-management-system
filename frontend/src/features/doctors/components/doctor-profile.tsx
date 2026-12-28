@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
-import { FormActions, SelectField, TextareaField, TextField } from "@/components/forms/fields";
+import { CheckboxField, FormActions, SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -40,7 +40,7 @@ function Profile({ doctor }: { doctor: DoctorProfile }) {
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <SchedulePanel key={doctor.schedules.map((shift) => shift.id).join()} doctor={doctor} />
         <div className="space-y-5">
-          <Panel title="Profile"><Facts className="sm:grid-cols-1" items={[["Email", doctor.email], ["Phone", doctor.phone], ["Qualifications", doctor.qualifications], ["License number", doctor.licenseNumber], ["Consultation fee", formatMoney(doctor.consultationFee, organization.currency)], ["Locations", doctor.locations.map((item) => item.name).join(", ")], ["About", doctor.bio]]} /></Panel>
+          <Panel title="Profile"><Facts className="sm:grid-cols-1" items={[["Email", doctor.email], ["Phone", doctor.phone], ["Qualifications", doctor.qualifications], ["License number", doctor.licenseNumber], ["Consultation fee", formatMoney(doctor.consultationFee, organization.currency)], ["Online booking", doctor.acceptsOnline ? "Yes" : "No"], ["Locations", doctor.locations.map((item) => item.name).join(", ")], ["About", doctor.bio]]} /></Panel>
           <TimeOffPanel doctor={doctor} />
         </div>
       </div>
@@ -52,7 +52,7 @@ function Profile({ doctor }: { doctor: DoctorProfile }) {
 function EditDialog({ doctor, onClose }: { doctor: DoctorProfile; onClose: () => void }) {
   const { organization } = useCurrentUser();
   const save = useSave({ save: updateDoctor, refresh: [KEYS.doctors], success: "Doctor saved", showError: false });
-  const initialValues = { specialty: doctor.specialty as string, qualifications: doctor.qualifications ?? "", licenseNumber: doctor.licenseNumber ?? "", consultationFee: Number(doctor.consultationFee).toFixed(2), bio: doctor.bio ?? "" };
+  const initialValues = { specialty: doctor.specialty as string, qualifications: doctor.qualifications ?? "", licenseNumber: doctor.licenseNumber ?? "", consultationFee: Number(doctor.consultationFee).toFixed(2), bio: doctor.bio ?? "", acceptsOnline: doctor.acceptsOnline };
   return (
     <Modal title="Edit doctor profile" onClose={onClose}>
       <AppForm initialValues={initialValues} schema={doctorSchema} onSubmit={async (values) => { await save.mutateAsync({ id: doctor.id, ...values }); onClose(); }}>
@@ -62,7 +62,7 @@ function EditDialog({ doctor, onClose }: { doctor: DoctorProfile; onClose: () =>
               <SelectField name="specialty" label="Specialty" required options={toOptions(SPECIALTY_LABELS)} /><TextField name="consultationFee" label={`Consultation fee (${organization.currency})`} inputMode="decimal" required />
               <TextField name="qualifications" label="Qualifications" /><TextField name="licenseNumber" label="License number" />
             </div>
-            <TextareaField name="bio" label="About" />
+            <TextareaField name="bio" label="About" hint="Shown on the clinic's web page" /><CheckboxField name="acceptsOnline" label="Patients can book online" />
             <FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={form.isSubmitting}>Save profile</Button></FormActions>
           </>
         )}

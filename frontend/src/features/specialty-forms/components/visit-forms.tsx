@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { AppForm } from "@/components/forms/app-form";
@@ -16,6 +17,7 @@ import { AnswerField } from "./answer-field";
 
 // Shows completed specialty forms and offers the ones that fit this visit.
 export function VisitForms({ encounter, canEdit }: { encounter: Encounter; canEdit: boolean }) {
+  const { say } = useText();
   const [filling, setFilling] = useState<SpecialtyForm | null>(null);
   const { data: forms } = useQuery({ queryKey: [KEYS.forms], queryFn: fetchForms, enabled: canEdit });
   const available = canEdit ? (forms?.filter((form) => form.isActive && form.specialty === encounter.specialty) ?? []) : [];
@@ -30,7 +32,7 @@ export function VisitForms({ encounter, canEdit }: { encounter: Encounter; canEd
             </li>
           ))}
         </ul>
-      ) : <p className="text-ink-soft">No forms completed for this visit.</p>}
+      ) : <p className="text-ink-soft">{say("No forms completed for this visit.")}</p>}
       {filling && <FillDialog form={filling} encounterId={encounter.id} onClose={() => setFilling(null)} />}
     </Panel>
   );
