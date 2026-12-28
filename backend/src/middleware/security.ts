@@ -1,0 +1,35 @@
+import { randomUUID } from "node:crypto";
+import type { NextFunction, Request, Response } from "express";
+import { rateLimit } from "express-rate-limit";
+import type { AuthedRequest } from "../common/auth-context.js";
+import { env } from "../config/env.js";
+
+const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+// Gives each request an id that links an error message to its log line.
+export const requestId = (request: AuthedRequest, response: Response, next: NextFunction): void => {
+  request.requestId = randomUUID();
+  response.setHeader("X-Request-Id", request.requestId);
+  response.setHeader("Cache-Control", "no-store");
+  next();
+};
+
+// Blocks cross-site writes: browsers cannot send this header from another origin.
+export const csrfCheck = (request: Request, response: Response, next: NextFunction): void => {
+  if (SAFE_METHODS.includes(request.method)) return next();
+  const origin = request.get("origin");
+  const trusted = request.get("x-requested-with") === "clinic-web" && (!origin || origin === env.WEB_ORIGIN);
+  if (trusted) return next();
+  response.status(403).json({ code: "CSRF_REJECTED", message: "This request was blocked for your security." });
+};
+
+const tooMany = { code: "RATE_LIMITED", message: "Too many requests. Please wait a moment and try again." };
+
+export const apiLimiter = rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: "draft-8", legacyHeaders: false, message: tooMany });
+
+// Failed sign-ins and reset requests are limited per address.
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60_000, limit: 30, skipSuccessfulRequests: true, standardHeaders: "draft-8", legacyHeaders: false, message: tooMany,
+});
+
+export const resetLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: tooMany });

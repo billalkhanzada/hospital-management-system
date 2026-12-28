@@ -1,0 +1,77 @@
+# Development guide
+
+Follow the installation in the [README](../README.md) first.
+
+## Environment variables
+
+`backend/.env`:
+
+| Name | Meaning |
+| --- | --- |
+| `NODE_ENV` | `development` or `production` |
+| `PORT` | API port, 4100 |
+| `WEB_ORIGIN` | Address of the website, without a slash at the end |
+| `DATABASE_URL` | `mysql://user:password@host:port/database` |
+| `REDIS_URL` | Required in production. Empty in development runs jobs in the API process |
+| `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | Session length |
+| `UPLOAD_DIR`, `UPLOAD_MAX_MB` | Private document folder and size limit |
+| `SMTP_URL`, `MAIL_FROM` | Mail server. Required in production |
+| `TRUST_PROXY` | Number of proxies in front of the API. Use 1 behind Nginx |
+| `SEED_PASSWORD` | Password for demo accounts. Not used in production |
+
+`frontend/.env.local`:
+
+| Name | Meaning |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | API address including `/api`. It is built into the website, so rebuild after a change |
+
+## Add a feature
+
+Example: a list of equipment for each location.
+
+1. **Database:** add the model to `backend/prisma/schema.prisma` with `organizationId`, `locationId` and indexes. Run `npm run db:migrate -- --name add_equipment`.
+2. **Permissions:** add `equipment.view` and `equipment.manage`. See [Add a permission](roles-and-permissions.md#add-a-permission).
+3. **API:** create `backend/src/modules/equipment` with a controller, schemas, operations and module. Copy the shape of `modules/locations`. Add the module to `app.module.ts`.
+4. **Website:** create `frontend/src/features/equipment` with `types.ts`, `service.ts`, `schema.ts` and `components`. Add a key to `constants/query-keys.ts`.
+5. **Route and menu:** add `src/app/(app)/equipment/page.tsx` and an entry in `constants/navigation.ts`.
+6. **Tests:** add `frontend/tests/equipment.spec.ts` with one success and one failure case.
+7. **Checks:** run `npm run typecheck`, `npm run lint` and `npm run test:browser`.
+
+The [frontend](frontend-guide.md) and [backend](backend-guide.md) guides show where each kind of code belongs.
+
+## Database
+
+| Task | Command |
+| --- | --- |
+| Create a migration | `npm run db:migrate -- --name short_description` |
+| Add demo data | `npm run db:seed` |
+| Browse data | `npx prisma studio` in `backend` |
+| Start over with demo data | `npx prisma migrate reset` in `backend`, then `npm run db:seed` |
+
+`migrate reset` deletes everything in the database named in `backend/.env`. Check that address first. The demo data is invented, and the seed refuses to run in production.
+
+## Browser tests
+
+Playwright is the only test tool in this project. The tests use the real API and database.
+
+1. Start the database and both apps. For steadier results, build first: `npm run build`, then `npm start --prefix backend` and `npm start --prefix frontend`.
+2. Run `npm run test:browser`.
+
+| Task | Command in `frontend` |
+| --- | --- |
+| One file | `npx playwright test billing` |
+| Phone size only | `npx playwright test --project=mobile` |
+| Watch it run | `npx playwright test --headed` |
+| Open the last report | `npx playwright show-report` |
+
+- Tests use your installed Google Chrome. Set `PLAYWRIGHT_CHANNEL` to `msedge` to use Edge.
+- Each test creates its own patient with a random name, so tests can run together and again. They leave these records in the demo database. Run them only against demo data.
+- The invitation test reads emails from `.local/mail`, so leave `SMTP_URL` empty.
+- `northdesk` is not used by the tests.
+
+## Before you finish a change
+
+- No `any`, no switched-off lint rules without a reason beside them.
+- Loading, empty, error and no-permission states work.
+- It works with the keyboard and at phone width.
+- The guide for that area is still correct.

@@ -1,0 +1,22 @@
+"use client";
+import { Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useDebounced } from "@/hooks/use-debounced";
+import { cn } from "@/utils/cn";
+import { controlClass } from "./control";
+
+type SearchFieldProps = { label: string; onSearch: (text: string) => void; className?: string };
+
+// Reports the text only after typing pauses.
+export function SearchField({ label, onSearch, className }: SearchFieldProps) {
+  const [text, setText] = useState("");
+  const settled = useDebounced(text.trim());
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- run only when the text settles
+  useEffect(() => { onSearch(settled); }, [settled]);
+  return (
+    <span className={cn("relative block", className)}>
+      <Search className="pointer-events-none absolute top-3 left-3 size-4 text-ink-faint" aria-hidden />
+      <input type="search" aria-label={label} placeholder={label} value={text} maxLength={80} onChange={(event) => setText(event.target.value)} className={cn(controlClass, "h-10 pl-9")} />
+    </span>
+  );
+}

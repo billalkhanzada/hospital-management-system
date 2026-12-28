@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+dist/
+out/
+*.tsbuildinfo
+next-env.d.ts
+backend/src/generated/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local database, dev mail outbox and uploads
+.local/
+uploads/
+
+# Logs and test output
+logs/
+*.log
+playwright-report/
+test-results/
+.auth/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

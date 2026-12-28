@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #14222b;
+  --color-ink-soft: #4a5c66;
+  --color-ink-faint: #62737d;
+  --color-canvas: #f2f5f6;
+  --color-surface: #ffffff;
+  --color-line: #dae2e5;
+  --color-line-strong: #8a9ba4;
+  --color-deep: #0f2f3f;
+  --color-deep-raised: #1b4256;
+  --color-brand: #12506b;
+  --color-on-brand: #ffffff;
+  --color-brand-tint: #e4eef2;
+  --color-now: #e8a33d;
+  --color-good: #1c6b45;
+  --color-good-tint: #e2f1e9;
+  --color-warn: #875007;
+  --color-warn-tint: #fcefd8;
+  --color-bad: #a62f26;
+  --color-bad-tint: #fae7e5;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}
+
+@layer base {
+  html { color: var(--color-ink); background: var(--color-canvas); }
+  body { font-size: 0.9375rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  button, [role="button"], summary, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  dialog::backdrop { background: rgb(15 47 63 / 0.45); }
+}
+
+@utility focus-on-deep { &:focus-visible { outline-color: var(--color-now); } }
+
+@keyframes loading-bar { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+@keyframes panel-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes drawer-in { from { transform: translateX(-100%); } }
+@theme inline {
+  --animate-loading-bar: loading-bar 1.1s ease-in-out infinite;
+  --animate-panel-in: panel-in 0.16s ease-out;
+  --animate-drawer-in: drawer-in 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+@media print {
+  html { background: #fff; }
+  .no-print { display: none !important; }
+}

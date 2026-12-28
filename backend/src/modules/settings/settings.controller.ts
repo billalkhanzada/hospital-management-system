@@ -1,0 +1,41 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Put, Query } from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import { Auth, RequirePermission, type AuthContext } from "../../common/auth-context.js";
+import { YupBody } from "../../common/swagger.js";
+import { idPipe, yupPipe } from "../../validators/yup.pipe.js";
+import * as operations from "./settings.operations.js";
+import * as schemas from "./settings.schemas.js";
+
+@ApiTags("Settings")
+@Controller()
+export class SettingsController {
+  @RequirePermission("settings.manage") @Get("settings")
+  get(@Auth() auth: AuthContext) {
+    return operations.getSettings(auth);
+  }
+
+  @RequirePermission("settings.manage") @Put("settings") @HttpCode(204) @YupBody(schemas.settingsSchema)
+  update(@Auth() auth: AuthContext, @Body(yupPipe(schemas.settingsSchema)) body: schemas.SettingsInput) {
+    return operations.updateSettings(auth, body);
+  }
+
+  @RequirePermission("settings.manage") @Get("integrations")
+  integrations(@Auth() auth: AuthContext) {
+    return operations.listIntegrations(auth);
+  }
+
+  @RequirePermission("settings.manage") @Put("integrations") @YupBody(schemas.integrationSchema)
+  saveIntegration(@Auth() auth: AuthContext, @Body(yupPipe(schemas.integrationSchema)) body: schemas.IntegrationInput) {
+    return operations.saveIntegration(auth, body);
+  }
+
+  @RequirePermission("settings.manage") @Delete("integrations/:id") @HttpCode(204)
+  removeIntegration(@Auth() auth: AuthContext, @Param("id", idPipe) id: string) {
+    return operations.deleteIntegration(auth, id);
+  }
+
+  @RequirePermission("audit.view") @Get("audit-logs")
+  auditLogs(@Auth() auth: AuthContext, @Query(yupPipe(schemas.auditQuerySchema)) query: schemas.AuditQuery) {
+    return operations.listAuditLogs(auth, query);
+  }
+}

@@ -1,0 +1,50 @@
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res } from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import type { Request, Response } from "express";
+import { Auth, Public, SignedIn, type AuthContext } from "../../common/auth-context.js";
+import { YupBody } from "../../common/swagger.js";
+import { yupPipe } from "../../validators/yup.pipe.js";
+import * as operations from "./auth.operations.js";
+import * as schemas from "./auth.schemas.js";
+import { clearSessionCookie, setSessionCookie } from "./session.operations.js";
+
+@ApiTags("Authentication")
+@Controller("auth")
+export class AuthController {
+  @Public() @Post("login") @HttpCode(204) @YupBody(schemas.loginSchema)
+  async login(@Body(yupPipe(schemas.loginSchema)) body: schemas.LoginInput, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const session = await operations.login(body, request.ip, request.get("user-agent"));
+    setSessionCookie(response, session.token, session.expiresAt);
+  }
+
+  @SignedIn() @Post("logout") @HttpCode(204)
+  async logout(@Auth() auth: AuthContext, @Res({ passthrough: true }) response: Response) {
+    await operations.logout(auth);
+    clearSessionCookie(response);
+  }
+
+  @SignedIn() @Get("me")
+  me(@Auth() auth: AuthContext) {
+    return operations.getCurrentUser(auth);
+  }
+
+  @SignedIn() @Patch("profile") @HttpCode(204) @YupBody(schemas.profileSchema)
+  updateProfile(@Auth() auth: AuthContext, @Body(yupPipe(schemas.profileSchema)) body: schemas.ProfileInput) {
+    return operations.updateProfile(auth, body);
+  }
+
+  @SignedIn() @Post("change-password") @HttpCode(204) @YupBody(schemas.changePasswordSchema)
+  changePassword(@Auth() auth: AuthContext, @Body(yupPipe(schemas.changePasswordSchema)) body: schemas.ChangePasswordInput) {
+    return operations.changePassword(auth, body);
+  }
+
+  @Public() @Post("forgot-password") @HttpCode(204) @YupBody(schemas.forgotPasswordSchema)
+  forgotPassword(@Body(yupPipe(schemas.forgotPasswordSchema)) body: { email: string }) {
+    return operations.requestPasswordReset(body.email);
+  }
+
+  @Public() @Post("reset-password") @HttpCode(204) @YupBody(schemas.resetPasswordSchema)
+  resetPassword(@Body(yupPipe(schemas.resetPasswordSchema)) body: schemas.ResetPasswordInput) {
+    return operations.resetPassword(body);
+  }
+}

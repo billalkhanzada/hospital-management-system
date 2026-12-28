@@ -1,0 +1,100 @@
+"use client";
+import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { ButtonLink } from "@/components/ui/button";
+import { PageHeader, Panel } from "@/components/ui/panel";
+import { EmptyState, QueryView, Skeleton } from "@/components/ui/states";
+import { KEYS } from "@/constants/query-keys";
+import { DayRail } from "@/features/appointments/components/day-rail";
+import type { Appointment } from "@/features/appointments/types";
+import { useActiveLocation, useCurrentUser } from "@/features/auth/hooks";
+import { ReportTable } from "@/features/reports/components/report-table";
+import { formatLongDay, formatMoney, formatNumber, formatTime, formatWeekday, fullName, localDay } from "@/utils/format";
+import { fetchDashboard, type Dashboard } from "../service";
+
+const AppointmentDialog = dynamic(() => import("@/features/appointments/components/appointment-dialog").then((module) => module.AppointmentDialog));
+
+export function DashboardScreen() {
+  const user = useCurrentUser();
+  const { locationId, location } = useActiveLocation();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const query = useQuery({ queryKey: [KEYS.dashboard, locationId], queryFn: () => fetchDashboard(locationId), refetchInterval: 60_000 });
+  return (
+    <>
+      <PageHeader title={`Hello, ${user.firstName}`} description={query.data && `${formatLongDay(query.data.date)}, ${location?.name ?? "all my locations"}`} />
+      <QueryView query={query} skeleton={<div role="status" aria-label="Loading" className="space-y-5"><Skeleton className="h-24" /><Skeleton className="h-72" /><Skeleton className="h-56" /></div>}>
+        {(data) => (
+          <div className="space-y-5">
+            <Figures data={data} currency={user.organization.currency} />
+            {data.appointments && (
+              <Panel title={data.ownCalendar ? "My day" : "The day by doctor"} actions={<Link href="/appointments" className="text-sm font-semibold text-brand hover:underline">Open calendar</Link>}>
+                {data.appointments.day.length ? <DayRail appointments={data.appointments.day} day={data.date} onOpen={setOpenId} /> : <EmptyState title="No appointments today" action={<ButtonLink href="/appointments" variant="secondary">Open calendar</ButtonLink>} />}
+              </Panel>
+            )}
+            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              {data.appointments && <Upcoming items={data.appointments.upcoming} onOpen={setOpenId} />}
+              {data.locations && <Panel title="Locations this month" flush><ReportTable report={data.locations} measure="total" caption="Location performance this month" currency={user.organization.currency} /></Panel>}
+            </div>
+          </div>
+        )}
+      </QueryView>
+      {openId && <AppointmentDialog id={openId} onClose={() => setOpenId(null)} />}
+    </>
+  );
+}
+
+function Figure({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+  return (
+    <div className="px-4 py-3.5 sm:px-5">
+      <dt className="text-sm text-ink-soft">{label}</dt>
+      <dd className="mt-0.5 text-2xl leading-tight font-bold tracking-tight">{value}{note && <span className="mt-1 block text-[0.8125rem] leading-snug font-normal tracking-normal text-ink-faint">{note}</span>}</dd>
+    </div>
+  );
+}
+
+// Shows only the numbers the API returned for this role.
+function Figures({ data, currency }: { data: Dashboard; currency: string }) {
+  const { appointments, finance } = data;
+  const counts = appointments?.counts;
+  return (
+    <div className="overflow-hidden rounded-panel border border-line bg-surface">
+      <dl className="-mr-px -mb-px flex flex-wrap *:grow *:basis-2/5 sm:*:basis-1/4 xl:*:basis-32 *:border-r *:border-b *:border-line">
+        {counts && <Figure label="Appointments today" value={counts.total} note={`${counts.noShow} no-shows`} />}
+        {counts && <Figure label="Completed" value={counts.completed} />}
+        {counts && <Figure label="Pending" value={counts.pending} />}
+        {counts && <Figure label="Cancelled" value={counts.cancelled} />}
+        {data.visitsToday !== null && <Figure label="Visits today" value={data.visitsToday} />}
+        {data.patients !== null && <Figure label="Patients" value={formatNumber(data.patients)} />}
+        {data.activeDoctors !== null && <Figure label="Active doctors" value={data.activeDoctors} />}
+      </dl>
+      {finance && (
+        <dl className="grid border-t border-line max-sm:divide-y sm:grid-cols-3 sm:divide-x divide-line">
+          <Figure label="Received today" value={formatMoney(finance.receivedToday, currency)} />
+          <Figure label="Received this month" value={formatMoney(finance.receivedMonth, currency)} />
+          <Figure label="Pending payments" value={formatMoney(finance.outstanding, currency)} note={`${formatNumber(finance.unpaidInvoices)} open invoices`} />
+        </dl>
+      )}
+    </div>
+  );
+}
+
+function Upcoming({ items, onOpen }: { items: Appointment[]; onOpen: (id: string) => void }) {
+  return (
+    <Panel title="Next appointments" flush>
+      {items.length ? (
+        <ul className="divide-y divide-line">
+          {items.map((item) => (
+            <li key={item.id}>
+              <button type="button" onClick={() => onOpen(item.id)} className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
+                <span className="min-w-0"><span className="block truncate font-semibold">{fullName(item.patient)}</span><span className="block truncate text-sm text-ink-soft">Dr. {fullName(item.doctor)}</span></span>
+                <span className="shrink-0 text-right text-sm"><span className="block font-semibold">{formatTime(item.startsAt, item.location.timezone)}</span><span className="block text-ink-soft">{formatWeekday(localDay(item.startsAt, item.location.timezone))}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <EmptyState title="Nothing booked ahead" />}
+    </Panel>
+  );
+}
