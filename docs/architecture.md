@@ -14,6 +14,8 @@ The website holds no business rules that matter for safety. The API checks every
 
 ## Folders
 
+The main ones for code. Every folder and file is explained in [project structure](project-structure.md).
+
 | Path | Contents |
 | --- | --- |
 | `frontend/src/app` | Routes only. Each page renders one screen component |

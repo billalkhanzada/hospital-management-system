@@ -12,7 +12,7 @@
 | No email arrives | In development, look in `.local/mail`. In production, check `SMTP_URL` and `pm2 logs clinic-api` |
 | "REDIS_URL is required in production" | Set `REDIS_URL` and check with `redis-cli ping` |
 | `db:start` cannot find MySQL | Set `MYSQLD_PATH` to the full path of `mysqld`, or use your own server in `DATABASE_URL` |
-| `db:start` says a server is already listening | It is already running, or another program uses port 3307 |
+| `db:start` says another program uses port 3307 | A second copy of the project has its database open. Run `npm run db:stop` in that folder, or give this copy [its own ports](../README.md#run-two-copies-at-the-same-time) |
 | "Demo data already exists" | The seed fills an empty database and adds missing examples once. See [Start over](development-guide.md#database) |
 | A build stops with type errors in `.next/dev` | Files from an earlier `npm run dev`. Delete `frontend/.next/dev` and build again |
 | "This phone number does not work with WhatsApp" | The number is incomplete, or the country code in Settings is wrong |

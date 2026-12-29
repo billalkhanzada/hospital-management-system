@@ -1,6 +1,6 @@
 # Development guide
 
-Follow the installation in the [README](../README.md) first.
+Follow the set-up in the [README](../README.md) first. Folders are explained in [project structure](project-structure.md).
 
 ## Environment variables
 
@@ -30,7 +30,9 @@ Follow the installation in the [README](../README.md) first.
 
 | Name | Meaning |
 | --- | --- |
-| `NEXT_PUBLIC_API_URL` | API address including `/api`. It is built into the website, so rebuild after a change |
+| `NEXT_PUBLIC_API_URL` | API address including `/api`. It is built into the website, so restart `npm run dev` or build again after a change |
+
+Outside these files, `MYSQLD_PATH` tells `npm run db:start` where the MySQL program is. Tests also accept `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_API_URL` and `PLAYWRIGHT_CHANNEL`.
 
 ## Add a feature
 
@@ -50,6 +52,7 @@ The [frontend](frontend-guide.md) and [backend](backend-guide.md) guides show wh
 
 | Task | Command |
 | --- | --- |
+| Apply migrations that came with the code | `npm run db:deploy` |
 | Create a migration | `npm run db:migrate -- --name short_description` |
 | Add demo data | `npm run db:seed` |
 | Browse data | `npx prisma studio` in `backend` |
@@ -74,7 +77,7 @@ Playwright is the only test tool in this project. The tests use the real API and
 - Tests use your installed Google Chrome. Set `PLAYWRIGHT_CHANNEL` to `msedge` to use Edge.
 - Each test creates its own patient with a random name, so tests can run together and again. They leave these records in the demo database. Run them only against demo data.
 - Tests that open links or codes read emails from `.local/mail`, so leave `SMTP_URL` empty.
-- `northdesk` is not used by the tests.
+- `manager` and `northdesk` are used only by the display tests, which end by setting them back to the standard look.
 
 ## Before you finish a change
 

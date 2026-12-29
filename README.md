@@ -20,46 +20,197 @@ It is not a hospital ward system and has no pharmacy sales. Some features need a
 
 ## Requirements
 
-- Node.js 22.12 or newer
-- MySQL 8
-- Redis 7 for production (optional in development)
-- Google Chrome for the browser tests
+| Program | Needed for |
+| --- | --- |
+| Node.js 22.12 or newer | Everything. Check with `node -v` |
+| MySQL 8 | The database. Only the program has to be installed, the project can start its own private server |
+| Google Chrome | Browser tests only |
+| Redis 7 | Production only |
 
-## Installation
+The project has two apps and one database:
 
-Run these in the project folder:
+| Part | Folder | Address | Settings file |
+| --- | --- | --- | --- |
+| API (NestJS) | `backend` | http://localhost:4100/api | `backend/.env` |
+| Website (Next.js) | `frontend` | http://localhost:3100 | `frontend/.env.local` |
+| MySQL | `.local/mysql` | port 3307 | `DATABASE_URL` in `backend/.env` |
+
+What each folder and file is for, including `.local`, is in [project structure](docs/project-structure.md).
+
+There are two ways to set it up. Choose one: [everything at once](#set-up-everything-at-once), or [backend and frontend separately](#set-up-backend-and-frontend-separately).
+
+## Set up everything at once
+
+Get the code and open a terminal in the project folder, the one with this README:
 
 ```bash
-npm run install:all   # packages for the root, backend and frontend
-npm run setup         # creates backend/.env and frontend/.env.local with random secrets
-npm run db:start      # starts a private MySQL on port 3307
-npm run db:migrate    # creates the tables
-npm run db:seed       # adds invented demo data
-npm run dev           # starts the API and the website
+npm run setup:all
+npm run dev
 ```
 
-Open http://localhost:3100. Demo accounts end in `@demo.test`: `admin`, `owner`, `manager`, `reception`, `northdesk`, `nurse`, `billing`, `doctor`, `dentist`, `skin` and `physio`. They share the password stored as `SEED_PASSWORD` in `backend/.env`.
+Then open http://localhost:3100 and [sign in](#sign-in). `setup:all` is needed only once. It runs these steps, which you can also run one by one:
 
-`db:start` needs the MySQL 8 server program on your computer. It uses its own data folder in `.local/mysql` and does not touch an installed MySQL service. To use your own server, change `DATABASE_URL` in `backend/.env` and skip `db:start`.
+| Step | Command | What it does |
+| --- | --- | --- |
+| 1 | `npm run install:all` | Installs the packages of the root, backend and frontend |
+| 2 | `npm run setup` | Creates `backend/.env` and `frontend/.env.local` with random secrets. Existing files are kept |
+| 3 | `npm run db:start` | Starts the private MySQL on port 3307 |
+| 4 | `npm run db:deploy` | Creates the tables |
+| 5 | `npm run db:seed` | Adds invented demo data |
 
-## Configuration
+**Every day after that:**
 
-All settings live in `backend/.env` and `frontend/.env.local`. Each one is explained in the [development guide](docs/development-guide.md#environment-variables). Never commit these files.
+```bash
+npm run db:start
+npm run dev
+```
+
+Stop the apps with `Ctrl+C`, and the database with `npm run db:stop`. After you pull new code, run `npm run install:all` and `npm run db:deploy` once.
+
+## Set up backend and frontend separately
+
+Use this to run the two apps in two terminals, or to work on only one of them. Set up the backend first, because the website needs it.
+
+### 1. Backend
+
+Open a terminal in the `backend` folder.
+
+1. Install the packages:
+
+   ```bash
+   npm install
+   ```
+
+2. Create the settings file. Either run `npm run setup` in the project folder, which fills in random secrets for both apps, or copy the example and edit it:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   In your copy, set these three values. The rest works as it is:
+
+   | Name | What to write |
+   | --- | --- |
+   | `DATABASE_URL` | `mysql://USER:PASSWORD@127.0.0.1:PORT/DATABASE` |
+   | `ENCRYPTION_KEY` | 64 characters from `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+   | `SEED_PASSWORD` | A password for the demo accounts |
+
+3. Get a database, in one of two ways:
+
+   - **Private server:** run `npm run db:start` in the project folder. It creates the user, password and database named in `DATABASE_URL` the first time. It keeps its data in `.local/mysql` and does not touch an installed MySQL service.
+   - **Your own MySQL server** (usually port 3306): run this in MySQL, with your own password, and put the same values in `DATABASE_URL`:
+
+     ```sql
+     CREATE DATABASE clinic CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+     CREATE USER 'clinic'@'%' IDENTIFIED BY 'YOUR_PASSWORD';
+     GRANT ALL PRIVILEGES ON clinic.* TO 'clinic'@'%';
+     ```
+
+4. Create the tables, add demo data and start the API:
+
+   ```bash
+   npm run db:deploy
+   npm run db:seed
+   npm run dev
+   ```
+
+5. Check it: http://localhost:4100/api/health answers, and http://localhost:4100/api/docs lists every endpoint.
+
+### 2. Frontend
+
+Open a second terminal in the `frontend` folder. The API must be running.
+
+1. Install the packages:
+
+   ```bash
+   npm install
+   ```
+
+2. Create the settings file. Skip this if you ran `npm run setup`:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   It holds one value, the address of the API: `NEXT_PUBLIC_API_URL=http://localhost:4100/api`
+
+3. Start the website:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Open http://localhost:3100.
+
+From the project folder, `npm run dev:api` starts only the API and `npm run dev:web` only the website.
+
+## Sign in
+
+Demo accounts end in `@demo.test`: `admin`, `owner`, `manager`, `reception`, `northdesk`, `nurse`, `billing`, `doctor`, `dentist`, `skin` and `physio`. Example: `admin@demo.test`. They share the password stored as `SEED_PASSWORD` in `backend/.env`.
+
+Layout, theme, colors, font and notification sound are under **Display and sound** in the menu. Each person has their own.
+
+## Settings files
+
+| File | Used by | Made from |
+| --- | --- | --- |
+| `backend/.env` | API, database commands, backups | `backend/.env.example` |
+| `frontend/.env.local` | Website | `frontend/.env.example` |
+
+- Every value is explained in the example files and in the [development guide](docs/development-guide.md#environment-variables).
+- These values must match each other:
+
+  | This | Must match |
+  | --- | --- |
+  | `PORT` in `backend/.env` | The port in `NEXT_PUBLIC_API_URL` |
+  | `WEB_ORIGIN` in `backend/.env` | The address of the website in the browser. `localhost` and `127.0.0.1` are different |
+
+- Restart the app after you change its file.
+- Emails, Redis and AI need nothing in development. Emails are written to `.local/mail`, jobs run inside the API, and AI stays off without a key.
+- Never commit these files. Git ignores them.
+
+### Run two copies at the same time
+
+Two copies of this project, for example two branches in two folders, cannot share ports. Give the second one its own before you set it up:
+
+1. In `backend/.env`: `PORT=4110`, `WEB_ORIGIN=http://localhost:3110`, and port `3317` in `DATABASE_URL`.
+2. In `frontend/.env.local`: `NEXT_PUBLIC_API_URL=http://localhost:4110/api`.
+3. Start the API with `npm run dev:api`, and the website with `npm run dev:web -- -- -p 3110`.
+
+Both share the sign-in cookie of `localhost`, so use a private window for the second one.
 
 ## Commands
 
+Run these in the project folder:
+
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | API on port 4100 and website on port 3100, both reload on change |
-| `npm run build` | Production builds of both apps |
+| `npm run setup:all` | First set-up: packages, settings, database, tables and demo data |
+| `npm run dev` | API and website together, both reload on change |
+| `npm run dev:api` / `dev:web` | Only the API, or only the website |
+| `npm run build` | Production builds of both apps. Start them with `npm start --prefix backend` and `npm start --prefix frontend` |
 | `npm run typecheck` | Strict TypeScript checks |
 | `npm run lint` | ESLint for both apps |
-| `npm run test:browser` | Playwright tests on desktop and phone sizes |
+| `npm run test:browser` | Playwright tests on desktop and phone sizes. Both apps must be running |
 | `npm run db:start` / `db:stop` | Start or stop the private MySQL |
-| `npm run db:migrate` | Create and apply database changes in development |
-| `npm run db:seed` | Add demo data to an empty database |
+| `npm run db:deploy` | Apply the database changes that came with the code |
+| `npm run db:migrate` | Create a new database change while developing |
+| `npm run db:seed` | Add demo data, or the examples that are missing |
+| `npm run backup` | Encrypted backup of the database and files |
 | `npm run platform:admin --prefix backend -- --email ...` | Let a person manage all clinics and plans. Add `--remove` to undo |
 | `npm run org:create --prefix backend -- ...` | Create a real clinic, see [deployment](docs/deployment-guide.md#create-the-first-clinic) |
+
+## When something does not start
+
+| Message | Fix |
+| --- | --- |
+| `Another program uses port 3307` | Stop the other copy with `npm run db:stop` in its folder, or change the port in `DATABASE_URL` |
+| `EADDRINUSE` 3100 or 4100 | An app is already running. Stop it with `Ctrl+C` in its terminal |
+| MySQL is not found | Set `MYSQLD_PATH` to the full path of `mysqld`, or use your own server |
+| "No connection to the clinic server" | The API is not running, or `NEXT_PUBLIC_API_URL` is wrong |
+| CORS error in the browser | `WEB_ORIGIN` does not match the address of the website |
+
+More are in [troubleshooting](docs/troubleshooting.md).
 
 API documentation: http://localhost:4100/api/docs (development only).
 
@@ -71,6 +222,7 @@ The app runs on Laravel Forge with Nginx and PM2. Follow the [deployment guide](
 
 | Guide | Contents |
 | --- | --- |
+| [Project structure](docs/project-structure.md) | Every folder and file, and what `.local` is |
 | [Architecture](docs/architecture.md) | How the parts fit together, and known limits |
 | [Database design](docs/database-design.md) | Tables, relations and data rules |
 | [API documentation](docs/api-documentation.md) | Conventions and every endpoint |

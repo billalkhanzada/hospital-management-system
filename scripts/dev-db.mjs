@@ -26,11 +26,25 @@ const isListening = (port) =>
     socket.once("error", () => done(false));
   });
 
+// True when the server on the port is the one this folder started.
+const isOurs = () => {
+  if (!existsSync(pidFile)) return false;
+  try {
+    return process.kill(Number(readFileSync(pidFile, "utf8")), 0);
+  } catch {
+    return false;
+  }
+};
+
 // Starts the server and creates the data folder and database user on first use.
 const start = async () => {
   const url = readDatabaseUrl();
   const port = Number(url.port || 3306);
-  if (await isListening(port)) return console.log(`A server is already listening on port ${port}.`);
+  if (await isListening(port)) {
+    if (isOurs()) return console.log(`The project database is already running on port ${port}.`);
+    console.error(`Another program uses port ${port}, for example a second copy of this project. Stop it, or change the port in DATABASE_URL in backend/.env.`);
+    process.exit(1);
+  }
   mkdirSync(folder, { recursive: true });
   const args = ["--no-defaults", `--datadir=${dataDir}`, `--port=${port}`, "--bind-address=127.0.0.1", "--mysqlx=OFF", `--pid-file=${pidFile}`];
   const initFile = join(folder, "init.sql");
