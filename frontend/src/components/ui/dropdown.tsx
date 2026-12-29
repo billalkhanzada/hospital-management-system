@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-type DropdownProps = { label: string; trigger: ReactNode; triggerClass?: string; align?: "left" | "right"; children: (close: () => void) => ReactNode };
+type DropdownProps = { label: string; trigger: ReactNode; triggerClass?: string; align?: "left" | "right"; isUpward?: boolean; children: (close: () => void) => ReactNode };
 
 // A menu that closes on outside click, Escape or choice, with arrow-key movement.
-export function Dropdown({ label, trigger, triggerClass, align = "right", children }: DropdownProps) {
+export function Dropdown({ label, trigger, triggerClass, align = "right", isUpward, children }: DropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -33,7 +33,7 @@ export function Dropdown({ label, trigger, triggerClass, align = "right", childr
     <div ref={root} className="relative" onKeyDown={handleKey}>
       <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className={triggerClass}>{trigger}</button>
       {isOpen && (
-        <div role="menu" aria-label={label} onClick={() => button.current?.focus()} className={cn("absolute top-full z-30 mt-1.5 max-h-80 min-w-56 animate-panel-in overflow-y-auto rounded-panel border border-line bg-surface p-1.5 shadow-lg", align === "right" ? "end-0" : "start-0")}>
+        <div role="menu" aria-label={label} onClick={() => button.current?.focus()} className={cn("absolute z-30 max-h-80 min-w-56 animate-panel-in overflow-y-auto rounded-panel bg-surface p-1.5 text-ink shadow-float", isUpward ? "bottom-full mb-2" : "top-full mt-2", align === "right" ? "end-0" : "start-0")}>
           {children(() => setIsOpen(false))}
         </div>
       )}

@@ -5,7 +5,7 @@ import { STATUS_LABELS, type Appointment, type AppointmentStatus } from "../type
 
 const HOUR_HEIGHT = 56;
 const COLORS: Record<AppointmentStatus, string> = {
-  SCHEDULED: "border-brand bg-brand-tint", CHECKED_IN: "border-now bg-warn-tint", IN_PROGRESS: "border-brand bg-brand text-on-brand", COMPLETED: "border-[#8fb9c9] bg-canvas text-ink-soft", NO_SHOW: "border-bad bg-bad-tint", CANCELLED: "border-line-strong bg-canvas line-through",
+  SCHEDULED: "border-brand bg-brand-tint", CHECKED_IN: "border-now bg-warn-tint", IN_PROGRESS: "border-brand bg-brand text-on-brand", COMPLETED: "border-past bg-canvas text-ink-soft", NO_SHOW: "border-bad bg-bad-tint", CANCELLED: "border-line-strong bg-canvas line-through",
 };
 
 type Placed = { item: Appointment; start: number; end: number; lane: number; lanes: number };

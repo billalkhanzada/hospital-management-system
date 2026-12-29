@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { AppForm } from "@/components/forms/app-form";

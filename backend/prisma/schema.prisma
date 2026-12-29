@@ -303,6 +303,7 @@ model User {
   firstName        String        @db.VarChar(80)
   lastName         String        @db.VarChar(80)
   phone            String?       @db.VarChar(30)
+  preferences      Json?
   status           AccountStatus @default(ACTIVE)
   failedLoginCount Int           @default(0)
   lockedUntil      DateTime?

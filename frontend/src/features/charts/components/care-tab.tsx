@@ -1,6 +1,6 @@
 "use client";
 import { FieldArray } from "formik";
-import { Plus, X } from "lucide-react";
+import { Plus, X } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
 import * as Yup from "yup";

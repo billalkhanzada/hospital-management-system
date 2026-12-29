@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "lucide-react";
+import { Printer } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { Letterhead } from "@/components/print/letterhead";

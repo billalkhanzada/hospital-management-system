@@ -1,5 +1,5 @@
 "use client";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink } from "@/components/ui/icons";
 import { useText } from "@/i18n/use-text";
 
 export type PlannedExercise = { exerciseId: string; name: string; instructions: string; videoUrl: string | null; sets: number; repetitions: number; frequency: string };

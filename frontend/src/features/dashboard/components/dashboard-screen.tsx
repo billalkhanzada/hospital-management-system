@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
+import { CalendarDays } from "@/components/ui/icons";
+import { CountUp } from "@/components/ui/motion";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import { EmptyState, QueryView, Skeleton } from "@/components/ui/states";
 import { KEYS } from "@/constants/query-keys";
@@ -12,6 +14,8 @@ import { DayRail } from "@/features/appointments/components/day-rail";
 import type { Appointment } from "@/features/appointments/types";
 import { useActiveLocation, useCurrentUser } from "@/features/auth/hooks";
 import { ReportTable } from "@/features/reports/components/report-table";
+import { useTilt } from "@/hooks/use-tilt";
+import { cn } from "@/utils/cn";
 import { formatLongDay, formatMoney, formatNumber, formatTime, formatWeekday, fullName, localDay } from "@/utils/format";
 import { fetchDashboard, type Dashboard } from "../service";
 
@@ -47,7 +51,9 @@ export function DashboardScreen() {
   );
 }
 
-function Figure({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+type FigureProps = { label: string; value: ReactNode; note?: string };
+
+function Figure({ label, value, note }: FigureProps) {
   const { say } = useText();
   return (
     <div className="px-4 py-3.5 sm:px-5">
@@ -57,29 +63,47 @@ function Figure({ label, value, note }: { label: string; value: ReactNode; note?
   );
 }
 
+// The number people look for first. It leans a little towards the pointer.
+function LeadFigure({ label, value, note, counts }: FigureProps & { counts: { completed: number; total: number } }) {
+  const { say } = useText();
+  const tilt = useTilt();
+  const share = counts.total ? (counts.completed / counts.total) * 100 : 0;
+  return (
+    <div {...tilt} className="tilt relative flex flex-col overflow-hidden rounded-panel bg-lead p-5 text-on-lead shadow-key sm:p-6">
+      <CalendarDays className="pointer-events-none absolute -end-6 -bottom-8 size-44 opacity-15" aria-hidden />
+      <dt className="font-semibold">{say(label)}</dt>
+      <dd className="relative mt-1 flex grow flex-col">
+        <span className="text-[4.25rem] leading-none font-bold tracking-[-0.04em]">{value}</span>
+        <span className="mt-auto block pt-5">
+          <span className="block h-2.5 overflow-hidden rounded-full bg-black/25 shadow-pressed" aria-hidden><span style={{ width: `${share}%` }} className="block h-full rounded-full bg-now transition-[width] duration-500" /></span>
+          <span className="mt-2 block text-sm">{say(note ?? "")}</span>
+        </span>
+      </dd>
+    </div>
+  );
+}
+
 // Shows only the numbers the API returned for this role.
 function Figures({ data, currency }: { data: Dashboard; currency: string }) {
   const { appointments, finance } = data;
   const counts = appointments?.counts;
   return (
-    <div className="overflow-hidden rounded-panel border border-line bg-surface">
-      <dl className="-mr-px -mb-px flex flex-wrap *:grow *:basis-2/5 sm:*:basis-1/4 xl:*:basis-32 *:border-e *:border-b *:border-line">
-        {counts && <Figure label="Appointments today" value={counts.total} note={`${counts.noShow} no-shows`} />}
-        {counts && <Figure label="Completed" value={counts.completed} />}
-        {counts && <Figure label="Pending" value={counts.pending} />}
-        {counts && <Figure label="Cancelled" value={counts.cancelled} />}
-        {data.visitsToday !== null && <Figure label="Visits today" value={data.visitsToday} />}
-        {data.patients !== null && <Figure label="Patients" value={formatNumber(data.patients)} />}
-        {data.activeDoctors !== null && <Figure label="Active doctors" value={data.activeDoctors} />}
-      </dl>
-      {finance && (
-        <dl className="grid border-t border-line max-sm:divide-y sm:grid-cols-3 sm:divide-x divide-line">
-          <Figure label="Received today" value={formatMoney(finance.receivedToday, currency)} />
-          <Figure label="Received this month" value={formatMoney(finance.receivedMonth, currency)} />
-          <Figure label="Pending payments" value={formatMoney(finance.outstanding, currency)} note={`${formatNumber(finance.unpaidInvoices)} open invoices`} />
-        </dl>
-      )}
-    </div>
+    <dl className={cn("grid gap-5", counts && "lg:grid-cols-[minmax(0,1fr)_minmax(0,2.6fr)]")}>
+      {counts && <LeadFigure label="Appointments today" value={<CountUp value={counts.total} />} note={`${counts.completed} completed, ${counts.noShow} no-shows`} counts={counts} />}
+      <div className="overflow-hidden rounded-panel bg-surface shadow-panel">
+        <div className="-me-px -mb-px flex h-full flex-wrap *:grow *:basis-2/5 *:border-e *:border-b *:border-line sm:*:basis-1/4">
+          {counts && <Figure label="Completed" value={<CountUp value={counts.completed} />} />}
+          {counts && <Figure label="Pending" value={<CountUp value={counts.pending} />} />}
+          {counts && <Figure label="Cancelled" value={<CountUp value={counts.cancelled} />} />}
+          {data.visitsToday !== null && <Figure label="Visits today" value={<CountUp value={data.visitsToday} />} />}
+          {data.patients !== null && <Figure label="Patients" value={<CountUp value={data.patients} />} />}
+          {data.activeDoctors !== null && <Figure label="Active doctors" value={<CountUp value={data.activeDoctors} />} />}
+          {finance && <Figure label="Received today" value={formatMoney(finance.receivedToday, currency)} />}
+          {finance && <Figure label="Received this month" value={formatMoney(finance.receivedMonth, currency)} />}
+          {finance && <Figure label="Pending payments" value={formatMoney(finance.outstanding, currency)} note={`${formatNumber(finance.unpaidInvoices)} open invoices`} />}
+        </div>
+      </div>
+    </dl>
   );
 }
 

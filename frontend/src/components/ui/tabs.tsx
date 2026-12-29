@@ -1,5 +1,6 @@
 "use client";
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import * as m from "motion/react-m";
+import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
 
@@ -7,6 +8,7 @@ type TabsProps<T extends string> = { label: string; tabs: { id: T; label: string
 
 export function Tabs<T extends string>({ label, tabs, active, onChange, children }: TabsProps<T>) {
   const { say, language } = useText();
+  const mark = useId();
   const list = useRef<HTMLDivElement>(null);
   const handleKey = (event: KeyboardEvent): void => {
     const forward = language === "UR" ? -1 : 1;
@@ -23,8 +25,8 @@ export function Tabs<T extends string>({ label, tabs, active, onChange, children
         {tabs.map((tab) => (
           <button
             key={tab.id} type="button" role="tab" id={`tab-${tab.id}`} aria-selected={tab.id === active} aria-controls="tab-panel" tabIndex={tab.id === active ? 0 : -1} onClick={() => onChange(tab.id)}
-            className={cn("-mb-px border-b-2 py-2.5 text-sm font-semibold whitespace-nowrap focus-visible:-outline-offset-2", tab.id === active ? "border-brand text-ink" : "border-transparent text-ink-soft hover:text-ink")}
-          >{say(tab.label)}</button>
+            className={cn("relative py-2.5 text-sm font-semibold whitespace-nowrap focus-visible:-outline-offset-2", tab.id === active ? "text-ink" : "text-ink-soft hover:text-ink")}
+          >{say(tab.label)}{tab.id === active && <m.span layoutId={mark} className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-full bg-brand" aria-hidden />}</button>
         ))}
       </div>
       <div role="tabpanel" id="tab-panel" aria-labelledby={`tab-${active}`}>{children}</div>

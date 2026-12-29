@@ -19,7 +19,7 @@ import { useRecords } from "../hooks";
 import { addRecord, setTooth, TOOTH_LABELS, type Records, type ToothStatus } from "../service";
 
 const TONES: Record<ToothStatus, Tone> = { EXISTING: "neutral", PLANNED: "warn", DONE: "good" };
-const COLORS: Record<ToothStatus, string> = { EXISTING: "bg-ink-soft text-white border-ink-soft", PLANNED: "bg-warn-tint text-warn border-warn", DONE: "bg-good-tint text-good border-good" };
+const COLORS: Record<ToothStatus, string> = { EXISTING: "bg-ink-soft text-surface border-ink-soft", PLANNED: "bg-warn-tint text-warn border-warn", DONE: "bg-good-tint text-good border-good" };
 const SURFACES = ["Mesial", "Distal", "Buccal", "Lingual", "Occlusal", "Root", "Whole tooth"].map((value) => ({ value, label: value }));
 const FINDINGS = ["Caries", "Filling", "Crown", "Root canal", "Missing", "Extraction", "Implant", "Bridge", "Fracture"];
 const schema = Yup.object({ finding: required("Finding", 120), status: chosen("Status"), note: optional("Note", 255) });

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Patch, Put, Post, Req, Res } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import { Auth, Public, SignedIn, type AuthContext } from "../../common/auth-context.js";
@@ -32,6 +32,11 @@ export class AuthController {
   @SignedIn() @Patch("profile") @HttpCode(204) @YupBody(schemas.profileSchema)
   updateProfile(@Auth() auth: AuthContext, @Body(yupPipe(schemas.profileSchema)) body: schemas.ProfileInput) {
     return operations.updateProfile(auth, body);
+  }
+
+  @SignedIn() @Put("preferences") @HttpCode(204) @YupBody(schemas.preferencesSchema)
+  savePreferences(@Auth() auth: AuthContext, @Body(yupPipe(schemas.preferencesSchema)) body: schemas.PreferencesInput) {
+    return operations.savePreferences(auth, body);
   }
 
   @SignedIn() @Post("change-password") @HttpCode(204) @YupBody(schemas.changePasswordSchema)

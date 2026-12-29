@@ -1,5 +1,5 @@
 "use client";
-import { Mic, Square } from "lucide-react";
+import { Mic, Square } from "@/components/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/control";

@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { FieldArray } from "formik";
-import { ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, Plus, Trash2 } from "@/components/ui/icons";
 import * as Yup from "yup";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { CheckboxField, CheckboxGroup, SelectField, TextField } from "@/components/forms/fields";

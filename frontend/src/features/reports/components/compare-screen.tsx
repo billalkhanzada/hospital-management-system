@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Download } from "lucide-react";
+import { Download } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { FieldMessage } from "@/components/forms/fields";

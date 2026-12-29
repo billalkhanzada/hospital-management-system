@@ -2,7 +2,7 @@
 import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { FieldArray } from "formik";
-import { Plus, X } from "lucide-react";
+import { Plus, X } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";

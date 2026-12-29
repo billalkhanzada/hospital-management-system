@@ -28,7 +28,7 @@ function Tokens({ display, isOffline }: { display: Display; isOffline: boolean }
   return (
     <main style={brandStyle(display.clinic.brandColor)} className="flex min-h-dvh flex-col bg-deep text-white">
       <header className="flex flex-wrap items-baseline justify-between gap-4 px-[4vw] py-[2.5vh]"><h1 className="text-[clamp(1.25rem,2.4vw,3rem)] font-bold">{display.clinic.name}, {display.location}</h1><p className="text-[clamp(1.25rem,2.4vw,3rem)] font-bold tabular-nums">{formatTime(new Date(now).toISOString(), display.timezone)}</p></header>
-      {isOffline && <p role="alert" className="bg-now px-[4vw] py-2 font-semibold text-ink">{say("No connection. The numbers may be old.")}</p>}
+      {isOffline && <p role="alert" className="bg-now px-[4vw] py-2 font-semibold text-on-now">{say("No connection. The numbers may be old.")}</p>}
       <div className="grid grow gap-[3vw] px-[4vw] pb-[4vh] lg:grid-cols-[1.6fr_1fr]">
         <section aria-live="polite" className="flex flex-col justify-center rounded-panel bg-deep-raised p-[3vw]">
           <h2 className="text-[clamp(1.1rem,2.2vw,2.6rem)] text-white/80">{say("Now calling")}</h2>

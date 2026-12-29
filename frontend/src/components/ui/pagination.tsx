@@ -1,5 +1,5 @@
 "use client";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
 import { useText } from "@/i18n/use-text";
 import type { Page } from "@/types/api";
 import { formatNumber } from "@/utils/format";

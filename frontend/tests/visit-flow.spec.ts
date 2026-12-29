@@ -254,7 +254,7 @@ test("a part that is switched off leaves the menu, the record and the API call",
   // The switch itself is saved in the isolation test, in a clinic of its own. Here other tests use the same clinic.
   await page.route("**/api/auth/me", async (route) => { const answer = await route.fetch(); await route.fulfill({ response: answer, json: { ...(await answer.json() as object), modulesOff: ["labs", "intake"] } }); });
   let sent: unknown;
-  await page.route("**/api/settings/modules", (route) => { if (route.request().method() !== "PUT") return route.continue(); sent = route.request().postDataJSON(); return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "http://localhost:3100", "access-control-allow-credentials": "true" } }); });
+  await page.route("**/api/settings/modules", (route) => { if (route.request().method() !== "PUT") return route.continue(); sent = route.request().postDataJSON(); return route.fulfill({ status: 204, headers: { "access-control-allow-origin": route.request().headers().origin ?? "", "access-control-allow-credentials": "true" } }); });
   await page.goto("/settings/modules");
   await expect(page.getByRole("switch", { name: "Lab", exact: true })).toHaveAttribute("aria-checked", "false");
   await expect(page.getByRole("switch", { name: "Tasks" })).toHaveAttribute("aria-checked", "true");

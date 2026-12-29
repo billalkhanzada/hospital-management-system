@@ -1,5 +1,5 @@
 "use client";
-import { X } from "lucide-react";
+import { X } from "@/components/ui/icons";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
@@ -22,7 +22,7 @@ export function Modal({ title, onClose, children, width = "md" }: ModalProps) {
     <dialog
       ref={ref} aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      className={cn("m-0 mt-auto max-h-[92dvh] w-full max-w-none animate-panel-in flex-col overflow-hidden rounded-t-panel bg-surface text-ink shadow-2xl open:flex sm:m-auto sm:rounded-panel", WIDTHS[width])}
+      className={cn("m-0 mt-auto max-h-[92dvh] w-full max-w-none animate-panel-in flex-col overflow-hidden rounded-t-panel bg-surface text-ink shadow-float open:flex sm:m-auto sm:rounded-panel", WIDTHS[width])}
     >
       <header className="flex shrink-0 items-center justify-between gap-4 border-b border-line py-3 pe-3 ps-5">
         <h2 id={titleId} className="text-lg font-bold">{say(title)}</h2>

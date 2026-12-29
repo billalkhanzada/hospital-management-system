@@ -9,7 +9,7 @@ const BLOCKS: Record<AppointmentStatus, string> = {
   SCHEDULED: "border-[1.5px] border-brand bg-surface",
   CHECKED_IN: "bg-now",
   IN_PROGRESS: "bg-brand",
-  COMPLETED: "bg-[#8fb9c9]",
+  COMPLETED: "bg-past",
   NO_SHOW: "border-[1.5px] border-bad bg-[repeating-linear-gradient(135deg,var(--color-bad)_0_2px,transparent_2px_6px)]",
   CANCELLED: "bg-line",
 };
@@ -52,9 +52,9 @@ export function DayRail({ appointments, day, onOpen }: DayRailProps) {
                     <button
                       key={item.id} type="button" onClick={() => onOpen(item.id)} aria-label={label}
                       style={{ insetInlineStart: `calc(${place(start)}% + 1px)`, width: `calc(${(length / (to - from)) * 100}% - 2px)` }}
-                      className={cn("group absolute inset-y-2 rounded hover:z-20 hover:brightness-95 focus-visible:z-20", BLOCKS[item.status])}
+                      className={cn("group absolute inset-y-2 rounded-md shadow-key-plain transition-transform hover:z-20 hover:-translate-y-0.5 focus-visible:z-20", BLOCKS[item.status])}
                     >
-                      <span className={cn("pointer-events-none absolute bottom-full mb-1 hidden rounded bg-ink px-2 py-1 text-start text-xs whitespace-nowrap text-white group-hover:block group-focus-visible:block", place(start) > 60 ? "end-0" : "start-0")}>{label}</span>
+                      <span className={cn("pointer-events-none absolute bottom-full mb-1 hidden rounded bg-tip px-2 py-1 text-start text-xs whitespace-nowrap text-white group-hover:block group-focus-visible:block", place(start) > 60 ? "end-0" : "start-0")}>{label}</span>
                     </button>
                   );
                 })}

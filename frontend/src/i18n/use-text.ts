@@ -9,7 +9,7 @@ export type Language = "EN" | "UR";
 
 // Short sentences around a name or a number. The name or number itself stays as it is.
 const PATTERNS: [RegExp, string][] = [
-  [/^Dr\. /, "ڈاکٹر "], [/^Hello, (.+)$/, "خوش آمدید، $1"], [/^(\d+) minutes$/, "$1 منٹ"], [/^(\d+) no-shows$/, "$1 نہیں آئے"],
+  [/^Dr\. /, "ڈاکٹر "], [/^Hello, (.+)$/, "خوش آمدید، $1"], [/^(\d+) minutes$/, "$1 منٹ"], [/^(\d+) completed, (\d+) no-shows$/, "$1 مکمل، $2 نہیں آئے"],
   [/^([\d,]+) open invoices$/, "$1 ادا طلب بل"], [/^(\d+) of (\d+)$/, "$2 میں سے $1"], [/^waiting (\d+) min$/, "$1 منٹ سے منتظر"],
   [/^Approved visits left: (\d+)\.$/, "منظور شدہ باقی معائنے: $1"], [/^(\d+) failed$/, "$1 ناکام"], [/^Instead of (.+)$/, "$1 کی جگہ"], [/^The other system answered (\d+)\.$/, "دوسرے سسٹم نے جواب دیا: $1"],
   [/^(.+), all my locations$/, "$1، میری تمام شاخیں"], [/^(.+) is required$/, "یہ خانہ ضروری ہے"],

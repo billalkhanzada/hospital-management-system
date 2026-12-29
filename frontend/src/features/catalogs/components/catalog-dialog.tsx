@@ -1,6 +1,6 @@
 "use client";
 import { FieldArray } from "formik";
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/ui/icons";
 import * as Yup from "yup";
 import { CheckboxField, SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/form-dialog";

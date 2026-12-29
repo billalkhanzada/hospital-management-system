@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { FieldArray } from "formik";
-import { X } from "lucide-react";
+import { X } from "@/components/ui/icons";
 import { useState } from "react";
 import * as Yup from "yup";
 import { SelectField, TextField } from "@/components/forms/fields";

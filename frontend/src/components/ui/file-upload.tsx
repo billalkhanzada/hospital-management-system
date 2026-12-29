@@ -1,5 +1,5 @@
 "use client";
-import { Upload } from "lucide-react";
+import { Upload } from "@/components/ui/icons";
 import { useId, useState, type DragEvent } from "react";
 import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";

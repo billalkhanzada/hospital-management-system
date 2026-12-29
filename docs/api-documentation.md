@@ -69,6 +69,7 @@ This table was generated from the controllers.
 | POST | `/api/auth/logout` | Signed in |
 | GET | `/api/auth/me` | Signed in |
 | PATCH | `/api/auth/profile` | Signed in |
+| PUT | `/api/auth/preferences` | Signed in |
 | POST | `/api/auth/change-password` | Signed in |
 | POST | `/api/auth/two-factor` | Signed in |
 | POST | `/api/auth/two-factor/enable` | Signed in |

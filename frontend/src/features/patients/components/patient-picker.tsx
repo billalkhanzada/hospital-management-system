@@ -2,7 +2,7 @@
 import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { useField } from "formik";
-import { X } from "lucide-react";
+import { X } from "@/components/ui/icons";
 import { useId, useState, type KeyboardEvent } from "react";
 import { FieldMessage } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";

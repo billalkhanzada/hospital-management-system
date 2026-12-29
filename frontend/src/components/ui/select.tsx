@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/ui/icons";
 import type { SelectHTMLAttributes } from "react";
 import type { Option } from "@/constants/labels";
 import { useText } from "@/i18n/use-text";

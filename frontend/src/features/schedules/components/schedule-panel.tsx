@@ -1,7 +1,7 @@
 "use client";
 import { useText } from "@/i18n/use-text";
 import { FieldArray, getIn } from "formik";
-import { Plus, X } from "lucide-react";
+import { Plus, X } from "@/components/ui/icons";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
 import { FieldMessage, FormActions, SelectField, TextField } from "@/components/forms/fields";

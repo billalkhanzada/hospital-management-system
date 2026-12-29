@@ -1,6 +1,6 @@
 # Frontend guide
 
-Next.js, React, TypeScript, Tailwind CSS, TanStack Query, Axios, Formik, Yup, Zustand and Lucide icons.
+Next.js, React, TypeScript, Tailwind CSS, TanStack Query, Axios, Formik, Yup, Zustand, Motion and Phosphor icons.
 
 ## Where things go
 
@@ -67,10 +67,23 @@ Render `Modal` and `ConfirmDialog` only while they are open. Both trap focus, cl
 ## Styling
 
 - Colors, corner sizes and motion are tokens in `src/app/globals.css`. Use names such as `bg-brand` and `text-ink-soft`, not hex values.
-- A clinic can change the brand color in settings.
+- A clinic can change the brand color in settings. A person can choose another one for their own screen.
+- Every color token has a dark value in `html[data-theme="dark"]`. Check new screens in both themes.
+- Import icons from `src/components/ui/icons.tsx` only. It sets the weight of each icon. For a raised icon, put it in an element with the `tile` class and set `--tile` to a color.
+- Depth comes from the shadow tokens: `shadow-panel` for panels, `shadow-key` and `shadow-key-plain` for buttons, `shadow-float` for things above the page, `shadow-well` for sunken areas.
+- Movement uses CSS first. Use `motion/react-m` when something changes place or leaves the page. `LazyMotion` runs in strict mode, so `motion.div` is not allowed.
 - The marigold `now` color marks only the current moment and unread items.
 - `DataTable` becomes a labelled list on phones. Give each column a clear `label`.
 - Test at phone width. No page may scroll sideways.
+
+## Display and sound
+
+`/preferences` is open to every signed-in person. It sets the menu position, the bar position, the menu color, theme, main color, font, text size, movement, notification sound and volume. The code is in `src/features/preferences`.
+
+- The choices are saved with `PUT /api/auth/preferences` and come back in `/api/auth/me`, so they follow the person to every device. The allowed values are in `options.ts` and in `auth.schemas.ts` of the backend. Change both together.
+- `localStorage` holds a copy of the look, so a dark screen does not flash white while the page loads. It holds no personal data. Sign-in, patient and public pages keep the normal look.
+- Sounds are made in the browser in `sounds.ts`. A browser plays them only after the person has clicked or typed once on the page.
+- On phones the menu always opens from the menu button. The bar position works there too.
 
 ## Writing in the interface
 

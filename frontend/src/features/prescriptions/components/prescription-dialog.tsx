@@ -1,6 +1,6 @@
 "use client";
 import { FieldArray } from "formik";
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/ui/icons";
 import { useState } from "react";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";

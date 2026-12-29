@@ -1,5 +1,5 @@
 import * as Yup from "yup";
-import { newPassword, optionalPhone, optionalText, requiredEmail, requiredText } from "../../validators/fields.js";
+import { choice, newPassword, optionalPhone, optionalText, requiredEmail, requiredText } from "../../validators/fields.js";
 
 export const loginSchema = Yup.object({
   email: requiredEmail,
@@ -28,6 +28,14 @@ export const profileSchema = Yup.object({
   phone: optionalPhone,
 });
 
+// Display and sound choices of one person. The website keeps the same list in features/preferences/options.ts.
+export const preferencesSchema = Yup.object({
+  theme: choice(["light", "dark", "auto"], "Theme").required(), menu: choice(["start", "end", "top", "bottom"], "Menu position").required(), menuColor: choice(["deep", "brand", "light"], "Menu color").required(), header: choice(["top", "bottom"], "Header position").required(),
+  accent: Yup.string().matches(/^#[0-9a-f]{6}$/i, "Choose a color").nullable().default(null), font: choice(["grotesk", "hyperlegible", "lexend", "plex", "system"], "Font").required(), size: choice(["small", "normal", "large", "huge"], "Text size").required(),
+  motion: choice(["full", "calm"], "Movement").required(), sound: choice(["off", "chime", "drop", "wood", "bell"], "Sound").required(), volume: Yup.number().integer().min(10).max(100).required(),
+});
+
+export type PreferencesInput = Yup.InferType<typeof preferencesSchema>;
 export type LoginInput = Yup.InferType<typeof loginSchema>;
 export type ResetPasswordInput = Yup.InferType<typeof resetPasswordSchema>;
 export type ChangePasswordInput = Yup.InferType<typeof changePasswordSchema>;

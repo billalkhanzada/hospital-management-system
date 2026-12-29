@@ -5,7 +5,7 @@ import { appError, invalid, unauthorized } from "../../common/errors.js";
 import { env } from "../../config/env.js";
 import { inTransaction, prisma } from "../../database/prisma.js";
 import { queueMail } from "../../queues/queue.js";
-import type { ChangePasswordInput, LoginInput, ProfileInput, ResetPasswordInput } from "./auth.schemas.js";
+import type { ChangePasswordInput, LoginInput, PreferencesInput, ProfileInput, ResetPasswordInput } from "./auth.schemas.js";
 import { useSecondFactor } from "./two-factor.operations.js";
 import { createSession } from "./session.operations.js";
 
@@ -58,7 +58,7 @@ export const getCurrentUser = async (auth: AuthContext) => {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: auth.userId },
     select: {
-      id: true, email: true, firstName: true, lastName: true, phone: true,
+      id: true, email: true, firstName: true, lastName: true, phone: true, preferences: true,
       roles: { select: { role: { select: { name: true } } } },
       totpEnabledAt: true, isPlatformAdmin: true,
       organization: { select: { labels: true, staffNeedTwoStep: true, slug: true, status: true, trialEndsAt: true, phone: true, email: true, address: true, taxNumber: true, salesTaxNumber: true, logoStoredName: true, phoneCode: true, name: true, timezone: true, currency: true, brandColor: true, specialties: true, taxRate: true } },
@@ -79,6 +79,11 @@ export const getCurrentUser = async (auth: AuthContext) => {
 export const updateProfile = async (auth: AuthContext, input: ProfileInput): Promise<void> => {
   await prisma.user.update({ where: { id: auth.userId }, data: input });
   await writeAudit(prisma, auth, "auth.profile_updated", "User", auth.userId);
+};
+
+// Keeps the display and sound choices with the account, so they are the same on every device.
+export const savePreferences = async (auth: AuthContext, preferences: PreferencesInput): Promise<void> => {
+  await prisma.user.update({ where: { id: auth.userId }, data: { preferences } });
 };
 
 // Changes the password and signs out every other device.

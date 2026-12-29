@@ -1,6 +1,6 @@
 "use client";
 import { useFormikContext } from "formik";
-import { X } from "lucide-react";
+import { X } from "@/components/ui/icons";
 import { useId } from "react";
 import { TextField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";

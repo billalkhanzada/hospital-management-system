@@ -8,7 +8,7 @@ type PanelProps = { title?: string; actions?: ReactNode; children: ReactNode; cl
 export function Panel({ title, actions, children, className, flush }: PanelProps) {
   const { say } = useText();
   return (
-    <section className={cn("rounded-panel border border-line bg-surface", className)}>
+    <section className={cn("rounded-panel bg-surface shadow-panel print:shadow-none", className)}>
       {title && (
         <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-2 sm:px-5">
           <h2 className="font-bold">{say(title)}</h2>
@@ -25,7 +25,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="text-[1.625rem] leading-tight font-bold tracking-tight">{say(title)}</h1>
+        <h1 className="text-[1.875rem] leading-tight font-bold tracking-[-0.025em]">{say(title)}</h1>
         {description && <div className="mt-1 text-ink-soft">{show(description)}</div>}
       </div>
       {actions && <div className="no-print flex flex-wrap gap-2">{actions}</div>}

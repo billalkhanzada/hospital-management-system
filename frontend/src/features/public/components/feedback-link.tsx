@@ -1,6 +1,6 @@
 "use client";
 import { useField } from "formik";
-import { Star } from "lucide-react";
+import { Star } from "@/components/ui/icons";
 import { useState } from "react";
 import { AppForm } from "@/components/forms/app-form";
 import { FieldMessage, TextareaField } from "@/components/forms/fields";

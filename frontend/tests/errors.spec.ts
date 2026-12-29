@@ -14,7 +14,7 @@ test("explains a lost connection and recovers with Try again", async ({ page }) 
 });
 
 test("explains a server failure without technical details", async ({ page }) => {
-  await page.route(PATIENTS, (route) => route.fulfill({ status: 500, json: { code: "INTERNAL", message: "Something went wrong. Please try again." }, headers: { "access-control-allow-origin": "http://localhost:3100", "access-control-allow-credentials": "true" } }));
+  await page.route(PATIENTS, (route) => route.fulfill({ status: 500, json: { code: "INTERNAL", message: "Something went wrong. Please try again." }, headers: { "access-control-allow-origin": route.request().headers().origin ?? "", "access-control-allow-credentials": "true" } }));
   await page.goto("/patients");
   await expect(page.getByText("This could not be loaded")).toBeVisible();
 });

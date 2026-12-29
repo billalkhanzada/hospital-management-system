@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle } from "@/components/ui/icons";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
 import { FormActions, TextareaField } from "@/components/forms/fields";
