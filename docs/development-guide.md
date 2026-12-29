@@ -16,6 +16,13 @@ Follow the installation in the [README](../README.md) first.
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | Session length |
 | `UPLOAD_DIR`, `UPLOAD_MAX_MB` | Private document folder and size limit |
 | `SMTP_URL`, `MAIL_FROM` | Mail server. Required in production |
+| `ENCRYPTION_KEY` | 64 hexadecimal characters. Encrypts provider keys and two-step secrets. Never change it |
+| `PUBLIC_API_URL` | Address of the API as Twilio and Stripe reach it. Default: `WEB_ORIGIN/api` |
+| `SIGNUP_ON` | `true` lets new clinics open an account |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | AI. Only free models are accepted |
+| `AI_ALLOW_REAL_PATIENTS` | `true` allows AI for patient records in production |
+| `PLATFORM_STRIPE_SECRET_KEY`, `PLATFORM_STRIPE_WEBHOOK_SECRET` | Clinic subscriptions |
+| `TWILIO_API_URL`, `STRIPE_API_URL`, `OPENROUTER_API_URL` | Only for tests with a stand-in server |
 | `TRUST_PROXY` | Number of proxies in front of the API. Use 1 behind Nginx |
 | `SEED_PASSWORD` | Password for demo accounts. Not used in production |
 
@@ -66,7 +73,7 @@ Playwright is the only test tool in this project. The tests use the real API and
 
 - Tests use your installed Google Chrome. Set `PLAYWRIGHT_CHANNEL` to `msedge` to use Edge.
 - Each test creates its own patient with a random name, so tests can run together and again. They leave these records in the demo database. Run them only against demo data.
-- The invitation test reads emails from `.local/mail`, so leave `SMTP_URL` empty.
+- Tests that open links or codes read emails from `.local/mail`, so leave `SMTP_URL` empty.
 - `northdesk` is not used by the tests.
 
 ## Before you finish a change

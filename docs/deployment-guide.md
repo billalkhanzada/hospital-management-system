@@ -26,7 +26,15 @@ MAIL_FROM=Clinic <no-reply@clinic.example.com>
 UPLOAD_DIR=/home/forge/clinic-uploads
 UPLOAD_MAX_MB=10
 TRUST_PROXY=1
+ENCRYPTION_KEY=64_HEXADECIMAL_CHARACTERS
+PUBLIC_API_URL=https://clinic.example.com/api
+SIGNUP_ON=false
+OPENROUTER_API_KEY=
+OPENROUTER_MODEL=openrouter/free
+AI_ALLOW_REAL_PATIENTS=false
 ```
+
+Create the encryption key with `openssl rand -hex 32`. Keep a copy in a safe place: without it, saved connections and two-step sign-in stop working. Set `SIGNUP_ON=true` only if other clinics may open accounts themselves. The [connections guide](connections-guide.md) covers the outside services.
 
 Create `frontend/.env.production.local`:
 
@@ -94,15 +102,19 @@ npm run org:create --prefix backend -- --name "My Clinic" --email owner@example.
 
 The administrator receives an email to choose a password. Then add locations, staff, services and settings in the app.
 
+To manage all clinics and plans, give one person the operator role: `npm run platform:admin --prefix backend -- --email owner@example.com`.
+
 ## Check a release
 
 1. `https://clinic.example.com/api/health` answers with status 200.
 2. Sign in, open the calendar and send yourself a password reset email.
-3. `pm2 logs clinic-api` shows no errors and no warning about `REDIS_URL`.
+3. In Settings, Integrations, press Test for each connection.
+4. `pm2 logs clinic-api` shows no errors and no warning about `REDIS_URL`.
 
 ## Backups
 
 - Back up the database every day with Forge, encrypted and stored off the server.
+- Keep `ENCRYPTION_KEY` apart from the database backup.
 - Back up `UPLOAD_DIR` at the same time. The database holds only file names.
 - Restore a backup on another server at least every three months to prove that it works.
 

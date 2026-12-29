@@ -27,6 +27,10 @@ The list lives in `backend/src/common/permissions.ts`. Clinics can edit roles an
 | `prescriptions.view` | View prescriptions | Yes | Yes |  |  | Yes | Yes |  |
 | `prescriptions.create` | Write and cancel prescriptions | Yes |  |  |  | Yes |  |  |
 | `forms.manage` | Edit specialty forms | Yes | Yes |  |  |  |  |  |
+| `labs.view` | View lab orders and results | Yes | Yes |  |  | Yes | Yes |  |
+| `labs.manage` | Order lab tests and enter results | Yes |  |  |  | Yes | Yes |  |
+| `ai.use` | Use the AI writing assistant | Yes |  |  |  | Yes |  |  |
+| `followups.manage` | Manage the waiting list, recalls and patient messages | Yes | Yes | Yes | Yes | Yes |  |  |
 | `tasks.view` | View tasks | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | `tasks.manage` | Create, assign and update tasks | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | `billing.view` | View invoices and payments | Yes | Yes | Yes | Yes |  |  | Yes |
@@ -35,6 +39,11 @@ The list lives in `backend/src/common/permissions.ts`. Clinics can edit roles an
 | `billing.discount` | Give invoice discounts | Yes | Yes | Yes |  |  |  | Yes |
 | `billing.refund` | Record refunds | Yes | Yes | Yes |  |  |  | Yes |
 | `services.manage` | Edit the service price list | Yes | Yes | Yes |  |  |  | Yes |
+| `insurance.manage` | Manage insurers and claims | Yes | Yes | Yes |  |  |  | Yes |
+| `inventory.view` | View stock | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| `inventory.manage` | Receive and correct stock | Yes | Yes | Yes |  |  | Yes |  |
+| `expenses.manage` | Record clinic expenses | Yes | Yes | Yes |  |  |  | Yes |
+| `payroll.manage` | Edit salaries and run payroll | Yes | Yes | Yes |  |  |  |  |
 | `reports.view` | View activity reports | Yes | Yes | Yes |  |  |  | Yes |
 | `reports.financial` | View revenue and payment reports | Yes | Yes | Yes |  |  |  | Yes |
 | `locations.view` | View clinic locations | Yes | Yes | Yes | Yes | Yes | Yes | Yes |

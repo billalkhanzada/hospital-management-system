@@ -1,6 +1,17 @@
 # Clinic Management Foundation
 
-A web app for clinic groups with one or more locations. It covers patients, appointments, visits, prescriptions, tasks, billing, reports, staff and roles for general outpatient, dental, dermatology and physiotherapy clinics. It is not a hospital system.
+A web app for clinic groups with one or more locations. It covers patients, appointments, visits, prescriptions, tasks, billing, reports, staff and roles for general outpatient, dental, dermatology and physiotherapy clinics.
+
+It also includes:
+
+- **For patients:** online booking, a portal, forms and consent, video visits, feedback, reminders
+- **Clinical:** medicine and allergy warnings, lab orders, body, tooth and gum charts, photos, vaccinations, scores, home exercises, letters
+- **Clinic:** waiting-room screen, waiting list, recalls, stock, dental lab cases, patient import
+- **Money:** estimates, packages, advances, installments, insurance claims, expenses, profit, payroll, card payments
+- **Platform:** clinic sign-up with a trial, plans, a page for the operator, a public page for each clinic
+- **Everywhere:** English and Urdu, installable on phones, two-step sign-in, optional AI help through free OpenRouter models
+
+It is not a hospital ward system and has no pharmacy sales. Some features need an outside service, see the [connections guide](docs/connections-guide.md).
 
 ## Requirements
 
@@ -42,6 +53,7 @@ All settings live in `backend/.env` and `frontend/.env.local`. Each one is expla
 | `npm run db:start` / `db:stop` | Start or stop the private MySQL |
 | `npm run db:migrate` | Create and apply database changes in development |
 | `npm run db:seed` | Add demo data to an empty database |
+| `npm run platform:admin --prefix backend -- --email ...` | Let a person manage all clinics and plans. Add `--remove` to undo |
 | `npm run org:create --prefix backend -- ...` | Create a real clinic, see [deployment](docs/deployment-guide.md#create-the-first-clinic) |
 
 API documentation: http://localhost:4100/api/docs (development only).
@@ -63,5 +75,6 @@ The app runs on Laravel Forge with Nginx and PM2. Follow the [deployment guide](
 | [Backend guide](docs/backend-guide.md) | Modules, business functions and queries |
 | [Development guide](docs/development-guide.md) | Daily work, adding a feature, migrations and tests |
 | [Deployment guide](docs/deployment-guide.md) | Forge, Nginx, PM2 and backups |
+| [Connections guide](docs/connections-guide.md) | WhatsApp, SMS, card payments, AI, video and lab systems |
 | [Security guide](docs/security-guide.md) | Protections in place, and what the clinic must still do |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |

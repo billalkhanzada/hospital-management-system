@@ -6,7 +6,12 @@ The app contains health information. These protections support a clinic's own co
 
 | Risk | Protection |
 | --- | --- |
-| Stolen passwords | argon2id hashes, pause after five failures, limits per address |
+| Stolen passwords | argon2id hashes, pause after five failures, limits per address, optional two-step sign-in |
+| Guessed portal codes | Five tries for a code, five codes an hour for a person, limits per address |
+| Leaked private links | Random token, only a hash in the database, one purpose, end date |
+| False webhooks | Signature of Twilio or Stripe is checked with the clinic's own key |
+| Leaked provider keys | Encrypted in the database, never returned by the API |
+| Patient text reaching an AI provider | Off in production by default, names removed from summaries |
 | Stolen sessions | HttpOnly cookie, only a hash in the database, idle and maximum time |
 | Cross-site requests | Custom header, Origin check, SameSite cookie, CORS for one origin |
 | Script injection | React escaping, Content Security Policy, no raw HTML |
@@ -27,19 +32,20 @@ Reception can see contact details, but not visits, history or documents.
 - Give each person their own account and the smallest role that works. Deactivate leavers the same day.
 - Review the audit log regularly.
 - Decide how long records are kept. The app archives records but never deletes them by itself.
-- Sign the agreements that the law requires with hosting and email providers. Emails contain names and appointment times.
+- Sign the agreements that the law requires with hosting and email providers. Emails, SMS and WhatsApp messages contain names and appointment times. Twilio, Stripe and OpenRouter also receive data when they are connected.
+- Tell patients that people who share a phone or email share one portal.
+- Create API keys only for systems you trust. One key reads the whole clinic.
 
 ## Not included
 
-- Two-factor authentication
 - Virus scanning of uploads
-- Encryption of single database fields
+- Encryption of patient fields in the database
 - Automatic deletion after a retention period
 - Emergency access with extra approval
 
 ## Secrets
 
-Keep them only in `backend/.env` or the server's secret store. Git ignores these files. If a secret leaks, change it at once. To end every session, delete the rows in the `Session` table.
+Keep them only in `backend/.env` or the server's secret store. Git ignores these files. If a secret leaks, change it at once. The exception is `ENCRYPTION_KEY`: after changing it, every clinic must enter its connections again and two-step sign-in must be set up again. To end every session, delete the rows in the `Session` table.
 
 ## Report a problem
 

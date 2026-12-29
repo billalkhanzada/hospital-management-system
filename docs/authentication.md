@@ -32,6 +32,24 @@ Without `SMTP_URL`, development emails are written to `.local/mail`.
 
 Writes need the `X-Requested-With` header, and the `Origin` must match `WEB_ORIGIN`. Other websites cannot send this header because CORS allows only `WEB_ORIGIN`.
 
+## Two-step sign-in
+
+Each person can turn it on under Profile with an authenticator app. The secret is encrypted in the database. Wrong codes count as failed sign-ins, and each code works once. Recovery codes are shown once when it is turned on; each replaces one code from a lost phone.
+
+## Patient portal
+
+Code: `backend/src/modules/portal`. Patients have no password.
+
+1. The patient enters the email or phone that the clinic has on file and receives a 6-digit code.
+2. A code allows five tries. One person can get five codes an hour, and one address ten in 15 minutes. After that the front desk must help, or the patient waits an hour.
+3. The `patient_session` cookie works only for portal routes.
+
+The answer is the same when nobody matches. **Everyone who shares a phone or email appears in the same portal**, which is how family accounts work. Record a separate contact for a patient who wants privacy from relatives.
+
+## Private links
+
+Forms, feedback, appointment and waiting-room links hold a random token after `#`. Only its hash is stored, and each link opens one thing.
+
 ## Not included
 
-Two-factor authentication and single sign-on are not built.
+Single sign-on is not built.

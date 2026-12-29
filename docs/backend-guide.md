@@ -52,8 +52,14 @@ When two people can change the same thing, choose one:
 
 Use the helpers in `common/money.ts` with `Decimal`. Never use floating-point numbers for money. Store UTC, and convert with `common/time.ts` and the location's timezone.
 
+## Outside services and AI
+
+- Load clinic keys with `findConnection(organizationId, kind)`. Never return or log them.
+- Check the signature of every incoming webhook, and make handling it twice harmless.
+- Call AI only through `askAi` in `modules/ai/openrouter.ts`. It checks the shape of the answer. Clinical use also needs `isClinicalAiOn`. Show AI text as a draft that a person saves.
+
 ## Background jobs
 
-`queueMail` queues an email. Reminders and cleanup run every five minutes from `queues/reminders.ts`. With Redis, BullMQ runs them. Without Redis, they run inside the API process, which is meant for development only. To run the reminders once by hand: `npm run jobs:run --prefix backend`.
+`queueMail` queues an email. `messagePatient` sends by the channel a patient prefers and keeps a record. Never send codes or passwords with it; use `deliverText`. Reminders and cleanup run every five minutes from `queues/reminders.ts`. With Redis, BullMQ runs them. Without Redis, they run inside the API process, which is meant for development only. To run the reminders once by hand: `npm run jobs:run --prefix backend`.
 
 To add a job, add its name to `runJob` in `queues/queue.ts`. Make it safe to run twice.

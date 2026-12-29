@@ -76,6 +76,14 @@ Render `Modal` and `ConfirmDialog` only while they are open. Both trap focus, cl
 
 Use sentence case and plain verbs. A button says what happens: "Save patient", not "Submit". Errors say what is wrong and what to do.
 
+## Languages
+
+Text is written in English in the code. `useText()` gives `say("Save patient")`, and shared components translate their labels themselves. In server components use `<Say>`. Add the Urdu text to `src/i18n/urdu.ts`; a missing entry shows English. Use `start` and `end` classes such as `ps-4`, not `left` and `right`, because Urdu runs from right to left.
+
+## Public pages
+
+Pages without staff sign-in are in `src/features/public` and `src/features/portal`. Read private tokens from the part after `#`, never from the query.
+
 ## Code style
 
 Strict TypeScript without `any`. Components stay small and do one job. Start a function whose purpose is not obvious with one short comment.

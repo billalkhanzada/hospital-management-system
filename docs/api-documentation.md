@@ -29,7 +29,7 @@ Base address: `/api`. In development, the interactive version is at http://local
 
 ## Reports
 
-Names: `appointments`, `patients`, `visits`, `doctors`, `staff`, `revenue`, `payments`, `locations`.
+Names: `appointments`, `patients`, `visits`, `doctors`, `staff`, `revenue`, `payments`, `profit`, `locations`.
 
 `GET /api/reports/{kind}?from=2026-01-01&to=2026-01-31`, or `/export` for CSV. The names are defined in `backend/src/modules/reports`. Revenue and payment reports also need `reports.financial`.
 
@@ -39,18 +39,25 @@ This table was generated from the controllers.
 
 | Method | Path | Needs |
 | --- | --- | --- |
+| GET | `/api/ai` | Signed in |
+| POST | `/api/encounters/:id/ai-draft` | `ai.use`, `encounters.update` |
+| POST | `/api/patients/:id/ai-summary` | `ai.use`, `patients.view`, `encounters.view`, `prescriptions.view`, `labs.view` |
 | GET | `/api/appointments` | `appointments.view` |
 | GET | `/api/appointments/:id` | `appointments.view` |
 | POST | `/api/appointments` | `appointments.create` |
 | PUT | `/api/appointments/:id` | `appointments.update` |
 | POST | `/api/appointments/:id/reschedule` | `appointments.update` |
 | POST | `/api/appointments/:id/status` | `appointments.update` |
+| POST | `/api/appointments/:id/call` | `appointments.update` |
 | POST | `/api/appointments/:id/cancel` | `appointments.cancel` |
 | POST | `/api/auth/login` | Public |
 | POST | `/api/auth/logout` | Signed in |
 | GET | `/api/auth/me` | Signed in |
 | PATCH | `/api/auth/profile` | Signed in |
 | POST | `/api/auth/change-password` | Signed in |
+| POST | `/api/auth/two-factor` | Signed in |
+| POST | `/api/auth/two-factor/enable` | Signed in |
+| POST | `/api/auth/two-factor/disable` | Signed in |
 | POST | `/api/auth/forgot-password` | Public |
 | POST | `/api/auth/reset-password` | Public |
 | GET | `/api/invoices` | `billing.view` |
@@ -62,6 +69,22 @@ This table was generated from the controllers.
 | GET | `/api/services` | `billing.view` |
 | POST | `/api/services` | `services.manage` |
 | PUT | `/api/services/:id` | `services.manage` |
+| GET | `/api/catalogs/:kind` | Signed in |
+| POST | `/api/catalogs/:kind` | Signed in |
+| PUT | `/api/catalogs/:kind/:id` | Signed in |
+| DELETE | `/api/catalogs/:kind/:id` | Signed in |
+| GET | `/api/patients/:id/vitals` | `patients.view`, `encounters.view` |
+| GET | `/api/patients/:id/records/:kind` | `patients.view`, `encounters.view` |
+| POST | `/api/patients/:id/records/:kind` | `encounters.update` |
+| PATCH | `/api/patients/:id/records/teeth/:recordId` | `encounters.update` |
+| PATCH | `/api/patients/:id/records/exercise-plans/:recordId/end` | `encounters.update` |
+| GET | `/api/lab-cases` | `encounters.view` |
+| PATCH | `/api/lab-cases/:id` | `encounters.update` |
+| GET | `/api/connections` | `settings.manage` |
+| GET | `/api/connections/addresses` | `settings.manage` |
+| PUT | `/api/connections/:kind` | `settings.manage` |
+| POST | `/api/connections/:kind/test` | `settings.manage` |
+| DELETE | `/api/connections/:kind` | `settings.manage` |
 | GET | `/api/dashboard` | Signed in |
 | GET | `/api/doctors` | `doctors.view` |
 | GET | `/api/doctors/:id` | `doctors.view` |
@@ -81,14 +104,72 @@ This table was generated from the controllers.
 | POST | `/api/encounters/:id/diagnoses` | `encounters.update` |
 | POST | `/api/encounters/:id/treatment-plans` | `encounters.update` |
 | POST | `/api/encounters/:id/form-submissions` | `encounters.update` |
+| POST | `/api/encounters/:id/prescriptions/check` | `prescriptions.create` |
 | POST | `/api/encounters/:id/prescriptions` | `prescriptions.create` |
 | GET | `/api/prescriptions` | `prescriptions.view` |
 | POST | `/api/prescriptions/:id/cancel` | `prescriptions.create` |
+| GET | `/api/invoices/:id/extras` | `billing.view` |
+| PUT | `/api/invoices/:id/installments` | `billing.update` |
+| POST | `/api/invoices/:id/use-credit` | `billing.update` |
+| GET | `/api/patients/:id/credit` | `billing.view` |
+| POST | `/api/patients/:id/credit` | `billing.update` |
+| GET | `/api/transfers` | `billing.view` |
+| POST | `/api/transfers/:id/confirm` | `billing.update` |
+| POST | `/api/transfers/:id/reject` | `billing.update` |
+| GET | `/api/expenses` | `expenses.manage` |
+| POST | `/api/expenses` | `expenses.manage` |
+| POST | `/api/expenses/:id/void` | `expenses.manage` |
+| GET | `/api/payroll` | `payroll.manage` |
+| GET | `/api/payroll/staff` | `payroll.manage` |
+| PUT | `/api/payroll/staff/:id` | `payroll.manage` |
+| POST | `/api/payroll` | `payroll.manage` |
+| PUT | `/api/payroll/:id` | `payroll.manage` |
+| POST | `/api/payroll/:id/pay` | `payroll.manage` |
+| DELETE | `/api/payroll/:id` | `payroll.manage` |
+| GET | `/api/follow-ups/waitlist` | `followups.manage` |
+| POST | `/api/follow-ups/waitlist` | `followups.manage` |
+| PATCH | `/api/follow-ups/waitlist/:id` | `followups.manage` |
+| GET | `/api/follow-ups/recalls` | `followups.manage` |
+| POST | `/api/follow-ups/recalls` | `followups.manage` |
+| PATCH | `/api/follow-ups/recalls/:id` | `followups.manage` |
+| GET | `/api/follow-ups/messages` | `followups.manage` |
+| GET | `/api/follow-ups/feedback` | `followups.manage` |
+| GET | `/api/follow-ups/no-show-risk` | `followups.manage` |
+| GET | `/api/patients/:id/forms` | `patients.view` |
+| POST | `/api/patients/:id/forms` | `patients.update` |
+| GET | `/api/patient-forms/:id` | `patients.documents` |
+| POST | `/api/patient-forms/:id/cancel` | `patients.documents` |
 | GET | `/api/health` | Public |
+| POST | `/api/patient-files/import` | `patients.create`, `patients.view` |
+| GET | `/api/patient-files/export` | `patients.view`, `audit.view` |
+| GET | `/api/patients/:id/policies` | `billing.view` |
+| PUT | `/api/patients/:id/policies` | `billing.update` |
+| GET | `/api/claims` | `billing.view` |
+| POST | `/api/invoices/:id/claims` | `insurance.manage` |
+| PATCH | `/api/claims/:id` | `insurance.manage` |
+| GET | `/api/api-keys` | `settings.manage` |
+| POST | `/api/api-keys` | `settings.manage`, `locations.all`, `patients.view`, `encounters.view`, `labs.view`, `prescriptions.view` |
+| DELETE | `/api/api-keys/:id` | `settings.manage` |
+| GET | `/api/interop/fhir/metadata` | Public |
+| GET | `/api/interop/fhir/:type` | Public |
+| POST | `/api/interop/hl7` | Public |
+| GET | `/api/stock` | `inventory.view` |
+| POST | `/api/stock/receive` | `inventory.manage` |
+| GET | `/api/stock/lots/:id/movements` | `inventory.view` |
+| POST | `/api/stock/lots/:id/adjust` | `inventory.manage` |
+| POST | `/api/encounters/:id/stock-use` | `encounters.update`, `inventory.view` |
+| GET | `/api/patients/:id/stock-use` | `patients.view`, `encounters.view` |
+| GET | `/api/lab-orders` | `labs.view` |
+| GET | `/api/lab-orders/:id` | `labs.view` |
+| POST | `/api/lab-orders` | `labs.manage` |
+| PUT | `/api/lab-orders/:id/results` | `labs.manage` |
+| POST | `/api/lab-orders/:id/review` | `labs.manage` |
+| PATCH | `/api/lab-orders/:id/status` | `labs.manage` |
 | GET | `/api/locations` | `locations.view` |
 | GET | `/api/locations/:id` | `locations.view` |
 | POST | `/api/locations` | `locations.manage` |
 | PUT | `/api/locations/:id` | `locations.manage` |
+| POST | `/api/locations/:id/screen` | `locations.manage` |
 | PATCH | `/api/locations/:id/status` | `locations.manage` |
 | GET | `/api/notifications` | Signed in |
 | GET | `/api/notifications/unread-count` | Signed in |
@@ -106,6 +187,53 @@ This table was generated from the controllers.
 | POST | `/api/patients/:id/documents` | `patients.documents` |
 | GET | `/api/patients/:id/documents/:documentId` | `patients.documents` |
 | PATCH | `/api/patients/:id/documents/:documentId/archive` | `patients.documents` |
+| POST | `/api/webhooks/stripe/:id` | Public |
+| POST | `/api/webhooks/subscriptions` | Public |
+| POST | `/api/webhooks/messages/:id` | Public |
+| POST | `/api/webhooks/calls/:id` | Public |
+| GET | `/api/patients/:id/plans` | `billing.view` |
+| POST | `/api/patients/:id/plans` | `billing.create` |
+| POST | `/api/patient-plans/:id/use` | `billing.update` |
+| GET | `/api/patients/:id/estimates` | `billing.view` |
+| POST | `/api/patients/:id/estimates` | `billing.create` |
+| PATCH | `/api/estimates/:id` | `billing.create` |
+| POST | `/api/estimates/:id/invoice` | `billing.create` |
+| GET | `/api/platform/clinics` | Platform operator |
+| PATCH | `/api/platform/clinics/:id` | Platform operator |
+| GET | `/api/platform/plans` | Platform operator |
+| PUT | `/api/platform/plans` | Platform operator |
+| GET | `/api/subscription` | `settings.manage` |
+| POST | `/api/subscription/checkout` | `settings.manage` |
+| POST | `/api/subscription/billing-page` | `settings.manage` |
+| POST | `/api/portal/code` | Public |
+| POST | `/api/portal/login` | Public |
+| POST | `/api/portal/logout` | Public |
+| GET | `/api/portal/me` | Public |
+| GET | `/api/portal/appointments` | Public |
+| POST | `/api/portal/appointments` | Public |
+| POST | `/api/portal/appointments/:id/cancel` | Public |
+| GET | `/api/portal/health` | Public |
+| GET | `/api/portal/invoices` | Public |
+| POST | `/api/portal/invoices/:id/checkout` | Public |
+| POST | `/api/portal/invoices/:id/transfer` | Public |
+| GET | `/api/portal/forms` | Public |
+| POST | `/api/portal/forms/:id` | Public |
+| GET | `/api/patients/:id/family` | `patients.view` |
+| POST | `/api/patients/:id/family` | `patients.update` |
+| DELETE | `/api/patients/:id/family/:relativeId` | `patients.update` |
+| GET | `/api/public/clinics/:slug` | Public |
+| GET | `/api/public/clinics/:slug/logo` | Public |
+| GET | `/api/public/clinics/:slug/slots` | Public |
+| POST | `/api/public/clinics/:slug/bookings` | Public |
+| GET | `/api/public/appointment` | Public |
+| POST | `/api/public/appointment/cancel` | Public |
+| GET | `/api/public/form` | Public |
+| POST | `/api/public/form` | Public |
+| GET | `/api/public/feedback` | Public |
+| POST | `/api/public/feedback` | Public |
+| GET | `/api/public/display` | Public |
+| GET | `/api/public/plans` | Public |
+| POST | `/api/public/signup` | Public |
 | GET | `/api/reports/:kind` | `reports.view` |
 | GET | `/api/reports/:kind/export` | `reports.view` |
 | GET | `/api/roles` | `users.view` |
@@ -115,6 +243,7 @@ This table was generated from the controllers.
 | DELETE | `/api/roles/:id` | `roles.manage` |
 | GET | `/api/settings` | `settings.manage` |
 | PUT | `/api/settings` | `settings.manage` |
+| PUT | `/api/settings/logo` | `settings.manage` |
 | GET | `/api/integrations` | `settings.manage` |
 | PUT | `/api/integrations` | `settings.manage` |
 | DELETE | `/api/integrations/:id` | `settings.manage` |

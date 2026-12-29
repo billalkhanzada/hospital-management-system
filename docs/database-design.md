@@ -8,11 +8,16 @@ MySQL 8 with Prisma. The schema is `backend/prisma/schema.prisma`; migrations ar
 | --- | --- |
 | Clinic | `Organization`, `NumberSequence`, `Location`, `LocationHour`, `Integration` |
 | Access | `User`, `Session`, `PasswordResetToken`, `Role`, `Permission`, `RolePermission`, `UserRole`, `UserLocation` |
+| Platform | `Plan`, `ApiKey`, `Connection`, `AccessLink`, `Message`, `AssistantMessage` |
+| Portal | `PatientAccount`, `PatientAccountMember`, `PatientSession`, `FormTemplate`, `PatientForm`, `Feedback` |
 | People | `Patient`, `PatientMedicalHistory`, `PatientDocument`, `Doctor`, `StaffProfile` |
-| Calendar | `DoctorSchedule`, `DoctorTimeOff`, `Appointment` |
+| Calendar | `DoctorSchedule`, `DoctorTimeOff`, `Appointment`, `WaitlistEntry`, `Recall` |
 | Clinical | `Encounter`, `EncounterRevision`, `EncounterAddendum`, `Vital`, `Diagnosis`, `TreatmentPlan`, `Prescription`, `PrescriptionItem`, `SpecialtyForm`, `SpecialtyFormSubmission` |
+| Lists | `Medicine`, `DrugInteraction`, `PrescriptionTemplate`, `NoteTemplate`, `LabTest`, `Exercise` |
+| Charts and labs | `LabOrder`, `LabOrderItem`, `LabCase`, `BodyChart`, `ToothRecord`, `PerioExam`, `Vaccination`, `OutcomeScore`, `ExercisePlan`, `Letter` |
+| Stock | `InventoryItem`, `StockBatch`, `StockMovement` |
 | Work | `Task`, `TaskComment`, `Notification` |
-| Money | `ServiceItem`, `Invoice`, `InvoiceItem`, `Payment` |
+| Money | `ServiceItem`, `Invoice`, `InvoiceItem`, `Payment`, `Estimate`, `CarePlan`, `PatientPlan`, `PlanUse`, `Insurer`, `InsurancePolicy`, `Claim`, `Installment`, `CreditEntry`, `Expense`, `PayrollRun`, `TransferClaim`, `OnlineCheckout` |
 | History | `AuditLog` |
 
 ## Relations

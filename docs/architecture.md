@@ -6,7 +6,8 @@ Browser ──► Next.js website (3100)
    └──────► NestJS API (4100) ──► MySQL 8
                    │
                    ├──► Redis + BullMQ ──► email, reminders
-                   └──► private upload folder
+                   ├──► private upload folder
+                   └──► Twilio, Stripe, OpenRouter (optional)
 ```
 
 The website holds no business rules that matter for safety. The API checks every request again.
@@ -44,12 +45,19 @@ The website holds no business rules that matter for safety. The API checks every
 | Signed visits are locked | Corrections become addenda, so history stays intact |
 | Specialty forms are data, not code | A clinic can change its questions without a release |
 | Money uses `Decimal` | No rounding errors |
+| Patients have their own accounts and cookie | A patient session can never reach staff routes |
+| Outside services are called from the server only | Keys never reach the browser |
 | Times are stored in UTC | Each location has its own timezone |
 
 ## Known limits
 
-- Integrations store connection details only. No HL7, FHIR or other data is exchanged yet.
-- Payments are records of money received elsewhere. No card is charged.
+- FHIR is read-only, and HL7 accepts lab results only. Integrations under "Other systems" store details without exchanging data.
+- JazzCash, Easypaisa and bank transfers are confirmed by hand. Tax invoices are printed, not sent to FBR.
+- The medicine warning list is short and must be completed by the clinic. No warning does not mean that a combination is safe.
+- Without a connection, the app shows an offline page. Work cannot be saved offline, and patient data is never kept on the device.
+- A clinic's own domain needs a change on the web server. The app gives each clinic a page at `/c/<name>`.
+- No-show risk is a simple calculation from past visits, not a trained model.
+- A few screen-reader labels that contain names are partly English in the Urdu version.
 - Diagnoses, vitals and plans cannot be deleted from an open visit. Add a correction in the notes.
 - Reports that cross a daylight-saving change group days by the offset at the start of the range.
 - Request limits are kept in memory, so run one API process.
