@@ -61,7 +61,7 @@ export const getCurrentUser = async (auth: AuthContext) => {
       id: true, email: true, firstName: true, lastName: true, phone: true,
       roles: { select: { role: { select: { name: true } } } },
       totpEnabledAt: true, isPlatformAdmin: true,
-      organization: { select: { slug: true, status: true, trialEndsAt: true, phone: true, email: true, address: true, taxNumber: true, salesTaxNumber: true, logoStoredName: true, phoneCode: true, name: true, timezone: true, currency: true, brandColor: true, specialties: true, taxRate: true } },
+      organization: { select: { labels: true, staffNeedTwoStep: true, slug: true, status: true, trialEndsAt: true, phone: true, email: true, address: true, taxNumber: true, salesTaxNumber: true, logoStoredName: true, phoneCode: true, name: true, timezone: true, currency: true, brandColor: true, specialties: true, taxRate: true } },
     },
   });
   const locations = await prisma.location.findMany({
@@ -70,7 +70,7 @@ export const getCurrentUser = async (auth: AuthContext) => {
   });
   const { totpEnabledAt, organization: { logoStoredName, ...organization }, ...account } = user;
   return {
-    ...account, organization: { ...organization, hasLogo: Boolean(logoStoredName), isReadOnly: auth.isReadOnly }, isTwoFactorOn: Boolean(totpEnabledAt), roles: user.roles.map(({ role }) => role.name), locations, doctorId: auth.doctorId,
+    ...account, organization: { ...organization, hasLogo: Boolean(logoStoredName), isReadOnly: auth.isReadOnly }, isTwoFactorOn: Boolean(totpEnabledAt), needsTwoStep: auth.needsTwoStep, roles: user.roles.map(({ role }) => role.name), locations, doctorId: auth.doctorId, modulesOff: auth.modulesOff,
     permissions: [...auth.permissions].sort(), hasAllLocations: auth.locationIds === null,
   };
 };

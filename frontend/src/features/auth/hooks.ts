@@ -4,7 +4,8 @@ import { KEYS } from "@/constants/query-keys";
 import { toApiError } from "@/lib/api";
 import { toast } from "@/stores/toast-store";
 import { useUiStore } from "@/stores/ui-store";
-import type { Permission } from "@/types/api";
+import type { ModuleKey, Permission } from "@/types/api";
+import { canUse } from "@/utils/access";
 import * as service from "./service";
 import type { CurrentUser } from "./types";
 
@@ -23,8 +24,8 @@ export const useCurrentUser = (): CurrentUser => {
 
 // Checks permissions for display only. The API enforces them.
 export const usePermissions = () => {
-  const { permissions } = useCurrentUser();
-  return { can: (key: Permission): boolean => permissions.includes(key) };
+  const user = useCurrentUser();
+  return { can: (key: Permission): boolean => canUse(user, key), isOn: (key: ModuleKey): boolean => !user.modulesOff.includes(key) };
 };
 
 export const useLogout = () => {

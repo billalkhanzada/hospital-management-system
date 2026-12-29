@@ -2,11 +2,13 @@ import type { AppointmentStatus } from "@/features/appointments/types";
 import type { InvoiceStatus } from "@/features/billing/types";
 import type { PlannedExercise } from "@/features/charts/components/exercise-list";
 import type { ResultItem } from "@/features/labs/components/result-table";
+import type { Labels } from "@/i18n/labels";
+import type { PatientDocument } from "@/features/patients/types";
 import type { PublicForm } from "@/features/public/types";
 import type { PatientRef } from "@/types/api";
 
 export type PortalHome = {
-  clinic: { name: string; slug: string; brandColor: string; currency: string; onlineBookingOn: boolean; transferDetails: string | null; phone: string | null };
+  clinic: { labels: Labels | null; name: string; slug: string; brandColor: string; currency: string; onlineBookingOn: boolean; transferDetails: string | null; phone: string | null };
   patients: (PatientRef & { dateOfBirth: string })[];
 };
 type Name = { firstName: string; lastName: string };
@@ -23,3 +25,4 @@ export type PortalInvoice = {
   installments: { id: string; dueOn: string; amount: string }[]; transferClaims: { id: string; amount: string; status: "PENDING" | "CONFIRMED" | "REJECTED"; reference: string }[];
 };
 export type PortalForm = PublicForm & { patientId: string };
+export type PortalDocument = Pick<PatientDocument, "id" | "fileName" | "size" | "category" | "createdAt"> & { patientId: string };

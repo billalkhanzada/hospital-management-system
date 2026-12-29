@@ -33,7 +33,7 @@ OPENROUTER_MODEL=openrouter/free
 AI_ALLOW_REAL_PATIENTS=false
 ```
 
-Create the encryption key with `openssl rand -hex 32`. Keep a copy in a safe place: without it, two-step sign-in stops working. Set `SIGNUP_ON=true` only if other clinics may open accounts themselves. The [connections guide](connections-guide.md) covers the outside services.
+Create the encryption key with `openssl rand -hex 32`. Keep a copy in a safe place: without it, uploaded files and backups cannot be opened and two-step sign-in stops working. Set `SIGNUP_ON=true` only if other clinics may open accounts themselves. The [connections guide](connections-guide.md) covers the outside services.
 
 Create `frontend/.env.production.local`:
 
@@ -50,7 +50,7 @@ Keep `UPLOAD_DIR` outside the site folder, so a new release never removes docume
 Replace the `location /` block of the site in Forge, and remove the PHP block:
 
 ```nginx
-client_max_body_size 12m;
+client_max_body_size 12m; # Raise it to 210m while you import documents, 20 files at a time.
 
 location /api/ {
     proxy_pass http://127.0.0.1:4100;
@@ -112,9 +112,13 @@ To manage all clinics and plans, give one person the operator role: `npm run pla
 
 ## Backups
 
-- Back up the database every day with Forge, encrypted and stored off the server.
-- Keep `ENCRYPTION_KEY` apart from the database backup.
-- Back up `UPLOAD_DIR` at the same time. The database holds only file names.
+`npm run backup` writes the database and all uploaded files, encrypted, into `BACKUP_DIR`. The default is `.local/backups`. It needs the MySQL client programs. Set `MYSQL_BIN` if they are not found.
+
+- Run it every day with the Forge scheduler and copy the folder off the server.
+- Prove each week that a backup works: `npm run backup:check -- <folder>`. It restores into a temporary database, compares the number of rows in every table, opens every file and removes the temporary database. The database user must be allowed to create a database, or give another server in `CHECK_DATABASE_URL`.
+- To restore for real, use an empty database and an empty upload folder: `npm run backup:restore -- <folder>`. It refuses to overwrite anything.
+- Old backups are not deleted by the command. Decide how long to keep them.
+- Backups use `BACKUP_KEY`, or `ENCRYPTION_KEY` when it is empty. Keep both apart from the backups.
 - Restore a backup on another server at least every three months to prove that it works.
 
 ## Go back to an earlier release

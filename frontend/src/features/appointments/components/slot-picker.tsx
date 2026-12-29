@@ -9,12 +9,12 @@ import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
 import { formatTime } from "@/utils/format";
 
-type SlotPickerProps = { doctorId: string; locationId: string; date: string; duration: string; appointmentId?: string };
+type SlotPickerProps = { doctorId: string; locationId: string; date: string; duration: string; visitTypeId?: string; appointmentId?: string };
 
 // Shows the free times the server reports for a doctor and day.
-export function SlotPicker({ doctorId, locationId, date, duration, appointmentId }: SlotPickerProps) {
+export function SlotPicker({ doctorId, locationId, date, duration, visitTypeId, appointmentId }: SlotPickerProps) {
   const isReady = Boolean(doctorId && locationId && /^\d{4}-\d{2}-\d{2}$/.test(date));
-  const params = { locationId, date, duration, appointmentId };
+  const params = { locationId, date, duration, visitTypeId, appointmentId };
   const query = useQuery({
     queryKey: [KEYS.appointments, "slots", doctorId, params], queryFn: ({ signal }) => fetchAvailability(doctorId, params, signal),
     enabled: isReady, placeholderData: undefined, staleTime: 0,

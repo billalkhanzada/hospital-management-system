@@ -2,7 +2,7 @@
 import { EmptyState } from "@/components/ui/states";
 import { KEYS } from "@/constants/query-keys";
 import { useSave } from "@/hooks/use-save";
-import { fetchLinkedForm, sendLinkedForm } from "../service";
+import { fetchLinkedForm, saveLinkedForm, sendLinkedForm, uploadToForm } from "../service";
 import type { PublicForm } from "../types";
 import { LinkPage } from "./link-page";
 import { PatientFormFill } from "./patient-form-fill";
@@ -15,9 +15,6 @@ function Fill({ form, token }: { form: PublicForm; token: string }) {
   const send = useSave({ save: sendLinkedForm, refresh: [KEYS.public], showError: false });
   if (form.status === "COMPLETED") return <EmptyState title="Thank you, we have your form">You can close this page.</EmptyState>;
   return (
-    <>
-      <h1 className="mb-5 text-2xl font-bold">{form.name}</h1>
-      <PatientFormFill form={form} onSend={(input) => send.mutateAsync({ token, ...input })} />
-    </>
+    <PatientFormFill form={form} hasTitle onSend={(input) => send.mutateAsync({ token, ...input })} onSave={(answers) => saveLinkedForm({ token, answers })} onFile={(key, file) => uploadToForm("/public/form/files", key, file, token)} />
   );
 }

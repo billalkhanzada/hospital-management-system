@@ -1,9 +1,11 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
+import type * as Yup from "yup";
 import { Auth, RequirePermission, type AuthContext } from "../../common/auth-context.js";
 import { YupBody } from "../../common/swagger.js";
 import { idPipe, yupPipe } from "../../validators/yup.pipe.js";
 import * as entries from "./clinical-entries.operations.js";
+import { codesSchema, saveCodes } from "../billing-checks/billing-checks.operations.js";
 import * as operations from "./encounters.operations.js";
 import * as schemas from "./encounters.schemas.js";
 
@@ -48,6 +50,12 @@ export class EncountersController {
   @RequirePermission("encounters.update") @Post(":id/vitals") @YupBody(schemas.vitalsSchema)
   addVitals(@Auth() auth: AuthContext, @Param("id", idPipe) id: string, @Body(yupPipe(schemas.vitalsSchema)) body: schemas.VitalsInput) {
     return entries.addVitals(auth, id, body);
+  }
+
+  @RequirePermission("encounters.view", "encounters.update") @Put(":id/codes") @HttpCode(204) @YupBody(codesSchema)
+  async saveCodes(@Auth() auth: AuthContext, @Param("id", idPipe) id: string, @Body(yupPipe(codesSchema)) body: Yup.InferType<typeof codesSchema>) {
+    await operations.assertVisible(auth, id);
+    await saveCodes(auth, id, body);
   }
 
   @RequirePermission("encounters.update") @Post(":id/diagnoses") @YupBody(schemas.diagnosisSchema)

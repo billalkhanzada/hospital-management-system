@@ -35,6 +35,8 @@ test.describe("as a doctor", () => {
     await expect(page).toHaveURL(/\/encounters\/.{12,}/);
     await button(page, "Write prescription").click();
     const form = dialog(page, "Write prescription");
+    // The dose is filled in from the clinic's list, so the list must be there first.
+    await expect(form.locator('datalist option[value="Amoxicillin"]')).toBeAttached();
     await select(form, "Medicine").fill("Amoxicillin");
     await expect(input(form, "Dosage")).toHaveValue("500 mg");
     await input(form, "Frequency").fill("Three times a day");
@@ -226,16 +228,16 @@ test.describe("as the clinic owner", () => {
     const last = randomWord();
     await page.goto("/patients");
     await button(page, "Add from file").click();
-    const form = dialog(page, "Add patients from a file");
-    await form.getByRole("combobox").first().selectOption("Harbor Central");
+    const form = dialog(page, "Add records from a file");
+    await select(form, "Home location").selectOption("Harbor Central");
     const file = (text: string) => ({ name: "patients.csv", mimeType: "text/csv", buffer: Buffer.from(`firstName,lastName,dateOfBirth,gender,phone\n${text}`) });
     await form.locator('input[type="file"]').setInputFiles(file(`Test,${last},not a date,FEMALE,03001234567`));
     await button(form, "Check file").click();
-    await expect(form.getByText(/rows? with problems/)).toBeVisible();
+    await expect(form.getByText(/^Row 2:/)).toBeVisible();
     await form.locator('input[type="file"]').setInputFiles(file(`Test,${last},1990-05-14,FEMALE,0300${String(Date.now()).slice(-7)}`));
     await button(form, "Check file").click();
-    await button(form, "Add 1 patients").click();
-    await expectToast(page, "Patients added");
+    await button(form, "Add 1 records").click();
+    await expectToast(page, "Records added");
     await page.getByRole("searchbox").first().fill(last);
     await expect(row(page, last)).toBeVisible();
   });

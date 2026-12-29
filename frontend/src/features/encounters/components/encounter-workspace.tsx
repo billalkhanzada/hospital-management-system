@@ -1,5 +1,4 @@
 "use client";
-import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -10,6 +9,7 @@ import { QueryView } from "@/components/ui/states";
 import { SPECIALTY_LABELS } from "@/constants/labels";
 import { KEYS } from "@/constants/query-keys";
 import { usePermissions } from "@/features/auth/hooks";
+import { OrderList } from "@/features/care-orders/components/orders-screen";
 import { BodyChartPanel, LetterButton } from "@/features/charts/components/visit-charts";
 import { DiagnosesPanel, TreatmentPlansPanel } from "@/features/clinical-records/components/assessment-panels";
 import { AddendaPanel, NotesPanel } from "@/features/clinical-records/components/notes-panels";
@@ -19,10 +19,12 @@ import { AllergyNotice } from "@/features/patients/components/patient-history";
 import { VisitPrescriptions } from "@/features/prescriptions/components/visit-prescriptions";
 import { VisitForms } from "@/features/specialty-forms/components/visit-forms";
 import { StockUsePanel } from "@/features/stock/components/stock-use-panel";
+import { useText } from "@/i18n/use-text";
 import { useSave } from "@/hooks/use-save";
 import { ageFrom, formatDateTime, fullName } from "@/utils/format";
 import { fetchEncounter, signEncounter } from "../service";
 import type { Encounter } from "../types";
+import { CodesPanel } from "./codes-panel";
 import { EncounterStatusBadge } from "./encounter-table";
 
 export function EncounterWorkspace({ id }: { id: string }) {
@@ -39,7 +41,7 @@ function Workspace({ encounter }: { encounter: Encounter }) {
   // Keeps unsaved text on screen even when a newer version arrives.
   const [shownVersion, setShownVersion] = useState(encounter.version);
   if (!hasUnsavedNotes && shownVersion !== encounter.version) setShownVersion(encounter.version);
-  const sign = useSave({ save: signEncounter, refresh: [KEYS.encounters, KEYS.appointments, KEYS.tasks, KEYS.dashboard], success: "Visit signed" });
+  const sign = useSave({ save: signEncounter, refresh: [KEYS.encounters, KEYS.appointments, KEYS.tasks, KEYS.billingChecks, KEYS.dashboard], success: "Visit signed" });
   const { patient, doctor, location } = encounter;
   const isOpen = encounter.status === "OPEN";
   const canEdit = isOpen && can("encounters.update");
@@ -64,9 +66,10 @@ function Workspace({ encounter }: { encounter: Encounter }) {
           <VisitForms {...panel} />
         </div>
         <div className="space-y-5">
-          <VitalsPanel {...panel} /><DiagnosesPanel {...panel} /><TreatmentPlansPanel {...panel} />
+          <VitalsPanel {...panel} /><DiagnosesPanel {...panel} /><CodesPanel encounter={encounter} canEdit={canEdit} /><TreatmentPlansPanel {...panel} />
           {can("prescriptions.view") && <VisitPrescriptions encounter={encounter} canEdit={isOpen && can("prescriptions.create")} />}
           {can("labs.view") && <LabOrdersPanel patient={patient} encounterId={encounter.id} locationId={encounter.locationId} canOrder={isOpen && can("labs.manage")} />}
+          <OrderList filter={{ encounterId: encounter.id }} adding={{ patientId: patient.id, encounterId: encounter.id, locationId: encounter.locationId }} />
           <BodyChartPanel {...panel} />
           {can("inventory.view") && <StockUsePanel patientId={patient.id} visit={encounter} canAdd={canEdit} />}
         </div>

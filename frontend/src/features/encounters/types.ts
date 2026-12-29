@@ -11,6 +11,7 @@ export type Encounter = EncounterRow & {
   locationId: string; appointmentId: string | null; symptoms: string | null; notes: string | null; followUpOn: string | null; version: number; canSign: boolean; _count: { revisions: number };
   vitals: Vitals[];
   diagnoses: { id: string; code: string | null; description: string; type: string; createdAt: string }[];
+  procedures: { id: string; code: string; name: string; units: number }[];
   treatmentPlans: { id: string; title: string; detail: string; sessionsPlanned: number | null; createdAt: string }[];
   prescriptions: Omit<Prescription, "patient">[];
   addenda: { id: string; text: string; authorName: string; createdAt: string }[];

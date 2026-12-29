@@ -2,6 +2,7 @@
 import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/control";
@@ -14,6 +15,7 @@ import { toOptions } from "@/constants/labels";
 import { KEYS } from "@/constants/query-keys";
 import { useActiveLocation, usePermissions } from "@/features/auth/hooks";
 import { useDoctorOptions } from "@/features/doctors/hooks";
+import { useRoomOptions } from "@/features/visit-types/hooks";
 import { useNow } from "@/hooks/use-now";
 import { addDays, formatLongDay, formatWeekday, fullName, localDay, startOfWeek } from "@/utils/format";
 import { fetchAppointments } from "../service";
@@ -24,20 +26,22 @@ import { BookingDialog } from "./booking-form";
 import { DayRail } from "./day-rail";
 import { WeekCalendar } from "./week-calendar";
 
-type View = "day" | "week" | "queue" | "all";
-const VIEWS: { id: View; label: string }[] = [{ id: "day", label: "Day" }, { id: "week", label: "Week" }, { id: "queue", label: "Waiting queue" }, { id: "all", label: "All appointments" }];
+type View = "day" | "week" | "queue" | "asked" | "all";
+const VIEWS: { id: View; label: string }[] = [{ id: "day", label: "Day" }, { id: "week", label: "Week" }, { id: "queue", label: "Waiting queue" }, { id: "asked", label: "Wants another time" }, { id: "all", label: "All appointments" }];
 
 export function AppointmentsScreen() {
   const { can } = usePermissions();
   const { locationId, timezone } = useActiveLocation();
   const today = localDay(new Date(), timezone);
-  const [view, setView] = useState<View>("day");
+  const [view, setView] = useState<View>(useSearchParams().get("asked") ? "asked" : "day");
   const [day, setDay] = useState(today);
   const [doctorId, setDoctorId] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
+  const [roomId, setRoomId] = useState("");
   const doctors = useDoctorOptions(locationId);
-  const scope = { locationId, doctorId };
+  const rooms = useRoomOptions(locationId);
+  const scope = { locationId, doctorId, roomId };
   const step = view === "week" ? 7 : 1;
 
   return (
@@ -54,10 +58,12 @@ export function AppointmentsScreen() {
             </div>
           )}
           <Select aria-label="Doctor" value={doctorId} onChange={(event) => setDoctorId(event.target.value)} options={doctors} placeholder="All doctors" className="w-full sm:w-56" />
+          {rooms.length > 0 && <Select aria-label="Room" value={roomId} onChange={(event) => setRoomId(event.target.value)} options={rooms} placeholder="All rooms" className="w-full sm:w-44" />}
         </div>
         {view === "day" && <DayView day={day} scope={scope} onOpen={setOpenId} />}
         {view === "week" && <WeekView day={day} today={today} scope={scope} onOpen={setOpenId} onPickDay={(next) => { setDay(next); setView("day"); }} />}
         {view === "queue" && <QueueView today={today} scope={scope} onOpen={setOpenId} />}
+        {view === "asked" && <AskedView scope={scope} onOpen={setOpenId} />}
         {view === "all" && <AllView scope={scope} onOpen={setOpenId} />}
       </Tabs>
       {openId && <AppointmentDialog id={openId} onClose={() => setOpenId(null)} />}
@@ -66,7 +72,7 @@ export function AppointmentsScreen() {
   );
 }
 
-type Scope = { locationId: string | null; doctorId: string };
+type Scope = { locationId: string | null; doctorId: string; roomId: string };
 type ViewProps = { scope: Scope; onOpen: (id: string) => void };
 
 const useAppointments = (params: object, options: { refetchInterval?: number } = {}) =>
@@ -124,6 +130,19 @@ function QueueView({ today, scope, onOpen }: ViewProps & { today: string }) {
             ))}
           </ol>
         )}
+      </QueryView>
+    </Panel>
+  );
+}
+
+// Lists patients who asked for another time through their link.
+function AskedView({ scope, onOpen }: ViewProps) {
+  const [page, setPage] = useState(1);
+  const query = useAppointments({ ...scope, asked: true, page });
+  return (
+    <Panel title="Wants another time" flush>
+      <QueryView query={query} isEmpty={(data) => !data.items.length} empty={<EmptyState title="Nobody asked for another time">Requests from reminder links appear here.</EmptyState>}>
+        {(data) => <><AppointmentTable rows={data.items} onOpen={onOpen} showDate /><Pagination data={data} onPage={setPage} /></>}
       </QueryView>
     </Panel>
   );

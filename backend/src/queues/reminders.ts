@@ -3,6 +3,7 @@ import { prisma } from "../database/prisma.js";
 import { isClosed } from "../modules/auth/session.operations.js";
 import { createNotification } from "../modules/notifications/notifications.repository.js";
 import { formatWhen, messageAboutAppointment } from "../modules/messages/appointment-messages.js";
+import { syncClinic } from "../modules/settings/sync.operations.js";
 import { cleanUp, runFollowUps } from "./follow-up-jobs.js";
 
 const BATCH = 200;
@@ -56,6 +57,7 @@ export const runMaintenance = async (): Promise<void> => {
     if (organization.appointmentRemindersOn) await remindAppointments(organization);
     if (organization.taskRemindersOn) await remindTasks(organization.id);
     await runFollowUps(organization);
+    await syncClinic(organization.id);
   }
   await cleanUp();
   await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });

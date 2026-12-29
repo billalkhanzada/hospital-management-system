@@ -1,5 +1,6 @@
 import { createParamDecorator, type CanActivate, type ExecutionContext } from "@nestjs/common";
 import type { Request, Response } from "express";
+import { readModulesOff } from "../../common/modules.js";
 import { createToken, sha256 } from "../../common/crypto.js";
 import { unauthorized } from "../../common/errors.js";
 import { env } from "../../config/env.js";
@@ -39,8 +40,8 @@ export const portalGuard: CanActivate = {
   canActivate: async (context: ExecutionContext): Promise<boolean> => {
     const request = context.switchToHttp().getRequest<PortalRequest>();
     const token: unknown = request.cookies?.[PORTAL_COOKIE];
-    const session = typeof token === "string" ? await prisma.patientSession.findUnique({ where: { tokenHash: sha256(token) }, include: { account: { include: { members: { where: { patient: { archivedAt: null } }, select: { patientId: true } }, organization: { select: { timezone: true, status: true } } } } } }) : null;
-    if (!session || session.expiresAt <= new Date() || session.account.organization.status === "SUSPENDED") throw unauthorized();
+    const session = typeof token === "string" ? await prisma.patientSession.findUnique({ where: { tokenHash: sha256(token) }, include: { account: { include: { members: { where: { patient: { archivedAt: null } }, select: { patientId: true } }, organization: { select: { timezone: true, status: true, modulesOff: true } } } } } }) : null;
+    if (!session || session.expiresAt <= new Date() || session.account.organization.status === "SUSPENDED" || readModulesOff(session.account.organization.modulesOff).includes("portal")) throw unauthorized();
     const { account } = session;
     const own = await findPatientsByContact(account.organizationId, account.contact);
     // Linked relatives stay visible only while the main contact is still registered.

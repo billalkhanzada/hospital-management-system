@@ -40,6 +40,10 @@ The list lives in `backend/src/common/permissions.ts`. Clinics can edit roles an
 | `billing.refund` | Record refunds | Yes | Yes | Yes |  |  |  | Yes |
 | `services.manage` | Edit the service price list | Yes | Yes | Yes |  |  |  | Yes |
 | `insurance.manage` | Manage insurers and claims | Yes | Yes | Yes |  |  |  | Yes |
+| `coding.view` | View visit codes and the billing check | Yes | Yes | Yes |  |  |  | Yes |
+| `coding.manage` | Edit visit codes, hold visits and export them for billing | Yes | Yes | Yes |  |  |  | Yes |
+| `authorizations.manage` | Manage approvals from insurers | Yes | Yes | Yes | Yes | Yes |  | Yes |
+| `records.restricted` | Open restricted patient records and mark records as restricted | Yes | Yes |  |  |  |  |  |
 | `inventory.view` | View stock | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | `inventory.manage` | Receive and correct stock | Yes | Yes | Yes |  |  | Yes |  |
 | `expenses.manage` | Record clinic expenses | Yes | Yes | Yes |  |  |  | Yes |

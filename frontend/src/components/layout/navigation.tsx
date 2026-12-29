@@ -29,7 +29,7 @@ export function Navigation({ isCollapsed = false, onNavigate }: NavigationProps)
 function NavEntry({ item, isCollapsed, onNavigate }: { item: NavItem } & Required<Pick<NavigationProps, "isCollapsed">> & Pick<NavigationProps, "onNavigate">) {
   const path = usePathname();
   const { say } = useText();
-  const isActive = isWithin(path, item.href);
+  const isActive = isWithin(path, item.href) || Boolean(activeChild(path, item));
   // null means "follow the current page" until the person opens or closes the group.
   const [opened, setOpened] = useState<boolean | null>(null);
   const children = item.children ?? [];

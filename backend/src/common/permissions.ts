@@ -31,6 +31,10 @@ export const PERMISSIONS = {
   "billing.refund": "Record refunds",
   "services.manage": "Edit the service price list",
   "insurance.manage": "Manage insurers and claims",
+  "coding.view": "View visit codes and the billing check",
+  "coding.manage": "Edit visit codes, hold visits and export them for billing",
+  "authorizations.manage": "Manage approvals from insurers",
+  "records.restricted": "Open restricted patient records and mark records as restricted",
   "inventory.view": "View stock",
   "inventory.manage": "Receive and correct stock",
   "expenses.manage": "Record clinic expenses",
@@ -70,7 +74,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     description: "Runs day-to-day work at assigned locations",
     permissions: except(
       "locations.all", "roles.manage", "settings.manage", "encounters.view", "encounters.create", "encounters.update",
-      "encounters.sign", "prescriptions.view", "prescriptions.create", "forms.manage", "locations.manage", "audit.view", "labs.view", "labs.manage", "ai.use",
+      "encounters.sign", "prescriptions.view", "prescriptions.create", "forms.manage", "locations.manage", "audit.view", "labs.view", "labs.manage", "ai.use", "records.restricted",
     ),
   },
   {
@@ -79,7 +83,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     permissions: [
       "patients.view", "patients.create", "patients.update", "appointments.view", "appointments.create",
       "appointments.update", "appointments.cancel", "doctors.view", "tasks.view", "tasks.manage", "billing.view",
-      "billing.create", "billing.update", "locations.view", "followups.manage", "inventory.view",
+      "billing.create", "billing.update", "locations.view", "followups.manage", "inventory.view", "authorizations.manage",
     ],
   },
   {
@@ -89,7 +93,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       "patients.view", "patients.update", "patients.documents", "appointments.view", "appointments.create",
       "appointments.update", "doctors.view", "encounters.view", "encounters.create", "encounters.update",
       "encounters.sign", "prescriptions.view", "prescriptions.create", "tasks.view", "tasks.manage", "locations.view",
-      "labs.view", "labs.manage", "ai.use", "inventory.view", "followups.manage",
+      "labs.view", "labs.manage", "ai.use", "inventory.view", "followups.manage", "authorizations.manage",
     ],
   },
   {
@@ -108,6 +112,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       "patients.view", "appointments.view", "doctors.view", "billing.view", "billing.create", "billing.update",
       "billing.discount", "billing.refund", "services.manage", "reports.view", "reports.financial", "tasks.view",
       "tasks.manage", "locations.view", "insurance.manage", "expenses.manage", "inventory.view",
+      "coding.view", "coding.manage", "authorizations.manage",
     ],
   },
 ];

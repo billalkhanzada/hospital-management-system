@@ -1,18 +1,21 @@
 "use client";
 import { useField } from "formik";
 import { CheckboxField, CheckboxGroup, FieldMessage, SelectField, TextareaField, TextField } from "@/components/forms/fields";
+import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
 import { JAWS } from "@/constants/teeth";
 import type { FormField } from "../service";
+import { FileAnswer, type SaveFile } from "./file-answer";
 
 type ChoiceProps = { name: string; label: string; required: boolean };
 
 function ToothChart({ name, label, required }: ChoiceProps) {
+  const { say } = useText();
   const [field, meta, helpers] = useField<string[]>(name);
   const toggle = (tooth: string): void => { void helpers.setTouched(true, false); void helpers.setValue(field.value.includes(tooth) ? field.value.filter((item) => item !== tooth) : [...field.value, tooth]); };
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold">{label} {required && <span className="text-bad" aria-hidden>*</span>}</legend>
+      <legend className="mb-1.5 text-sm font-semibold">{say(label)} {required && <span className="text-bad" aria-hidden>*</span>}</legend>
       <div className="space-y-1.5 overflow-x-auto pb-1">
         {JAWS.map(([jaw, teeth]) => (
           <div key={jaw} role="group" aria-label={jaw} className="flex w-max gap-1">
@@ -26,10 +29,11 @@ function ToothChart({ name, label, required }: ChoiceProps) {
 }
 
 function ScaleField({ name, label, required }: ChoiceProps) {
+  const { say } = useText();
   const [field, meta, helpers] = useField<string>(name);
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold">{label} {required && <span className="text-bad" aria-hidden>*</span>}</legend>
+      <legend className="mb-1.5 text-sm font-semibold">{say(label)} {required && <span className="text-bad" aria-hidden>*</span>}</legend>
       <div className="grid max-w-lg grid-cols-11 gap-1">
         {Array.from({ length: 11 }, (_, index) => String(index)).map((value) => (
           <label key={value} className={cn("grid h-10 cursor-pointer place-items-center rounded border text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-brand", String(field.value) === value ? "border-brand bg-brand text-on-brand" : "border-line-strong/70 hover:bg-canvas")}>
@@ -43,9 +47,10 @@ function ScaleField({ name, label, required }: ChoiceProps) {
 }
 
 // Draws the right input for a question that was configured in settings.
-export function AnswerField({ field }: { field: FormField }) {
+export function AnswerField({ field, onFile, fileNames }: { field: FormField; onFile?: SaveFile; fileNames?: Record<string, string> }) {
   const props = { name: field.key, label: field.label, required: field.required };
   const options = field.options.map((value) => ({ value, label: value }));
+  if (field.type === "file") return onFile ? <FileAnswer {...props} onFile={onFile} fileNames={fileNames} /> : null;
   if (field.type === "teeth") return <ToothChart {...props} />;
   if (field.type === "scale") return <ScaleField {...props} />;
   if (field.type === "multiselect") return <CheckboxGroup {...props} options={options} />;

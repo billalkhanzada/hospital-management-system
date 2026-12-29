@@ -1,15 +1,19 @@
-import { Body, Controller, Delete, Get, HttpCode, Ip, Param, Post, Res, UseGuards } from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
+import { Body, Controller, Delete, Get, HttpCode, Ip, Param, Post, Res, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { ApiConsumes, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 import * as Yup from "yup";
 import { Auth, Public, RequirePermission, type AuthContext } from "../../common/auth-context.js";
 import { YupBody } from "../../common/swagger.js";
 import { requiredId } from "../../validators/fields.js";
 import { idPipe, yupPipe } from "../../validators/yup.pipe.js";
-import { completeFormSchema, type CompleteFormInput } from "../forms/forms.operations.js";
+import { completeFormSchema, formFileSchema, progressSchema, type CompleteFormInput, type ProgressInput } from "../forms/forms.operations.js";
+import { UPLOAD_LIMITS, type UploadedDocument } from "../patients/documents.operations.js";
 import { closePortalSession, Portal, portalGuard, type PortalContext } from "./portal-session.js";
+import { listForPatient, secureMessageSchema, writeAsPatient } from "../secure-messages/secure-messages.operations.js";
 import * as operations from "./portal.operations.js";
 
+const portalMessageSchema = secureMessageSchema.shape({ patientId: requiredId("Patient") });
 const relativeSchema = Yup.object({ relativeId: requiredId("Relative") });
 
 @ApiTags("Patient portal sign-in")
@@ -73,9 +77,41 @@ export class PortalController {
     return operations.reportTransfer(portal, id, body);
   }
 
+  @Get("documents")
+  documents(@Portal() portal: PortalContext) {
+    return operations.listDocuments(portal);
+  }
+
+  @Get("documents/:id")
+  async document(@Portal() portal: PortalContext, @Param("id", idPipe) id: string) {
+    const { content, fileName, mimeType } = await operations.openDocument(portal, id);
+    return new StreamableFile(content, { type: mimeType, disposition: `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}` });
+  }
+
+  @Get("messages")
+  messages(@Portal() portal: PortalContext) {
+    return listForPatient(portal.patientIds);
+  }
+
+  @Post("messages") @YupBody(portalMessageSchema)
+  write(@Portal() portal: PortalContext, @Body(yupPipe(portalMessageSchema)) body: Yup.InferType<typeof portalMessageSchema>) {
+    operations.assertMine(portal, body.patientId);
+    return writeAsPatient(portal.organizationId, body.patientId, body.text);
+  }
+
   @Get("forms")
   forms(@Portal() portal: PortalContext) {
     return operations.listForms(portal);
+  }
+
+  @Post("forms/:id/progress") @HttpCode(204) @YupBody(progressSchema)
+  progress(@Portal() portal: PortalContext, @Param("id", idPipe) id: string, @Body(yupPipe(progressSchema)) body: ProgressInput) {
+    return operations.saveFormProgress(portal, id, body);
+  }
+
+  @Post("forms/:id/files") @ApiConsumes("multipart/form-data") @UseInterceptors(FileInterceptor("file", UPLOAD_LIMITS))
+  file(@Portal() portal: PortalContext, @Param("id", idPipe) id: string, @UploadedFile() file: UploadedDocument | undefined, @Body(yupPipe(formFileSchema)) body: { key: string }) {
+    return operations.uploadFormFile(portal, id, body.key, file);
   }
 
   @Post("forms/:id") @HttpCode(204) @YupBody(completeFormSchema)

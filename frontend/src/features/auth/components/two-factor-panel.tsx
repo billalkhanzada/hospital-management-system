@@ -1,4 +1,5 @@
 "use client";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
@@ -19,17 +20,20 @@ type Setup = { secret: string; image: string };
 // Adds a phone code to sign-in, or turns it off after a password check.
 export function TwoFactorPanel() {
   const { say } = useText();
-  const { isTwoFactorOn } = useCurrentUser();
+  const { isTwoFactorOn, organization } = useCurrentUser();
+  const queryClient = useQueryClient();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
   const [isStopping, setIsStopping] = useState(false);
   const start = useSave({ save: startTwoFactor, refresh: [] });
-  const enable = useSave({ save: enableTwoFactor, refresh: [KEYS.me], success: "Two-step sign-in is on", showError: false });
+  const enable = useSave({ save: enableTwoFactor, refresh: [], success: "Two-step sign-in is on", showError: false });
   const disable = useSave({ save: disableTwoFactor, refresh: [KEYS.me], success: "Two-step sign-in is off", showError: false });
+  // The page changes only after the codes were read, because they are never shown again.
+  const finish = (): void => { setCodes(null); void queryClient.invalidateQueries({ queryKey: [KEYS.me] }); };
   return (
     <Panel title="Two-step sign-in" actions={<Badge tone={isTwoFactorOn ? "good" : "neutral"}>{isTwoFactorOn ? "On" : "Off"}</Badge>}>
       <p className="mb-4 text-ink-soft">{say("Sign in with your password and a code from an app such as Google Authenticator.")}</p>
-      {isTwoFactorOn ? <Button variant="secondary" onClick={() => setIsStopping(true)}>Turn off</Button> : <Button isLoading={start.isPending} onClick={() => start.mutate(undefined, { onSuccess: setSetup })}>Set up</Button>}
+      {isTwoFactorOn ? organization.staffNeedTwoStep ? <p className="text-sm">{say("Your clinic asks everyone to keep this on.")}</p> : <Button variant="secondary" onClick={() => setIsStopping(true)}>Turn off</Button> : <Button isLoading={start.isPending} onClick={() => start.mutate(undefined, { onSuccess: setSetup })}>Set up</Button>}
       {setup && (
         <Modal title="Set up two-step sign-in" onClose={() => setSetup(null)} width="sm">
           <p>{say("Scan this picture with your authenticator app, then enter the 6 numbers it shows.")}</p>
@@ -42,10 +46,10 @@ export function TwoFactorPanel() {
         </Modal>
       )}
       {codes && (
-        <Modal title="Save your recovery codes" onClose={() => setCodes(null)} width="sm">
+        <Modal title="Save your recovery codes" onClose={finish} width="sm">
           <p>{say("Each code works once if you lose your phone. They are shown only now. Print them or write them down.")}</p>
           <ul dir="ltr" data-testid="recovery-codes" className="my-4 grid grid-cols-2 gap-2 rounded-control bg-canvas p-4 font-semibold select-all">{codes.map((code) => <li key={code}>{code}</li>)}</ul>
-          <FormActions><Button onClick={() => setCodes(null)}>I saved them</Button></FormActions>
+          <FormActions><Button onClick={finish}>I saved them</Button></FormActions>
         </Modal>
       )}
       {isStopping && (

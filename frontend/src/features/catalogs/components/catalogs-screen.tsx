@@ -16,8 +16,9 @@ import { useText } from "@/i18n/use-text";
 import { formatMoney, humanize } from "@/utils/format";
 import { CATALOGS, type CatalogRow } from "../catalogs";
 import { useCatalog } from "../hooks";
-import { deleteCatalogItem, type CatalogKind } from "../service";
+import { deleteCatalogItem, type CatalogKind, type FormTemplate } from "../service";
 import { CatalogDialog } from "./catalog-dialog";
+import { TranslationsDialog } from "./translations-dialog";
 
 const KINDS = Object.keys(CATALOGS) as CatalogKind[];
 
@@ -45,9 +46,10 @@ function CatalogTable({ kind, canManage, onEdit }: { kind: CatalogKind; canManag
   const { currency } = useCurrentUser().organization;
   const [search, setSearch] = useState("");
   const [removing, setRemoving] = useState<CatalogRow | null>(null);
+  const [translating, setTranslating] = useState<FormTemplate | null>(null);
   const query = useCatalog(kind);
   const remove = useSave({ save: deleteCatalogItem, refresh: [KEYS.catalogs], success: "Deleted" });
-  const nameOf = (row: CatalogRow): string => ("first" in row ? `${row.first} and ${row.second}` : row.name);
+  const nameOf = (row: CatalogRow): string => ("first" in row ? `${row.first} and ${row.second}` : kind.endsWith("-codes") && "code" in row ? `${row.code} ${row.name}` : row.name);
   const show = (row: CatalogRow, name: string): string => {
     const value = (row as Record<string, unknown>)[name];
     if (value === null || value === undefined) return name === "specialty" ? "Every specialty" : "-";
@@ -59,7 +61,7 @@ function CatalogTable({ kind, canManage, onEdit }: { kind: CatalogKind; canManag
   const columns: Column<CatalogRow>[] = [
     ...catalog.columns.map(([label, name], index): Column<CatalogRow> => ({ label, hideLabelOnMobile: index === 0, render: (row) => <span className={index === 0 ? "font-semibold" : "line-clamp-2"}>{show(row, name)}</span> })),
     ...(catalog.canDelete ? [] : [{ label: "Status", render: (row: CatalogRow) => <Badge tone={"isActive" in row && row.isActive ? "good" : "neutral"}>{"isActive" in row && row.isActive ? "In use" : "Off"}</Badge> }]),
-    ...(canManage ? [{ label: "Change", align: "right" as const, render: (row: CatalogRow) => <span className="inline-flex gap-1"><Button size="sm" variant="secondary" aria-label={`Edit ${nameOf(row)}`} onClick={() => onEdit(row)}>Edit</Button>{catalog.canDelete && <Button size="sm" variant="quiet" aria-label={`Delete ${nameOf(row)}`} onClick={() => setRemoving(row)}>Delete</Button>}</span> }] : []),
+    ...(canManage ? [{ label: "Change", align: "right" as const, render: (row: CatalogRow) => <span className="inline-flex gap-1">{"fields" in row && <Button size="sm" variant="secondary" aria-label={`Languages of ${nameOf(row)}`} onClick={() => setTranslating(row)}>Languages</Button>}<Button size="sm" variant="secondary" aria-label={`Edit ${nameOf(row)}`} onClick={() => onEdit(row)}>Edit</Button>{catalog.canDelete && <Button size="sm" variant="quiet" aria-label={`Delete ${nameOf(row)}`} onClick={() => setRemoving(row)}>Delete</Button>}</span> }] : []),
   ];
   return (
     <>
@@ -69,6 +71,7 @@ function CatalogTable({ kind, canManage, onEdit }: { kind: CatalogKind; canManag
           {(rows) => <DataTable caption={catalog.label} rows={(rows as CatalogRow[]).filter((row) => nameOf(row).toLowerCase().includes(search.toLowerCase()))} columns={columns} rowKey={(row) => row.id} />}
         </QueryView>
       </Panel>
+      {translating && <TranslationsDialog template={translating} onClose={() => setTranslating(null)} />}
       {removing && <ConfirmDialog title={`Delete ${nameOf(removing)}?`} confirmLabel="Delete" isDanger isLoading={remove.isPending} onClose={() => setRemoving(null)} onConfirm={() => remove.mutate({ kind, id: removing.id }, { onSettled: () => setRemoving(null) })}>It leaves this list. Records already written keep their text.</ConfirmDialog>}
     </>
   );

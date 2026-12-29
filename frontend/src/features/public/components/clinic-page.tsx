@@ -33,7 +33,7 @@ function ClinicContent({ clinic }: { clinic: ClinicPage }) {
   const booking = useRef<HTMLElement>(null);
   const choose = (id: string): void => { setDoctorId(id); booking.current?.scrollIntoView({ behavior: "smooth" }); };
   return (
-    <ClinicFrame name={clinic.name} brandColor={clinic.brandColor} logoSlug={clinic.hasLogo ? clinic.slug : null} isWide actions={<Link href={`/portal?clinic=${clinic.slug}`} className="grid h-10 place-items-center rounded-control px-3 text-sm font-semibold hover:bg-white/15">{say("Patient portal")}</Link>}>
+    <ClinicFrame name={clinic.name} brandColor={clinic.brandColor} labels={clinic.labels} logoSlug={clinic.hasLogo ? clinic.slug : null} isWide actions={<Link href={`/portal?clinic=${clinic.slug}`} className="grid h-10 place-items-center rounded-control px-3 text-sm font-semibold hover:bg-white/15">{say("Patient portal")}</Link>}>
       <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="space-y-10">
           <section>

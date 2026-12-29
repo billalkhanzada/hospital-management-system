@@ -13,4 +13,7 @@ export type Permission =
   | "billing.view" | "billing.create" | "billing.update" | "billing.discount" | "billing.refund" | "services.manage"
   | "reports.view" | "reports.financial" | "locations.view" | "locations.manage" | "locations.all"
   | "users.view" | "users.manage" | "roles.manage" | "settings.manage" | "audit.view"
-  | "labs.view" | "labs.manage" | "ai.use" | "followups.manage" | "insurance.manage" | "inventory.view" | "inventory.manage" | "expenses.manage" | "payroll.manage";
+  | "labs.view" | "labs.manage" | "ai.use" | "followups.manage" | "insurance.manage" | "inventory.view" | "inventory.manage" | "expenses.manage" | "payroll.manage"
+  | "coding.view" | "coding.manage" | "authorizations.manage" | "records.restricted";
+
+export type ModuleKey = "scheduling" | "intake" | "portal" | "tasks" | "records" | "billingCheck" | "authorizations" | "reports" | "followUps" | "invoices" | "finance" | "labs" | "stock";

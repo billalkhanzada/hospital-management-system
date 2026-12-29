@@ -1,6 +1,7 @@
 import { createParamDecorator, SetMetadata, type ExecutionContext } from "@nestjs/common";
 import type { Request } from "express";
 import { forbidden } from "./errors.js";
+import type { ModuleKey } from "./modules.js";
 import type { PermissionKey } from "./permissions.js";
 
 export type AuthContext = {
@@ -13,7 +14,11 @@ export type AuthContext = {
   // null means every location in the organization.
   locationIds: string[] | null;
   doctorId: string | null;
+  roleIds: string[];
+  modulesOff: ModuleKey[];
   isPlatformAdmin: boolean;
+  // True until the person sets up the two-step sign-in their clinic asks for.
+  needsTwoStep: boolean;
   // True when the trial or subscription ended. Data stays readable.
   isReadOnly: boolean;
 };
@@ -35,7 +40,7 @@ export const Auth = createParamDecorator((_: unknown, context: ExecutionContext)
 
 // Acts for a clinic when nobody from its team is signed in, such as an online booking.
 export const systemAuth = (organizationId: string, timezone: string): AuthContext => ({
-  userId: "", userName: "Online", sessionId: "", organizationId, timezone, permissions: new Set(), locationIds: null, doctorId: null, isPlatformAdmin: false, isReadOnly: false,
+  userId: "", userName: "Online", sessionId: "", organizationId, timezone, permissions: new Set(), locationIds: null, doctorId: null, roleIds: [], modulesOff: [], isPlatformAdmin: false, needsTwoStep: false, isReadOnly: false,
 });
 
 export const can = (auth: AuthContext, key: PermissionKey): boolean => auth.permissions.has(key);

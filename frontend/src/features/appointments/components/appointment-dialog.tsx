@@ -11,20 +11,22 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { Facts } from "@/components/ui/panel";
 import { QueryView } from "@/components/ui/states";
-import { toOptions } from "@/constants/labels";
 import { KEYS } from "@/constants/query-keys";
 import { usePermissions } from "@/features/auth/hooks";
 import { startEncounter } from "@/features/encounters/service";
 import { AppointmentWhatsapp } from "@/features/follow-ups/components/whatsapp";
+import { useRoomOptions, useVisitTypeOptions } from "@/features/visit-types/hooks";
 import { useNow } from "@/hooks/use-now";
 import { useSave } from "@/hooks/use-save";
+import { useText } from "@/i18n/use-text";
 import { formatDateTime, formatTime, fullName } from "@/utils/format";
 import { detailsSchema, startVisitSchema } from "../schema";
 import { callPatient, cancelAppointment, fetchAppointment, setAppointmentStatus, updateAppointment } from "../service";
-import { STATUS_LABELS, STATUS_TONES, TYPE_LABELS, typeLabel, type Appointment } from "../types";
+import { STATUS_LABELS, STATUS_TONES, typeLabel, type Appointment } from "../types";
+import { AppointmentHistory } from "./appointment-history";
 import { RescheduleDialog } from "./booking-form";
 
-type Step = "view" | "edit" | "move" | "cancel" | "no-show" | "start" | "whatsapp";
+type Step = "view" | "cancel-all" | "edit" | "move" | "cancel" | "no-show" | "start" | "whatsapp";
 const REFRESH = [KEYS.appointments, KEYS.dashboard];
 
 // Shows one appointment and the actions its status allows.
@@ -40,6 +42,13 @@ export function AppointmentDialog({ id, onClose }: { id: string; onClose: () => 
   if (appointment && step === "edit") return <EditDialog appointment={appointment} onClose={back} />;
   if (appointment && step === "start") return <StartVisitDialog appointment={appointment} onClose={back} />;
   if (appointment && step === "whatsapp") return <AppointmentWhatsapp appointment={appointment} onClose={back} />;
+  if (step === "cancel-all") {
+    return (
+      <ConfirmDialog title="Cancel this and all later visits?" confirmLabel="Cancel all" isDanger reasonLabel="Reason" isLoading={cancel.isPending} onClose={back} onConfirm={(reason) => cancel.mutate({ id, reason, wholeSeries: true }, { onSuccess: onClose })}>
+        Every scheduled visit of this repeated booking from this day on is cancelled.
+      </ConfirmDialog>
+    );
+  }
   if (step === "cancel") {
     return (
       <ConfirmDialog title="Cancel this appointment?" confirmLabel="Cancel appointment" isDanger reasonLabel="Reason" isLoading={cancel.isPending} onClose={back} onConfirm={(reason) => cancel.mutate({ id, reason }, { onSuccess: onClose })}>
@@ -66,6 +75,7 @@ export function AppointmentDialog({ id, onClose }: { id: string; onClose: () => 
 type DetailsProps = { appointment: Appointment; isSaving: boolean; onStep: (step: Step) => void; onStatus: (status: "CHECKED_IN" | "COMPLETED") => void };
 
 function Details({ appointment, isSaving, onStep, onStatus }: DetailsProps) {
+  const { say } = useText();
   const { can } = usePermissions();
   const call = useSave({ save: callPatient, refresh: REFRESH, success: "Patient called on the waiting room screen" });
   const now = useNow();
@@ -82,8 +92,10 @@ function Details({ appointment, isSaving, onStep, onStatus }: DetailsProps) {
         </div>
         <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
       </div>
+      {isScheduled && appointment.moveAskedAt && <p role="status" className="mb-4 rounded-control bg-warn-tint px-4 py-3 text-warn"><strong>{say("The patient asks for another time:")}</strong> {appointment.moveNote}</p>}
       <Facts items={[
-        ["Time", `${formatDateTime(appointment.startsAt, location.timezone)} to ${formatTime(appointment.endsAt, location.timezone)}`], ["Doctor", `Dr. ${fullName(doctor)}`], ["Location", location.name], ["Type", typeLabel(appointment.type)], ...(appointment.tokenNumber ? [["Token", String(appointment.tokenNumber)] as [string, string]] : []), ["Reason", appointment.reason],
+        ...(isScheduled && appointment.confirmedAt ? [["Confirmed by the patient", formatDateTime(appointment.confirmedAt, location.timezone)] as [string, string]] : []),
+        ["Time", `${formatDateTime(appointment.startsAt, location.timezone)} to ${formatTime(appointment.endsAt, location.timezone)}`], ["Doctor", `Dr. ${fullName(doctor)}`], ["Location", location.name], ["Visit type", typeLabel(appointment)], ...(appointment.room ? [["Room", appointment.room.name] as [string, string]] : []), ...(appointment.tokenNumber ? [["Token", String(appointment.tokenNumber)] as [string, string]] : []), ["Reason", appointment.reason],
         ...(appointment.cancelReason ? [["Reason for cancelling", appointment.cancelReason] as [string, string]] : []),
       ]} />
       <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
@@ -98,19 +110,23 @@ function Details({ appointment, isSaving, onStep, onStatus }: DetailsProps) {
         {canUpdate && <Button variant="secondary" onClick={() => onStep("edit")}>Edit details</Button>}
         {canUpdate && isScheduled && Date.parse(appointment.startsAt) < now && <Button variant="secondary" onClick={() => onStep("no-show")}>No-show</Button>}
         {can("appointments.cancel") && (isScheduled || isWaiting) && <Button variant="quiet" className="text-bad" onClick={() => onStep("cancel")}>Cancel appointment</Button>}
+        {can("appointments.cancel") && isScheduled && appointment.seriesId && <Button variant="quiet" className="text-bad" onClick={() => onStep("cancel-all")}>Cancel all repeats</Button>}
       </div>
+      <AppointmentHistory id={appointment.id} timezone={location.timezone} />
     </>
   );
 }
 
 function EditDialog({ appointment, onClose }: { appointment: Appointment; onClose: () => void }) {
+  const types = useVisitTypeOptions(appointment.doctor.id);
+  const rooms = useRoomOptions(appointment.location.id);
   const save = useSave({ save: updateAppointment, refresh: REFRESH, success: "Appointment saved", showError: false });
   return (
     <Modal title="Edit appointment" onClose={onClose} width="sm">
-      <AppForm initialValues={{ type: appointment.type, reason: appointment.reason ?? "" }} schema={detailsSchema} onSubmit={async (values) => { await save.mutateAsync({ id: appointment.id, ...values }); onClose(); }}>
+      <AppForm initialValues={{ visitTypeId: appointment.visitType?.id ?? "", roomId: appointment.room?.id ?? "", reason: appointment.reason ?? "" }} schema={detailsSchema} onSubmit={async (values) => { await save.mutateAsync({ id: appointment.id, ...values }); onClose(); }}>
         {(form) => (
           <>
-            <SelectField name="type" label="Type" required options={toOptions(TYPE_LABELS)} /><TextareaField name="reason" label="Reason" />
+            <SelectField name="visitTypeId" label="Visit type" required placeholder="Choose a visit type" options={types} />{rooms.length > 0 && <SelectField name="roomId" label="Room" placeholder="No room" options={rooms} />}<TextareaField name="reason" label="Reason" />
             <FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={form.isSubmitting}>Save changes</Button></FormActions>
           </>
         )}

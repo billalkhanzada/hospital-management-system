@@ -1,9 +1,9 @@
 import { DEFAULT_ROLES, PERMISSIONS } from "../../common/permissions.js";
 import { inTransaction } from "../../database/prisma.js";
 import type { OrganizationStatus, Specialty } from "../../generated/prisma/enums.js";
-import type { FormField } from "../specialty-forms/specialty-forms.schemas.js";
+import type { FormField, SavesTo } from "../specialty-forms/specialty-forms.schemas.js";
 
-const field = (key: string, label: string, type: FormField["type"], options: string[] = [], required = false): FormField => ({ key, label, type, options, required });
+const field = (key: string, label: string, type: FormField["type"], options: string[] = [], required = false, savesTo?: SavesTo): FormField => ({ key, label, type, options, required, savesTo });
 
 const STARTER_FORMS: { key: string; name: string; specialty: Specialty; fields: FormField[] }[] = [
   {
@@ -47,10 +47,20 @@ const STARTER_INTERACTIONS = [
 ] as const;
 const SOAP = "Subjective:\n\nObjective:\n\nAssessment:\n\nPlan:\n";
 const STARTER_INTAKE = [
-  field("mainConcern", "What would you like help with?", "textarea", [], true), field("allergies", "Do you have any allergies?", "textarea"), field("medicines", "Which medicines do you take now?", "textarea"),
-  field("conditions", "Do you have any of these?", "multiselect", ["Diabetes", "High blood pressure", "Heart disease", "Asthma", "None"]), field("pregnant", "Pregnant or breastfeeding", "checkbox"),
+  field("mainConcern", "What would you like help with?", "textarea", [], true), field("allergies", "Do you have any allergies?", "textarea", [], false, "allergies"), field("medicines", "Which medicines do you take now?", "textarea", [], false, "medicines"),
+  field("conditions", "Do you have any of these?", "multiselect", ["Diabetes", "High blood pressure", "Heart disease", "Asthma", "None"], false, "conditions"), field("pregnant", "Pregnant or breastfeeding", "checkbox"),
+  field("phone", "Phone number", "text", [], false, "phone"), field("address", "Address", "text", [], false, "address"), field("emergencyName", "Emergency contact name", "text", [], false, "emergencyName"), field("emergencyPhone", "Emergency contact phone", "text", [], false, "emergencyPhone"),
+  field("hasInsurance", "Do you have health insurance?", "select", ["Yes", "No"], true),
+  ...[field("insurer", "Insurance company", "text", [], true, "insurer"), field("policyNumber", "Policy or member number", "text", [], true, "policyNumber"), field("insuranceCard", "Picture of your insurance card", "file", [], false, "insuranceCard")].map((item) => ({ ...item, showIf: { key: "hasInsurance", value: "Yes" } })),
+  field("identity", "Picture of your ID", "file", [], false, "identity"), field("referral", "Referral letter, if you have one", "file", [], false, "referral"),
 ];
 const CONSENT = "I have been told about the treatment, its benefits, its risks and the other choices. My questions were answered. I agree to the treatment and know that I can change my mind before it starts.";
+
+const STARTER_VISITS = [["Consultation", 30], ["Follow-up", 15], ["Procedure", 60], ["Check-up", 30]] as const;
+const STARTER_STEPS = [
+  ["Record vitals and history", "Nurse / Clinical Assistant", 15, "MANUAL"], ["See the patient and sign the note", "Doctor", 60, "NOTE_SIGNED"],
+  ["Complete the billing check", "Billing Staff", 1440, "MANUAL"], ["Arrange the follow-up", "Receptionist", 1440, "MANUAL"],
+] as const;
 
 const starterContent = () => ({
   forms: { create: STARTER_FORMS },
@@ -60,7 +70,7 @@ const starterContent = () => ({
   formTemplates: { create: [{ kind: "INTAKE" as const, name: "New patient form", fields: STARTER_INTAKE }, { kind: "CONSENT" as const, name: "Treatment consent", body: CONSENT, fields: [] }] },
 });
 
-type NewOrganization = { name: string; slug: string; timezone: string; currency: string; taxRate?: string; status?: OrganizationStatus; trialEndsAt?: Date };
+type NewOrganization = { name: string; slug: string; timezone: string; currency: string; taxRate?: string; status?: OrganizationStatus; trialEndsAt?: Date; staffNeedTwoStep?: boolean; privateMessages?: boolean };
 
 // Creates a clinic with the built-in roles and starter specialty forms.
 export const createOrganization = (input: NewOrganization) =>
@@ -69,7 +79,7 @@ export const createOrganization = (input: NewOrganization) =>
       const data = { module: key.split(".")[0] ?? key, description };
       await tx.permission.upsert({ where: { key }, create: { key, ...data }, update: data });
     }
-    const organization = await tx.organization.create({ data: { ...input, specialties: ["GENERAL", "DENTAL", "DERMATOLOGY", "PHYSIOTHERAPY"], ...starterContent() } });
+    const organization = await tx.organization.create({ data: { staffNeedTwoStep: true, privateMessages: true, ...input, specialties: ["GENERAL", "DENTAL", "DERMATOLOGY", "PHYSIOTHERAPY"], ...starterContent() } });
     const roles: Record<string, string> = {};
     for (const role of DEFAULT_ROLES) {
       const created = await tx.role.create({
@@ -77,5 +87,7 @@ export const createOrganization = (input: NewOrganization) =>
       });
       roles[role.name] = created.id;
     }
+    const steps = STARTER_STEPS.map(([title, role, dueMinutes, completesOn], position) => ({ position, title, roleId: roles[role] as string, dueMinutes, completesOn }));
+    for (const [name, minutes] of STARTER_VISITS) await tx.visitType.create({ data: { organizationId: organization.id, name, minutes, steps: { create: steps } } });
     return { organization, roles };
   });

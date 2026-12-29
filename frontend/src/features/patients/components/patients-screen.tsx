@@ -25,7 +25,7 @@ import { PatientFormDialog } from "./patient-form";
 
 const COLUMNS: Column<PatientRow>[] = [
   { label: "Name", hideLabelOnMobile: true, render: (row) => <Link href={`/patients/${row.id}`} className="font-semibold text-brand hover:underline">{fullName(row)}</Link> },
-  { label: "Number", render: (row) => row.patientNumber }, { label: "Age", render: (row) => ageFrom(row.dateOfBirth) }, { label: "Gender", render: (row) => GENDER_LABELS[row.gender as keyof typeof GENDER_LABELS] },
+  { label: "Number", render: (row) => <>{row.patientNumber} {row.isRestricted && <Badge tone="bad">Restricted</Badge>}</> }, { label: "Age", render: (row) => ageFrom(row.dateOfBirth) }, { label: "Gender", render: (row) => GENDER_LABELS[row.gender as keyof typeof GENDER_LABELS] },
   { label: "Phone", render: (row) => row.phone }, { label: "Home location", render: (row) => row.location.name }, { label: "Registered", render: (row) => (row.archivedAt ? <Badge>Archived</Badge> : formatDay(row.createdAt)) },
 ];
 

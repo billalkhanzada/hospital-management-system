@@ -13,7 +13,7 @@ import { createPatient, updatePatient } from "../service";
 import { CHANNEL_LABELS, GENDER_LABELS, LANGUAGE_LABELS, type Patient, type PatientInput } from "../types";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((value) => ({ value, label: value }));
-const TEXT_FIELDS = ["firstName", "lastName", "gender", "phone", "email", "address", "city", "bloodGroup", "emergencyName", "emergencyPhone", "emergencyRelation", "notes"] as const;
+const TEXT_FIELDS = ["firstName", "lastName", "gender", "phone", "email", "address", "city", "bloodGroup", "emergencyName", "emergencyPhone", "emergencyRelation", "guardianName", "guardianPhone", "guardianRelation", "externalId", "notes"] as const;
 
 const toValues = (patient: Patient | undefined, locationId: string): PatientInput => ({
   ...(Object.fromEntries(TEXT_FIELDS.map((key) => [key, patient?.[key] ?? ""])) as Record<(typeof TEXT_FIELDS)[number], string>), dateOfBirth: patient?.dateOfBirth.slice(0, 10) ?? "", locationId: patient?.locationId ?? locationId,
@@ -50,6 +50,9 @@ export function PatientFormDialog({ patient, onClose, onCreated }: PatientFormPr
             </div>
             <h3 className="border-t border-line pt-5 font-bold">{say("Emergency contact")}</h3>
             <div className="grid gap-4 sm:grid-cols-3"><TextField name="emergencyName" label="Name" /><TextField name="emergencyPhone" label="Emergency phone" type="tel" /><TextField name="emergencyRelation" label="Relationship" /></div>
+            <h3 className="border-t border-line pt-5 font-bold">{say("Parent or guardian")}</h3>
+            <div className="grid gap-4 sm:grid-cols-3"><TextField name="guardianName" label="Guardian name" /><TextField name="guardianPhone" label="Guardian phone" type="tel" /><TextField name="guardianRelation" label="Guardian relationship" /></div>
+            <TextField name="externalId" label="ID in another system" hint="The patient number from your other software, if there is one" />
             <TextareaField name="notes" label="Front desk notes" hint="Do not write clinical information here. Reception can read this." />
             <FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={form.isSubmitting}>{patient ? "Save patient" : "Register patient"}</Button></FormActions>
           </>

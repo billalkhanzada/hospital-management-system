@@ -57,7 +57,7 @@ function BookDialog({ slug, patientId, onClose }: { slug: string; patientId: str
     <Modal title="Book a visit" onClose={onClose}>
       <QueryView query={query}>
         {(clinic) => (
-          <AppForm initialValues={emptyVisit(clinic)} schema={visitSchema} onSubmit={async ({ doctorId, locationId, startsAt, reason }) => { await book.mutateAsync({ patientId, doctorId, locationId, startsAt, reason }); onClose(); }}>
+          <AppForm initialValues={emptyVisit(clinic)} schema={visitSchema} onSubmit={async ({ visitTypeId, doctorId, locationId, startsAt, reason }) => { await book.mutateAsync({ patientId, visitTypeId, doctorId, locationId, startsAt, reason }); onClose(); }}>
             {(form) => <><VisitFields clinic={clinic} values={form.values} /><FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={form.isSubmitting}>Book this visit</Button></FormActions></>}
           </AppForm>
         )}

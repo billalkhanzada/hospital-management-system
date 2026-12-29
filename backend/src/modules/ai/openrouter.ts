@@ -10,13 +10,22 @@ export const isAiConnected = Boolean(env.OPENROUTER_API_KEY);
 export const isClinicalAiOn = isAiConnected && (!env.isProduction || env.AI_ALLOW_REAL_PATIENTS);
 
 type JsonSchema = { type: "object"; properties: Record<string, object>; required: string[]; additionalProperties: false };
-type Question<T> = { system: string; content: string; schema: Yup.Schema<T>; shape: JsonSchema; timeout?: number };
+type Content = string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } } | { type: "file"; file: { filename: string; file_data: string } })[];
+type Question<T> = { system: string; content: Content; schema: Yup.Schema<T>; shape: JsonSchema; timeout?: number };
 type Answer = { choices?: { message?: { content?: string | null } }[]; error?: { code?: number } };
 
 const unavailable = (message: string) => appError(503, "AI_UNAVAILABLE", message);
 
 // Builds an answer shape made only of text fields.
 export const textShape = (...keys: string[]): JsonSchema => ({ type: "object", properties: Object.fromEntries(keys.map((key) => [key, { type: "string" }])), required: keys, additionalProperties: false });
+
+export const MAX_AI_FILE = 5 * 1024 * 1024;
+
+// Prepares a stored picture or PDF for a question. The file name is left out because it may name the patient.
+export const toFilePart = (mimeType: string, content: Buffer): Exclude<Content, string>[number] => {
+  const url = `data:${mimeType};base64,${content.toString("base64")}`;
+  return mimeType === "application/pdf" ? { type: "file", file: { filename: "document.pdf", file_data: url } } : { type: "image_url", image_url: { url } };
+};
 
 // Reads the JSON object from an answer. Small free models sometimes add text around it.
 const readJson = (text: string): unknown => {
@@ -32,6 +41,8 @@ export const askAi = async <T>({ system, content, schema, shape, timeout = 60_00
     method: "POST", signal: AbortSignal.timeout(timeout), headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: env.OPENROUTER_MODEL, max_tokens: 4000, messages: [{ role: "system", content: `${system}\nAnswer only with one JSON object with these text fields: ${shape.required.join(", ")}.` }, { role: "user", content }],
+      // The free engine is named here because OpenRouter would otherwise pick a paid one.
+      ...(Array.isArray(content) && content.some((part) => part.type === "file") ? { plugins: [{ id: "file-parser", pdf: { engine: "cloudflare-ai" } }] } : {}),
       response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema: shape } },
     }),
   }).catch(() => { throw unavailable("The AI service did not answer in time. Please try again."); });

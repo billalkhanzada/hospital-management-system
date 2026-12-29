@@ -1,14 +1,16 @@
 "use client";
 import type { ReactNode } from "react";
 import { LanguageSwitch } from "@/i18n/language-switch";
+import { useClinicLabels, type Labels } from "@/i18n/labels";
 import { brandStyle } from "@/utils/brand";
 import { cn } from "@/utils/cn";
 import { logoUrl } from "../service";
 
-type ClinicFrameProps = { name: string; brandColor: string; logoSlug?: string | null; actions?: ReactNode; isWide?: boolean; children: ReactNode };
+type ClinicFrameProps = { name: string; brandColor: string; labels?: Labels | null; logoSlug?: string | null; actions?: ReactNode; isWide?: boolean; children: ReactNode };
 
 // The page around everything patients see. It carries the clinic's name, logo and color.
-export function ClinicFrame({ name, brandColor, logoSlug, actions, isWide, children }: ClinicFrameProps) {
+export function ClinicFrame({ name, brandColor, labels, logoSlug, actions, isWide, children }: ClinicFrameProps) {
+  useClinicLabels(labels);
   const width = isWide ? "max-w-6xl" : "max-w-2xl";
   return (
     <div style={brandStyle(brandColor)} className="min-h-dvh bg-surface">

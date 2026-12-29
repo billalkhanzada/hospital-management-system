@@ -6,6 +6,7 @@ export const KEYS = {
   catalogs: "catalogs", labs: "labs", records: "records", labCases: "lab-cases", stock: "stock", followUps: "follow-ups", patientForms: "patient-forms", family: "family", patientPlans: "patient-plans",
   estimates: "estimates", policies: "policies", claims: "claims", credit: "credit", transfers: "transfers", expenses: "expenses", payroll: "payroll", apiKeys: "api-keys",
   subscription: "subscription", platform: "platform", ai: "ai", public: "public", portal: "portal",
+  visitTypes: "visit-types", billingChecks: "billing-checks", authorizations: "authorizations", careOrders: "care-orders", secureMessages: "secure-messages", emergency: "emergency",
 } as const;
 
 export type QueryName = (typeof KEYS)[keyof typeof KEYS];

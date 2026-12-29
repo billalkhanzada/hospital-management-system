@@ -5,12 +5,14 @@ import type { AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
 import { sha256 } from "../../common/crypto.js";
 import { conflict, invalid, notFound, unauthorized } from "../../common/errors.js";
+import { readStored } from "../../common/files.js";
 import { inTransaction, prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { queueMail } from "../../queues/queue.js";
-import { optionalText, requiredId, requiredInstant, requiredText } from "../../validators/fields.js";
+import { optionalId, optionalText, requiredId, requiredInstant, requiredText } from "../../validators/fields.js";
 import { positiveMoney } from "../billing/billing.schemas.js";
-import { completeForm, listOpenForms, type CompleteFormInput } from "../forms/forms.operations.js";
+import { addFormFile, completeForm, listOpenForms, saveProgress, type CompleteFormInput, type ProgressInput } from "../forms/forms.operations.js";
+import type { UploadedDocument } from "../patients/documents.operations.js";
 import { createNotification, findRecipients } from "../notifications/notifications.repository.js";
 import { getActivePatient } from "../patients/patients.operations.js";
 import { bookOnline, cancelAsPatient, findBookableClinic } from "../public/public.operations.js";
@@ -19,7 +21,7 @@ import { findPatientsByContact, openPortalSession, type PortalContext } from "./
 const contact = Yup.string().trim().lowercase().max(190).matches(/^([^\s@]+@[^\s@]+\.[^\s@]+|\+?[0-9 ()-]{9,20})$/, "Enter an email address or phone number").required("Email or phone is required");
 export const codeSchema = Yup.object({ clinic: requiredText("Clinic", 80), contact });
 export const loginSchema = codeSchema.shape({ code: Yup.string().trim().matches(/^\d{6}$/, "Enter the 6 digits").required("Code is required") });
-export const portalBookingSchema = Yup.object({ patientId: requiredId("Patient"), doctorId: requiredId("Doctor"), locationId: requiredId("Location"), startsAt: requiredInstant("Time"), reason: optionalText("Reason", 255) });
+export const portalBookingSchema = Yup.object({ patientId: requiredId("Patient"), doctorId: requiredId("Doctor"), locationId: requiredId("Location"), startsAt: requiredInstant("Time"), visitTypeId: optionalId("Visit type"), reason: optionalText("Reason", 255) });
 export const transferSchema = Yup.object({ amount: positiveMoney, reference: requiredText("Transaction number", 100) });
 
 const CODE_MINUTES = 10;
@@ -76,7 +78,7 @@ export const signIn = async (input: Yup.InferType<typeof loginSchema>, response:
 
 export const getPortalHome = async (portal: PortalContext) => {
   const [clinic, patients] = await Promise.all([
-    prisma.organization.findUniqueOrThrow({ where: { id: portal.organizationId }, select: { name: true, slug: true, brandColor: true, currency: true, onlineBookingOn: true, transferDetails: true, phone: true } }),
+    prisma.organization.findUniqueOrThrow({ where: { id: portal.organizationId }, select: { labels: true, name: true, slug: true, brandColor: true, currency: true, onlineBookingOn: true, transferDetails: true, phone: true } }),
     prisma.patient.findMany({ where: { id: { in: portal.patientIds } }, select: { id: true, firstName: true, lastName: true, patientNumber: true, dateOfBirth: true }, orderBy: { dateOfBirth: "asc" } }),
   ]);
   return { clinic, patients };
@@ -90,7 +92,7 @@ export const listAppointments = async (portal: PortalContext) => {
   return rows.map(({ doctor, ...row }) => ({ ...row, doctor: doctor.user }));
 };
 
-const assertMine = (portal: PortalContext, patientId: string): void => {
+export const assertMine = (portal: PortalContext, patientId: string): void => {
   if (!portal.patientIds.includes(patientId)) throw notFound("Patient");
 };
 
@@ -143,11 +145,39 @@ export const reportTransfer = async (portal: PortalContext, id: string, input: Y
   });
 };
 
+// A result stays hidden until a doctor has reviewed it.
+const myDocuments = (portal: PortalContext) => ({ ...mine(portal), archivedAt: null, OR: [{ careOrder: null }, { careOrder: { status: "REVIEWED" as const } }] });
+
+export const listDocuments = (portal: PortalContext) =>
+  prisma.patientDocument.findMany({ where: myDocuments(portal), select: { id: true, patientId: true, fileName: true, size: true, category: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 200 });
+
+// Opens one of the patient's own files and records that they read it.
+export const openDocument = async (portal: PortalContext, id: string) => {
+  const document = await prisma.patientDocument.findFirst({ where: { id, ...myDocuments(portal) } });
+  if (!document) throw notFound("Document");
+  await writeAudit(prisma, { organizationId: portal.organizationId, userId: null }, "portal.document_opened", "Patient", document.patientId, { documentId: id });
+  return { content: await readStored(document.storedName), fileName: document.fileName, mimeType: document.mimeType };
+};
+
 export const listForms = (portal: PortalContext) => listOpenForms(portal.patientIds);
 
-export const fillForm = async (portal: PortalContext, id: string, input: CompleteFormInput, ip: string): Promise<void> => {
+const assertMyForm = async (portal: PortalContext, id: string): Promise<void> => {
   if (!(await prisma.patientForm.count({ where: { id, ...mine(portal) } }))) throw notFound("Form");
+};
+
+export const fillForm = async (portal: PortalContext, id: string, input: CompleteFormInput, ip: string): Promise<void> => {
+  await assertMyForm(portal, id);
   await completeForm(id, input, ip);
+};
+
+export const saveFormProgress = async (portal: PortalContext, id: string, input: ProgressInput): Promise<void> => {
+  await assertMyForm(portal, id);
+  await saveProgress(id, input);
+};
+
+export const uploadFormFile = async (portal: PortalContext, id: string, key: string, file: UploadedDocument | undefined) => {
+  await assertMyForm(portal, id);
+  return addFormFile(id, key, file);
 };
 
 // Shows who shares one login, for the patient page used by staff.

@@ -3,6 +3,8 @@ import { ApiTags } from "@nestjs/swagger";
 import { Auth, RequirePermission, type AuthContext } from "../../common/auth-context.js";
 import { YupBody } from "../../common/swagger.js";
 import { idPipe, yupPipe } from "../../validators/yup.pipe.js";
+import { nextOpeningsSchema, type NextOpeningsQuery } from "../visit-types/visit-types.schemas.js";
+import { findNextOpenings } from "./availability.operations.js";
 import * as operations from "./appointments.operations.js";
 import * as schemas from "./appointments.schemas.js";
 
@@ -12,6 +14,16 @@ export class AppointmentsController {
   @RequirePermission("appointments.view") @Get()
   list(@Auth() auth: AuthContext, @Query(yupPipe(schemas.appointmentQuerySchema)) query: schemas.AppointmentQuery) {
     return operations.listAppointments(auth, query);
+  }
+
+  @RequirePermission("appointments.view") @Get("next-openings")
+  nextOpenings(@Auth() auth: AuthContext, @Query(yupPipe(nextOpeningsSchema)) query: NextOpeningsQuery) {
+    return findNextOpenings(auth, query);
+  }
+
+  @RequirePermission("appointments.view") @Get(":id/history")
+  history(@Auth() auth: AuthContext, @Param("id", idPipe) id: string) {
+    return operations.listAppointmentHistory(auth, id);
   }
 
   @RequirePermission("appointments.view") @Get(":id")
@@ -45,7 +57,7 @@ export class AppointmentsController {
   }
 
   @RequirePermission("appointments.cancel") @Post(":id/cancel") @HttpCode(204) @YupBody(schemas.cancelSchema)
-  cancel(@Auth() auth: AuthContext, @Param("id", idPipe) id: string, @Body(yupPipe(schemas.cancelSchema)) body: { reason: string }) {
-    return operations.cancelAppointment(auth, id, body.reason);
+  cancel(@Auth() auth: AuthContext, @Param("id", idPipe) id: string, @Body(yupPipe(schemas.cancelSchema)) body: { reason: string; wholeSeries: boolean }) {
+    return operations.cancelAppointment(auth, id, body.reason, body.wholeSeries);
   }
 }

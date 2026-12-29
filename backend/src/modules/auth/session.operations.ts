@@ -1,6 +1,7 @@
 import type { Response } from "express";
 import type { AuthContext } from "../../common/auth-context.js";
 import { createToken, sha256 } from "../../common/crypto.js";
+import { readModulesOff } from "../../common/modules.js";
 import { env } from "../../config/env.js";
 import { prisma } from "../../database/prisma.js";
 
@@ -42,9 +43,9 @@ export const resolveSession = async (token: string): Promise<ResolvedSession | n
       user: {
         select: {
           id: true, firstName: true, lastName: true, organizationId: true, status: true,
-          isPlatformAdmin: true, organization: { select: { timezone: true, status: true, trialEndsAt: true } }, doctor: { select: { id: true } },
+          isPlatformAdmin: true, totpEnabledAt: true, organization: { select: { staffNeedTwoStep: true, timezone: true, status: true, trialEndsAt: true, modulesOff: true } }, doctor: { select: { id: true } },
           locations: { select: { locationId: true } },
-          roles: { select: { role: { select: { permissions: { select: { permissionKey: true } } } } } },
+          roles: { select: { roleId: true, role: { select: { permissions: { select: { permissionKey: true } } } } } },
         },
       },
     },
@@ -58,7 +59,7 @@ export const resolveSession = async (token: string): Promise<ResolvedSession | n
     userId: user.id, userName: `${user.firstName} ${user.lastName}`, sessionId: session.id,
     organizationId: user.organizationId, timezone: user.organization.timezone, permissions,
     locationIds: permissions.has("locations.all") ? null : user.locations.map((item) => item.locationId),
-    doctorId: user.doctor?.id ?? null, isPlatformAdmin: user.isPlatformAdmin, isReadOnly: isClosed(user.organization),
+    doctorId: user.doctor?.id ?? null, roleIds: user.roles.map((item) => item.roleId), modulesOff: readModulesOff(user.organization.modulesOff), isPlatformAdmin: user.isPlatformAdmin, needsTwoStep: user.organization.staffNeedTwoStep && !user.totpEnabledAt, isReadOnly: isClosed(user.organization),
   };
   // Written at most once a minute to avoid an update on every request.
   if (now - session.lastSeenAt.getTime() < 60_000) return { auth, renewedUntil: null };

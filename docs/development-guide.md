@@ -16,12 +16,14 @@ Follow the installation in the [README](../README.md) first.
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | Session length |
 | `UPLOAD_DIR`, `UPLOAD_MAX_MB` | Private document folder and size limit |
 | `SMTP_URL`, `MAIL_FROM` | Mail server. Required in production |
-| `ENCRYPTION_KEY` | 64 hexadecimal characters. Encrypts two-step secrets. Never change it |
+| `ENCRYPTION_KEY` | 64 hexadecimal characters. Encrypts uploaded files, saved keys and two-step secrets. Never change it |
+| `BACKUP_KEY`, `BACKUP_DIR`, `MYSQL_BIN`, `CHECK_DATABASE_URL` | Optional, for `npm run backup`. See the [deployment guide](deployment-guide.md) |
 | `SIGNUP_ON` | `true` lets new clinics open an account |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | AI. Only free models are accepted |
 | `AI_ALLOW_REAL_PATIENTS` | `true` allows AI for patient records in production |
 | `OPENROUTER_API_URL` | Only for tests with a stand-in server |
 | `TRUST_PROXY` | Number of proxies in front of the API. Use 1 behind Nginx |
+| `RATE_LIMIT_FACTOR` | 1 to 50. Multiplies the request limits when many people share one internet address. Set 20 before a full browser test run |
 | `SEED_PASSWORD` | Password for demo accounts. Not used in production |
 
 `frontend/.env.local`:
@@ -53,7 +55,7 @@ The [frontend](frontend-guide.md) and [backend](backend-guide.md) guides show wh
 | Browse data | `npx prisma studio` in `backend` |
 | Start over with demo data | `npx prisma migrate reset` in `backend`, then `npm run db:seed` |
 
-`migrate reset` deletes everything in the database named in `backend/.env`. Check that address first. The demo data is invented, and the seed refuses to run in production.
+`migrate reset` deletes everything in the database named in `backend/.env`. Check that address first. The demo data is invented, and the seed refuses to run in production. Running it on an existing demo database keeps everything and only adds examples that are missing: patient forms, referrals and results, insurance approvals, messages, a restricted record and billing checks.
 
 ## Browser tests
 

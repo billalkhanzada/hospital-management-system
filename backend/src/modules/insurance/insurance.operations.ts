@@ -10,6 +10,7 @@ import { ClaimStatus } from "../../generated/prisma/enums.js";
 import { choice, optionalDate, optionalId, optionalText, requiredId, requiredNumber, requiredText } from "../../validators/fields.js";
 import { lockInvoice, recordMovement } from "../billing/billing.operations.js";
 import { positiveMoney } from "../billing/billing.schemas.js";
+import { patientChanged } from "../billing-checks/check-visit.js";
 import { getActivePatient, getPatient } from "../patients/patients.operations.js";
 
 export const policySchema = Yup.object({ insurerId: requiredId("Insurer"), policyNumber: requiredText("Policy number", 60), coveragePercent: requiredNumber("Coverage", 1, 100), expiresOn: optionalDate("Expiry date") });
@@ -29,6 +30,7 @@ export const savePolicy = async (auth: AuthContext, patientId: string, input: Yu
   const data = { ...input, expiresOn: dateOnly(input.expiresOn) };
   await prisma.insurancePolicy.upsert({ where: { patientId_insurerId: { patientId, insurerId: input.insurerId } }, create: { ...data, patientId }, update: data });
   await writeAudit(prisma, auth, "insurance.policy_saved", "Patient", patientId);
+  await inTransaction((tx) => patientChanged(tx, auth, patientId));
 };
 
 export const listClaims = async (auth: AuthContext, query: Yup.InferType<typeof claimQuerySchema>) => {

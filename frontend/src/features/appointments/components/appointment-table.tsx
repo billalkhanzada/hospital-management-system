@@ -14,8 +14,8 @@ export function AppointmentTable({ rows, onOpen, showDate, showPatient = true }:
       render: (row) => <button type="button" onClick={() => onOpen(row.id)} className="rounded text-start font-semibold text-brand hover:underline" aria-label={`Open appointment ${time(row)} ${fullName(row.patient)}`}>{showDate && `${formatDay(localDay(row.startsAt, row.location.timezone))}, `}{time(row)}</button>,
     },
     ...(showPatient ? [{ label: "Patient", render: (row: Appointment) => <><span className="font-semibold">{fullName(row.patient)}</span> <span className="text-ink-faint">{row.patient.patientNumber}</span></> }] : []),
-    { label: "Doctor", render: (row) => `Dr. ${fullName(row.doctor)}` }, { label: "Location", render: (row) => row.location.name }, { label: "Type", render: (row) => typeLabel(row.type) },
-    { label: "Status", render: (row) => <Badge tone={STATUS_TONES[row.status]}>{STATUS_LABELS[row.status]}</Badge> },
+    { label: "Doctor", render: (row) => `Dr. ${fullName(row.doctor)}` }, { label: "Location", render: (row) => row.location.name }, { label: "Type", render: (row) => typeLabel(row) },
+    { label: "Status", render: (row) => <span className="inline-flex flex-wrap gap-1"><Badge tone={STATUS_TONES[row.status]}>{STATUS_LABELS[row.status]}</Badge>{row.status === "SCHEDULED" && row.moveAskedAt && <Badge tone="warn">Wants another time</Badge>}{row.status === "SCHEDULED" && row.confirmedAt && <Badge tone="good">Confirmed</Badge>}</span> },
   ];
   return <DataTable caption="Appointments" rows={rows} columns={columns} rowKey={(row) => row.id} />;
 }

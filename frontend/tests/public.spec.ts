@@ -138,6 +138,20 @@ test("a new clinic signs up, sets a password and turns on two-step sign-in", asy
   await button(page, "Save password").click();
   await expect(page.getByText("Sign in with your new password.")).toBeVisible();
   await signIn(page, email, demoPassword());
+  // Nothing opens before the second step is set up.
+  await expect(page.getByRole("heading", { name: "Protect your account first" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await button(page, "Set up").click();
+  const setup = dialog(page, "Set up two-step sign-in");
+  const key = (await setup.getByTestId("two-factor-key").textContent()) ?? "";
+  await input(setup, "Code").fill(totp(key));
+  await button(setup, "Turn on").click();
+  const shown = page.getByTestId("recovery-codes").getByRole("listitem");
+  await expect(shown).toHaveCount(8);
+  const codes = await shown.allTextContents();
+  expect(codes).toHaveLength(8);
+  await button(page, "I saved them").click();
   await expect(page.getByRole("heading", { name: "Hello, Test" })).toBeVisible();
   // A new clinic starts empty and never sees another clinic's patients.
   await (await openMenu(page, isMobile)).getByRole("link", { name: "Patients" }).click();
@@ -147,14 +161,7 @@ test("a new clinic signs up, sets a password and turns on two-step sign-in", asy
   await expect(page.getByText("Free trial", { exact: true }).first()).toBeVisible();
 
   await page.goto("/profile");
-  await button(page, "Set up").click();
-  const setup = dialog(page, "Set up two-step sign-in");
-  const key = (await setup.getByTestId("two-factor-key").textContent()) ?? "";
-  await input(setup, "Code").fill(totp(key));
-  await button(setup, "Turn on").click();
-  const codes = (await page.getByTestId("recovery-codes").innerText()).trim().split(/\s+/);
-  expect(codes).toHaveLength(8);
-  await button(page, "I saved them").click();
+  await expect(page.getByText("Your clinic asks everyone to keep this on.")).toBeVisible();
   await button(page, "Account menu").click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await signIn(page, email, demoPassword());

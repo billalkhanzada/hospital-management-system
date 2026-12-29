@@ -33,9 +33,9 @@ export const createEntry = async (auth: AuthContext, kind: string, body: unknown
 };
 
 export const updateEntry = async (auth: AuthContext, kind: string, id: string, body: unknown): Promise<void> => {
-  const { table, schema, label } = openCatalog(auth, kind, "manage");
+  const { table, schema, label, isVersioned } = openCatalog(auth, kind, "manage");
   const data = await validateInput(schema, body);
-  const changed = await table.updateMany({ where: { id, organizationId: auth.organizationId }, data }).catch(explainDuplicate);
+  const changed = await table.updateMany({ where: { id, organizationId: auth.organizationId }, data: isVersioned ? { ...data, version: { increment: 1 } } : data }).catch(explainDuplicate);
   if (!changed.count) throw notFound(label);
   await writeAudit(prisma, auth, "catalog.updated", label, id);
 };

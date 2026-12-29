@@ -1,14 +1,14 @@
 "use client";
 import { Form, Formik, setIn, type FormikErrors, type FormikHelpers, type FormikProps, type FormikValues } from "formik";
 import type { ReactNode } from "react";
-import type { Schema } from "yup";
+import type { ISchema } from "yup";
 import { useText } from "@/i18n/use-text";
 import { toApiError } from "@/lib/api";
 import { cn } from "@/utils/cn";
 
 type AppFormProps<T extends FormikValues> = {
   initialValues: T;
-  schema: Schema;
+  schema: ISchema<unknown>;
   onSubmit: (values: T, helpers: FormikHelpers<T>) => Promise<unknown>;
   children: (form: FormikProps<T>) => ReactNode;
   className?: string;

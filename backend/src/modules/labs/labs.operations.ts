@@ -12,6 +12,7 @@ import { choice, idList, optionalId, optionalText, requiredId, requiredText } fr
 import { getActiveLocation } from "../locations/locations.operations.js";
 import { createNotification } from "../notifications/notifications.repository.js";
 import { getActivePatient } from "../patients/patients.operations.js";
+import { openRecords } from "../patients/patients.repository.js";
 
 export const labQuerySchema = Yup.object({ ...pageFields, status: choice(LabStatus, "Status"), patientId: optionalId("Patient"), encounterId: optionalId("Visit"), locationId: optionalId("Location"), search: optionalText("Search", 80) });
 export const labOrderSchema = Yup.object({ patientId: requiredId("Patient"), locationId: requiredId("Location"), encounterId: optionalId("Visit"), testIds: idList("Tests").min(1, "Choose at least one test"), notes: optionalText("Notes", 500) });
@@ -22,7 +23,7 @@ const include = {
   patient: { select: { id: true, firstName: true, lastName: true, patientNumber: true, dateOfBirth: true, gender: true } }, location: { select: { id: true, name: true, address: true, phone: true, timezone: true } },
   items: { omit: { orderId: true }, orderBy: { id: "asc" as const } },
 } satisfies Prisma.LabOrderInclude;
-const scope = (auth: AuthContext, locationId?: string | null): Prisma.LabOrderWhereInput => ({ organizationId: auth.organizationId, locationId: locationScope(auth, locationId) });
+const scope = (auth: AuthContext, locationId?: string | null): Prisma.LabOrderWhereInput => ({ organizationId: auth.organizationId, locationId: locationScope(auth, locationId), patient: openRecords(auth) });
 
 export const listLabOrders = async (auth: AuthContext, query: LabQuery) => {
   const where: Prisma.LabOrderWhereInput = {

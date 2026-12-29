@@ -20,7 +20,7 @@ type Values = { [name: string]: string | boolean | Question[] | MedicineValues[]
 // Reads the saved item into text fields.
 const toValues = (kind: CatalogKind, item?: CatalogRow): Values => {
   const saved = (item ?? {}) as Record<string, unknown>;
-  const plain = Object.fromEntries([...CATALOGS[kind].fields, { name: "notes" }].map(({ name }) => [name, saved[name] === undefined || saved[name] === null ? "" : String(saved[name])]));
+  const plain = Object.fromEntries([...CATALOGS[kind].fields, { name: "notes" }].map(({ name }) => [name, typeof saved[name] === "boolean" ? saved[name] : saved[name] === undefined || saved[name] === null ? "" : String(saved[name])]));
   return {
     ...plain, isActive: saved.isActive !== false,
     fields: kind === "form-templates" ? (item ? toQuestions((item as FormTemplate).fields) : [newQuestion()]) : [],
@@ -42,11 +42,13 @@ export function CatalogDialog({ kind, item, onClose }: { kind: CatalogKind; item
           <div className="grid gap-4 sm:grid-cols-2">
             {fields.map(({ type = "text", isWide, options = [], ...field }) => {
               const props = { ...field, className: cn(isWide && "sm:col-span-2") };
+              if (type === "check") return <CheckboxField key={field.name} {...props} />;
               if (type === "choice") return <SelectField key={field.name} {...props} options={options} placeholder={options[0]?.value === "" ? undefined : "Choose"} />;
               return type === "long" ? <TextareaField key={field.name} {...props} rows={5} /> : <TextField key={field.name} {...props} inputMode={type === "number" ? "decimal" : undefined} />;
             })}
           </div>
-          {isForm && <QuestionList questions={form.values.fields} minimum={form.values.kind === "CONSENT" ? 0 : 1} />}
+          {isForm && item && <p className="rounded-control bg-brand-tint px-4 py-2.5 text-sm">{say("Changes make a new version. Forms already sent keep their questions.")}</p>}
+          {isForm && <QuestionList questions={form.values.fields} minimum={form.values.kind === "CONSENT" ? 0 : 1} isForPatients />}
           {isTemplate && (
             <FieldArray name="items">
               {(list) => (

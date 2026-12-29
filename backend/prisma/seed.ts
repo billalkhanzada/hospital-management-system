@@ -8,6 +8,7 @@ import type { AppointmentStatus, PaymentMethod, Specialty } from "../src/generat
 import { calculateTotals, settle, toLine } from "../src/modules/billing/invoice-math.js";
 import { createOrganization } from "../src/modules/platform/create-organization.js";
 import { addFeatures } from "./seed-features.js";
+import { addWorkflows } from "./seed-workflows.js";
 
 const SLUG = "demo-harbor-clinics";
 const TIMEZONE = "Asia/Karachi";
@@ -16,8 +17,11 @@ const TAX_RATE = "5.00";
 const password = process.env.SEED_PASSWORD;
 if (env.isProduction) throw new Error("Demo data must not be added in production.");
 if (!password) throw new Error("Set SEED_PASSWORD in backend/.env first.");
-if (await prisma.organization.findUnique({ where: { slug: SLUG } })) {
-  console.log("Demo data already exists. Nothing was changed.");
+const existing = await prisma.organization.findUnique({ where: { slug: SLUG }, select: { id: true } });
+if (existing) {
+  // An older demo database only receives the examples it does not have yet.
+  const isAdded = await addWorkflows(existing.id, TIMEZONE);
+  console.log(isAdded ? "Demo data already existed. The missing examples were added." : "Demo data already exists. Nothing was changed.");
   process.exit(0);
 }
 
@@ -28,7 +32,7 @@ const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.lengt
 const day = today(TIMEZONE);
 const at = (offset: number, minutes: number): Date => toUtc(addDays(day, offset), minutes, TIMEZONE);
 
-const { organization, roles } = await createOrganization({ name: "Harbor Clinics (Demo)", slug: SLUG, timezone: TIMEZONE, currency: "PKR", taxRate: TAX_RATE });
+const { organization, roles } = await createOrganization({ name: "Harbor Clinics (Demo)", slug: SLUG, timezone: TIMEZONE, currency: "PKR", taxRate: TAX_RATE, staffNeedTwoStep: false, privateMessages: false });
 const organizationId = organization.id;
 
 // ---------- Locations ----------
@@ -174,5 +178,6 @@ const taskRows = [["Call patient about test results", "HIGH", 0], ["Order dental
 for (const [title, priority, dueIn] of taskRows) {
   await prisma.task.create({ data: { organizationId, locationId: central.id, title, priority, dueAt: at(dueIn, 1020), assignedToId: pick([receptionist.id, nurse.id]), createdById: receptionist.id, patientId: title.includes("patient") ? patients[0]?.id : null } });
 }
+await addWorkflows(organizationId, TIMEZONE);
 console.log(`Demo data created: ${patients.length} patients, ${invoiceCount} invoices. Sign in as admin@demo.test with SEED_PASSWORD from backend/.env`);
 await prisma.$disconnect();

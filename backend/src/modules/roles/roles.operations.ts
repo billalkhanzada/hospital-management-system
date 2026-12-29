@@ -72,6 +72,8 @@ export const deleteRole = async (auth: AuthContext, id: string): Promise<void> =
   if (!role) throw notFound("Role");
   if (role.isSystem) throw forbidden("Built-in roles cannot be deleted.");
   if (role._count.users) throw conflict("Move the people in this role to another role first.");
+  if (await prisma.visitTypeStep.count({ where: { roleId: id } })) throw conflict("A visit type uses this role in its steps. Change those steps first.");
+  await prisma.task.updateMany({ where: { roleId: id }, data: { roleId: null } });
   await prisma.role.delete({ where: { id } });
   await writeAudit(prisma, auth, "role.deleted", "Role", id);
 };

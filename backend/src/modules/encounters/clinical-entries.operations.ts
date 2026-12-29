@@ -55,7 +55,7 @@ export const previewSafety = async (auth: AuthContext, encounterId: string, { it
 export const submitForm = async (auth: AuthContext, encounterId: string, input: SubmissionInput) => {
   const form = await prisma.specialtyForm.findFirst({ where: { id: input.formId, organizationId: auth.organizationId, isActive: true } });
   if (!form) throw notFound("Form");
-  const answers = (await validateInput(buildAnswersSchema(form.fields as FormField[]), input.answers)) as Prisma.InputJsonObject;
+  const answers = (await validateInput(buildAnswersSchema(form.fields as FormField[], input.answers), input.answers)) as Prisma.InputJsonObject;
   return addEntry(auth, encounterId, "form.submitted", (tx, encounter) => {
     if (form.specialty !== encounter.specialty) throw conflict("This form belongs to another specialty.");
     return tx.specialtyFormSubmission.create({ data: { formId: form.id, encounterId, patientId: encounter.patientId, answers, submittedById: auth.userId } });

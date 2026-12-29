@@ -2,7 +2,10 @@ import * as Yup from "yup";
 import { pageFields } from "../../common/pagination.js";
 import { isTimezone } from "../../common/time.js";
 import { Specialty } from "../../generated/prisma/enums.js";
-import { optionalEmail, optionalId, optionalLink, optionalPhone, optionalText, requiredText } from "../../validators/fields.js";
+import { labelsSchema } from "../../common/labels.js";
+import { env } from "../../config/env.js";
+import { MODULE_KEYS, type ModuleKey } from "../../common/modules.js";
+import { choice, optionalEmail, optionalId, optionalLink, optionalPhone, optionalText, requiredText } from "../../validators/fields.js";
 
 const currencies = Intl.supportedValuesOf("currency");
 
@@ -31,16 +34,37 @@ export const settingsSchema = Yup.object({
   transferDetails: optionalText("Mobile wallet details", 500),
   taxNumber: optionalText("Tax number", 40),
   salesTaxNumber: optionalText("Sales tax number", 40),
+  slug: Yup.string().trim().lowercase().matches(/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/, "Use 3 to 60 small letters, numbers and hyphens").required("Web address is required"),
+  staffNeedTwoStep: Yup.boolean().default(false),
+  privateMessages: Yup.boolean().default(false),
+  labels: labelsSchema,
+  emailSender: optionalText("Sender name", 80),
+  replyTo: optionalEmail,
 });
+
+// A developer may test against a program on the same computer.
+const isAddress = (value: string): boolean => {
+  if (!URL.canParse(value)) return false;
+  const { protocol, hostname, username } = new URL(value);
+  return !username && (protocol === "https:" || (!env.isProduction && protocol === "http:" && hostname === "localhost"));
+};
 
 export const integrationSchema = Yup.object({
   provider: Yup.string().oneOf(["FHIR_R4", "HL7_V2", "CUSTOM_API"] as const, "Choose a listed type").required("Type is required"),
   displayName: requiredText("Name", 120),
-  baseUrl: Yup.string().trim().transform((value: string) => value || null).max(255).url("Enter a full address starting with https://").matches(/^https:/, { message: "Use an https:// address", excludeEmptyString: true }).nullable(),
+  baseUrl: Yup.string().trim().transform((value: string) => value || null).max(255)
+    .test("address", "Use an https:// address", (value) => !value || isAddress(value)).nullable()
+    .when("isActive", { is: true, then: (schema) => schema.required("Enter the address of the other system") }),
   notes: optionalText("Notes", 500),
+  isActive: Yup.boolean().default(false).test("can-send", "HL7 v2 systems send to us. Only the other two types can receive records", (value, context) => !value || context.parent.provider !== "HL7_V2"),
+  // Stays unchanged when it is left empty.
+  secret: optionalText("Access key", 300),
+  sendExisting: Yup.boolean().default(false),
 });
 
-export const auditQuerySchema = Yup.object({ ...pageFields, userId: optionalId("User"), entity: optionalText("Record type", 40) });
+export const AUDIT_GROUPS = ["VIEW", "EDIT", "EXPORT", "SIGN_IN"] as const;
+export const auditQuerySchema = Yup.object({ ...pageFields, userId: optionalId("User"), patientId: optionalId("Patient"), entity: optionalText("Record type", 40), action: choice(AUDIT_GROUPS, "Activity") });
+export const modulesSchema = Yup.object({ modulesOff: Yup.array().of(Yup.string<ModuleKey>().oneOf(MODULE_KEYS, "Choose a listed part").required()).required() });
 
 export type SettingsInput = Yup.InferType<typeof settingsSchema>;
 export type IntegrationInput = Yup.InferType<typeof integrationSchema>;

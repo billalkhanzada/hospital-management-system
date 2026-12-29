@@ -1,4 +1,4 @@
-import { getByLink, getJson, postByLink, postJson } from "@/lib/api";
+import { api, getByLink, getJson, postByLink, postJson } from "@/lib/api";
 import type { ClinicPage, Display, FeedbackPage, FormAnswers, LinkedAppointment, Plan, PublicForm, Slots } from "./types";
 
 export const fetchClinicPage = (slug: string) => getJson<ClinicPage>(`/public/clinics/${encodeURIComponent(slug)}`);
@@ -8,8 +8,17 @@ export const bookVisit = ({ slug, ...input }: { slug: string } & Record<string, 
 
 export const fetchLinkedAppointment = (token: string) => getByLink<LinkedAppointment>("/public/appointment", token);
 export const cancelLinkedAppointment = (token: string) => postByLink("/public/appointment/cancel", token);
+export const confirmLinkedAppointment = (token: string) => postByLink("/public/appointment/confirm", token);
+export const askLinkedMove = ({ token, note }: { token: string; note: string }) => postByLink("/public/appointment/move", token, { note });
 export const fetchLinkedForm = (token: string) => getByLink<PublicForm>("/public/form", token);
 export const sendLinkedForm = ({ token, ...body }: { token: string } & FormAnswers) => postByLink("/public/form", token, body);
+export const saveLinkedForm = ({ token, answers }: { token: string; answers: object }) => postByLink("/public/form/progress", token, { answers });
+export const uploadToForm = async (url: string, key: string, file: File, token?: string): Promise<{ id: string }> => {
+  const body = new FormData();
+  body.append("key", key);
+  body.append("file", file);
+  return (await api.post<{ id: string }>(url, body, { timeout: 120_000, headers: token ? { "X-Link-Token": token } : undefined })).data;
+};
 export const fetchFeedback = (token: string) => getByLink<FeedbackPage>("/public/feedback", token);
 export const sendFeedback = ({ token, ...body }: { token: string; rating: number; comment: string }) => postByLink("/public/feedback", token, body);
 export const fetchDisplay = (key: string) => getByLink<Display>("/public/display", key);

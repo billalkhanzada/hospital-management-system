@@ -7,13 +7,13 @@ test.use({ storageState: stateFor("reception") });
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 test("registers a patient, finds them by search and keeps edits", async ({ page }) => {
-  const { name } = await registerPatient(page);
+  const { name, phone } = await registerPatient(page);
   await expectToast(page, "Patient registered");
   await page.goto("/patients");
   await page.getByRole("searchbox").fill(name);
   await expect(page.locator("main tbody tr")).toHaveCount(1);
   await page.getByRole("link", { name }).click();
-  await expect(page.getByText("+92 300 5550123")).toBeVisible();
+  await expect(page.getByText(phone)).toBeVisible();
   await button(page, "Edit").click();
   const form = dialog(page, "Edit patient");
   await input(form, "City").fill("Lahore");

@@ -80,7 +80,8 @@ export const enableTwoFactor = async (auth: AuthContext, code: string): Promise<
 };
 
 export const disableTwoFactor = async (auth: AuthContext, password: string): Promise<void> => {
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { passwordHash: true } });
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { passwordHash: true, organization: { select: { staffNeedTwoStep: true } } } });
+  if (user.organization.staffNeedTwoStep) throw conflict("Your clinic asks everyone to keep two-step sign-in on.");
   if (!(await verifyPassword(user.passwordHash, password))) throw invalid("Please check the highlighted fields.", { password: "Password is incorrect" });
   await prisma.user.update({ where: { id: auth.userId }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null, recoveryCodes: Prisma.DbNull } });
   await writeAudit(prisma, auth, "auth.two_factor_off", "User", auth.userId);

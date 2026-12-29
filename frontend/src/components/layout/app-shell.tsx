@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { ErrorState, Skeleton } from "@/components/ui/states";
+import { TwoStepGate } from "@/features/auth/components/two-step-gate";
 import { useAuth } from "@/features/auth/hooks";
+import { useClinicLabels } from "@/i18n/labels";
 import { useText } from "@/i18n/use-text";
 import { useUiStore } from "@/stores/ui-store";
 import { brandStyle } from "@/utils/brand";
@@ -17,6 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { isDrawerOpen, isSidebarCollapsed } = useUiStore();
   const { say } = useText();
   const router = useRouter();
+  useClinicLabels(user?.organization.labels);
   useEffect(() => {
     if (isSignedOut) router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
   }, [isSignedOut, router]);
@@ -30,6 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     );
   }
+  if (user.needsTwoStep) return <div style={brandStyle(user.organization.brandColor)}><TwoStepGate /></div>;
   return (
     <div style={brandStyle(user.organization.brandColor)} className="flex min-h-dvh">
       <a href="#main" className="sr-only z-50 rounded-control bg-surface px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:start-3">{say("Skip to content")}</a>

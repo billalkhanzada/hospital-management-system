@@ -29,6 +29,11 @@ import { RolesModule } from "./modules/roles/roles.module.js";
 import { SettingsModule } from "./modules/settings/settings.module.js";
 import { SpecialtyFormsModule } from "./modules/specialty-forms/specialty-forms.module.js";
 import { TasksModule } from "./modules/tasks/tasks.module.js";
+import { VisitTypesModule } from "./modules/visit-types/visit-types.module.js";
+import { AuthorizationsModule } from "./modules/authorizations/authorizations.module.js";
+import { BillingChecksModule } from "./modules/billing-checks/billing-checks.module.js";
+import { CareOrdersModule } from "./modules/care-orders/care-orders.module.js";
+import { SecureMessagesModule } from "./modules/secure-messages/secure-messages.module.js";
 import { UsersModule } from "./modules/users/users.module.js";
 
 @Module({
@@ -36,7 +41,7 @@ import { UsersModule } from "./modules/users/users.module.js";
     HealthModule, AuthModule, DashboardModule, LocationsModule, RolesModule, UsersModule, DoctorsModule, PatientsModule, AppointmentsModule,
     EncountersModule, SpecialtyFormsModule, TasksModule, BillingModule, ReportsModule, NotificationsModule, SettingsModule,
     AiModule, CatalogsModule, ChartsModule, FinanceModule, FollowUpsModule, FormsModule, ImportsModule, InsuranceModule,
-    InteropModule, InventoryModule, LabsModule, PlansModule, PlatformModule, PortalModule, PublicModule,
+    InteropModule, InventoryModule, LabsModule, PlansModule, PlatformModule, PortalModule, PublicModule, VisitTypesModule, BillingChecksModule, AuthorizationsModule, CareOrdersModule, SecureMessagesModule,
   ],
 })
 export class AppModule {}

@@ -1,6 +1,7 @@
-import { getJson, postJson } from "@/lib/api";
+import { downloadFile, getJson, postJson } from "@/lib/api";
 import type { FormAnswers } from "@/features/public/types";
-import type { PortalAppointment, PortalForm, PortalHealth, PortalHome, PortalInvoice } from "./types";
+import type { SecureMessage } from "@/features/secure-messages/service";
+import type { PortalAppointment, PortalDocument, PortalForm, PortalHealth, PortalHome, PortalInvoice } from "./types";
 
 export const requestCode = (input: { clinic: string; contact: string }) => postJson("/portal/code", input);
 export const signInWithCode = (input: { clinic: string; contact: string; code: string }) => postJson("/portal/login", input);
@@ -12,5 +13,10 @@ export const cancelFromPortal = (id: string) => postJson(`/portal/appointments/$
 export const fetchPortalHealth = () => getJson<PortalHealth>("/portal/health");
 export const fetchPortalInvoices = () => getJson<PortalInvoice[]>("/portal/invoices");
 export const reportTransfer = ({ id, ...input }: { id: string; amount: string; reference: string }) => postJson(`/portal/invoices/${id}/transfer`, input);
+export const fetchPortalDocuments = () => getJson<PortalDocument[]>("/portal/documents");
+export const downloadPortalDocument = (document: PortalDocument) => downloadFile(`/portal/documents/${document.id}`, document.fileName);
 export const fetchPortalForms = () => getJson<PortalForm[]>("/portal/forms");
+export const savePortalForm = ({ id, answers }: { id: string; answers: object }) => postJson(`/portal/forms/${id}/progress`, { answers });
+export const fetchPortalMessages = () => getJson<SecureMessage[]>("/portal/messages");
+export const writeToClinic = (input: { patientId: string; text: string }) => postJson("/portal/messages", input);
 export const sendPortalForm = ({ id, ...input }: { id: string } & FormAnswers) => postJson(`/portal/forms/${id}`, input);

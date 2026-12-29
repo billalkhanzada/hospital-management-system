@@ -1,6 +1,7 @@
 import { createAccessLink } from "../common/access-links.js";
 import { addDays, DAY, dateOnly, today } from "../common/time.js";
 import { prisma } from "../database/prisma.js";
+import { warnAboutAuthorizations } from "../modules/authorizations/authorizations.operations.js";
 import { bookingAddress } from "../modules/messages/appointment-messages.js";
 import { messagePatient, recipientSelect } from "../modules/messages/messages.operations.js";
 import { createNotification, findRecipients } from "../modules/notifications/notifications.repository.js";
@@ -85,6 +86,7 @@ export const runFollowUps = async (clinic: Clinic): Promise<void> => {
   await remindInstallments(clinic);
   await warnAboutStock(clinic);
   await announceMessages(clinic);
+  await warnAboutAuthorizations(clinic);
 };
 
 // Deletes expired sessions and links, and closes old messages.

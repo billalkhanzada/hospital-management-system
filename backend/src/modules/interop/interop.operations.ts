@@ -7,6 +7,7 @@ import { appError, invalid, notFound, unauthorized } from "../../common/errors.j
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { requiredText } from "../../validators/fields.js";
+import { subject, toAppointmentResource, toPatientResource, type Resource } from "./fhir-resources.js";
 import { saveResults } from "../labs/labs.operations.js";
 
 export const apiKeySchema = Yup.object({ name: requiredText("Name", 80) });
@@ -36,14 +37,7 @@ export const identifyCaller = async (request: Request): Promise<AuthContext> => 
   return systemAuth(row.organizationId, row.organization.timezone);
 };
 
-type Resource = { resourceType: string; id?: string } & Record<string, unknown>;
 const bundle = (total: number, resources: Resource[]) => ({ resourceType: "Bundle", type: "searchset", total, entry: resources.map((resource) => ({ resource })) });
-const subject = (patientId: string) => ({ reference: `Patient/${patientId}` });
-
-const toPatient = (row: Prisma.PatientModel): Resource => ({
-  resourceType: "Patient", id: row.id, active: !row.archivedAt, identifier: [{ system: "urn:clinic:patient-number", value: row.patientNumber }], name: [{ family: row.lastName, given: [row.firstName] }],
-  gender: { FEMALE: "female", MALE: "male", OTHER: "other", UNDISCLOSED: "unknown" }[row.gender], birthDate: row.dateOfBirth.toISOString().slice(0, 10), telecom: [{ system: "phone", value: row.phone }, ...(row.email ? [{ system: "email", value: row.email }] : [])],
-});
 
 export const fhirQuerySchema = Yup.object({ patient: Yup.string().matches(/^[0-9a-f-]{36}$/i, "patient must be an id"), _count: Yup.number().integer().min(1).max(100).default(50), _offset: Yup.number().integer().min(0).default(0) });
 type FhirQuery = Yup.InferType<typeof fhirQuerySchema>;
@@ -52,13 +46,12 @@ const LOADERS: Record<string, (organizationId: string, page: { take: number; ski
   Patient: async (organizationId, page, id) => {
     const where = { organizationId, id };
     const [rows, total] = await Promise.all([prisma.patient.findMany({ where, ...page, orderBy: { id: "asc" } }), prisma.patient.count({ where })]);
-    return bundle(total, rows.map(toPatient));
+    return bundle(total, rows.map(toPatientResource));
   },
   Appointment: async (organizationId, page, patientId) => {
     const where = { organizationId, patientId };
     const [rows, total] = await Promise.all([prisma.appointment.findMany({ where, ...page, orderBy: { id: "asc" } }), prisma.appointment.count({ where })]);
-    const status = { SCHEDULED: "booked", CHECKED_IN: "checked-in", IN_PROGRESS: "arrived", COMPLETED: "fulfilled", CANCELLED: "cancelled", NO_SHOW: "noshow" } as const;
-    return bundle(total, rows.map((row) => ({ resourceType: "Appointment", id: row.id, status: status[row.status], start: row.startsAt.toISOString(), end: row.endsAt.toISOString(), participant: [{ actor: subject(row.patientId), status: "accepted" }] })));
+    return bundle(total, rows.map(toAppointmentResource));
   },
   Observation: async (organizationId, page, patientId) => {
     const where = { value: { not: null }, order: { organizationId, patientId, reviewedAt: { not: null } } } satisfies Prisma.LabOrderItemWhereInput;

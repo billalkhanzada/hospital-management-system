@@ -11,7 +11,7 @@ import { KEYS } from "@/constants/query-keys";
 import { useAddEntry } from "@/features/clinical-records/hooks";
 import type { Encounter } from "@/features/encounters/types";
 import { formatDateTime } from "@/utils/format";
-import { answersSchema, emptyAnswers, showAnswer } from "../answers";
+import { answersSchema, emptyAnswers, showAnswer, visibleFields } from "../answers";
 import { fetchForms, type SpecialtyForm } from "../service";
 import { AnswerField } from "./answer-field";
 
@@ -28,7 +28,7 @@ export function VisitForms({ encounter, canEdit }: { encounter: Encounter; canEd
           {encounter.submissions.map((submission) => (
             <li key={submission.id} className="not-first:pt-6">
               <p className="font-bold">{submission.form.name}</p><p className="mb-3 text-sm text-ink-faint">{formatDateTime(submission.createdAt, encounter.location.timezone)}</p>
-              <Facts items={submission.form.fields.map((field) => [field.label, showAnswer(field, submission.answers[field.key])])} />
+              <Facts items={visibleFields(submission.form.fields, submission.answers).map((field) => [field.label, showAnswer(field, submission.answers[field.key])])} />
             </li>
           ))}
         </ul>
@@ -45,7 +45,7 @@ function FillDialog({ form, encounterId, onClose }: { form: SpecialtyForm; encou
       <AppForm initialValues={emptyAnswers(form.fields)} schema={answersSchema(form.fields)} onSubmit={async (answers) => { await add.mutateAsync({ id: encounterId, kind: "form-submissions", body: { formId: form.id, answers } }); onClose(); }}>
         {(state) => (
           <>
-            {form.fields.map((field) => <AnswerField key={field.key} field={field} />)}
+            {visibleFields(form.fields, state.values).map((field) => <AnswerField key={field.key} field={field} />)}
             <FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={state.isSubmitting}>Save form</Button></FormActions>
           </>
         )}

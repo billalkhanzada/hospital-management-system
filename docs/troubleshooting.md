@@ -8,11 +8,12 @@
 | Every write returns 403 | The `X-Requested-With` header is missing, or `WEB_ORIGIN` does not match |
 | "Email or password is incorrect" with the right password | The account may be paused after five failures. Wait 15 minutes. An administrator can also deactivate and activate the account |
 | 429 on sign-in | Too many failures from this address. Wait 15 minutes. Behind Nginx, set `TRUST_PROXY=1`, or everyone shares one limit |
+| "Too many requests" in a busy clinic | Everyone there shares one internet address. Set `RATE_LIMIT_FACTOR` to 3 or more and restart the API |
 | No email arrives | In development, look in `.local/mail`. In production, check `SMTP_URL` and `pm2 logs clinic-api` |
 | "REDIS_URL is required in production" | Set `REDIS_URL` and check with `redis-cli ping` |
 | `db:start` cannot find MySQL | Set `MYSQLD_PATH` to the full path of `mysqld`, or use your own server in `DATABASE_URL` |
 | `db:start` says a server is already listening | It is already running, or another program uses port 3307 |
-| "Demo data already exists" | The seed only fills an empty database. See [Start over](development-guide.md#database) |
+| "Demo data already exists" | The seed fills an empty database and adds missing examples once. See [Start over](development-guide.md#database) |
 | A build stops with type errors in `.next/dev` | Files from an earlier `npm run dev`. Delete `frontend/.next/dev` and build again |
 | "This phone number does not work with WhatsApp" | The number is incomplete, or the country code in Settings is wrong |
 | A patient got no WhatsApp message | Staff send these by hand under Follow-ups, Messages. See the [connections guide](connections-guide.md#whatsapp-by-hand) |
@@ -23,6 +24,9 @@
 | Port 3100 or 4100 is in use | Stop the earlier process. When changing `PORT`, also change `NEXT_PUBLIC_API_URL` |
 | Types are wrong after a schema change | Run `npm run generate --prefix backend` |
 | No free times when booking | The doctor has no schedule at that location and day, has time off, or the location is closed |
+| A visit cannot be exported for billing | Open it under Billing, Billing check. Every reason is listed there and can be sent as a task |
+| A menu entry is missing | The person's role lacks the permission, or the part is off under Settings, Product parts |
+| "Restricted record" | Only the treating team opens it. Others give a reason and get one hour; the admin is told |
 | "Someone else edited these notes" | A newer version was saved. Copy your text, refresh and add it again |
 | Browser tests stop at sign-in | Start both apps and seed the database first. Several runs in a short time can reach the sign-in limit |
 | Playwright cannot find Chrome | Install Google Chrome, or set `PLAYWRIGHT_CHANNEL=msedge` |

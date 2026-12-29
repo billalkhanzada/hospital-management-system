@@ -29,6 +29,8 @@ api.interceptors.response.use(undefined, (error: unknown) => {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/login?expired=1&next=${next}`);
   }
+  // The clinic just asked for two-step sign-in. A reload shows the setup page.
+  if (toApiError(error).code === "TWO_STEP_NEEDED") window.location.reload();
   return Promise.reject(error);
 });
 

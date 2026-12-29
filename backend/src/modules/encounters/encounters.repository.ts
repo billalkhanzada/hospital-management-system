@@ -2,6 +2,7 @@ import { locationScope, type AuthContext } from "../../common/auth-context.js";
 import { toSkipTake } from "../../common/pagination.js";
 import type { Db } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { openRecords } from "../patients/patients.repository.js";
 import type { EncounterQuery, PrescriptionQuery } from "./encounters.schemas.js";
 
 const people = {
@@ -17,7 +18,7 @@ const listSelect = {
 const prescriptionInclude = { items: { omit: { prescriptionId: true } }, doctor: { select: { ...people.doctor.select, qualifications: true, licenseNumber: true } } } as const;
 
 export const encounterScope = (auth: AuthContext, locationId?: string | null): Prisma.EncounterWhereInput => ({
-  organizationId: auth.organizationId, locationId: locationScope(auth, locationId),
+  organizationId: auth.organizationId, locationId: locationScope(auth, locationId), AND: [{ patient: openRecords(auth) }],
 });
 
 const nameSearch = (search?: string | null): Prisma.PatientWhereInput | undefined =>
@@ -51,7 +52,7 @@ export const findEncounter = (db: Db, auth: AuthContext, id: string) =>
     omit: { organizationId: true },
     include: {
       ...people,
-      vitals: { orderBy: { recordedAt: "desc" } }, diagnoses: { orderBy: { createdAt: "asc" } }, treatmentPlans: { orderBy: { createdAt: "asc" } },
+      vitals: { orderBy: { recordedAt: "desc" } }, diagnoses: { orderBy: { createdAt: "asc" } }, procedures: { select: { id: true, code: true, name: true, units: true }, orderBy: { createdAt: "asc" } }, treatmentPlans: { orderBy: { createdAt: "asc" } },
       addenda: { orderBy: { createdAt: "asc" } }, prescriptions: { include: prescriptionInclude, orderBy: { createdAt: "desc" } },
       submissions: { include: { form: { select: { id: true, key: true, name: true, version: true, fields: true } } }, orderBy: { createdAt: "desc" } },
       _count: { select: { revisions: true } },

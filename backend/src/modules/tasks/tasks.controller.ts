@@ -35,6 +35,11 @@ export class TasksController {
     return operations.setTaskStatus(auth, id, body.status);
   }
 
+  @RequirePermission("tasks.manage") @Post(":id/claim") @HttpCode(204)
+  claim(@Auth() auth: AuthContext, @Param("id", idPipe) id: string) {
+    return operations.claimTask(auth, id);
+  }
+
   @RequirePermission("tasks.manage") @Post(":id/comments") @YupBody(schemas.commentSchema)
   comment(@Auth() auth: AuthContext, @Param("id", idPipe) id: string, @Body(yupPipe(schemas.commentSchema)) body: { text: string }) {
     return operations.addComment(auth, id, body.text);

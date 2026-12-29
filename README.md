@@ -4,12 +4,17 @@ A web app for clinic groups with one or more locations. It covers patients, appo
 
 It also includes:
 
-- **For patients:** online booking, a portal, forms and consent, feedback, reminders by email or by hand on WhatsApp
+- **Before the visit:** online booking, forms in several languages that fill the patient record, uploads, consent with a signature, a portal with secure messages, reminders by email or by hand on WhatsApp with a link to confirm, cancel or ask for another time
+- **Visit types:** length, room, doctors, forms and a list of steps that become tasks for the right role
+- **Billing preparation:** every visit is checked for insurance, codes, signature and approval, problems become tasks, ready visits leave as a CSV file
+- **Records:** restricted records with emergency access, possible duplicates, orders and referrals with results, full record export, import of patients, old visits and documents, insurance cards and referrals read into fields that staff confirm
 - **Clinical:** medicine and allergy warnings, lab orders, body, tooth and gum charts, photos, vaccinations, scores, home exercises, letters
 - **Clinic:** waiting-room screen, waiting list, recalls, stock, dental lab cases, patient import
-- **Money:** estimates, packages, advances, installments, insurance claims, expenses, profit, payroll, card payments
+- **Money:** estimates, packages, advances, installments, insurance claims, expenses, profit, payroll
+- **Per clinic group:** each part of the product can be switched on or off, the clinic can use its own words, one report compares all locations
 - **Platform:** clinic sign-up with a trial, plans, a page for the operator, a public page for each clinic
-- **Everywhere:** English and Urdu, installable on phones, two-step sign-in, optional AI help through free OpenRouter models
+- **Other systems:** changed records are sent as FHIR R4 from a queue with retries, API keys, lab results by HL7
+- **Everywhere:** English and Urdu, installable on phones, two-step sign-in that a clinic can require, encrypted files and backups, optional AI help through free OpenRouter models
 
 It is not a hospital ward system and has no pharmacy sales. Some features need an outside service, see the [connections guide](docs/connections-guide.md).
 

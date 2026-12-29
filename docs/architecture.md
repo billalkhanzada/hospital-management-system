@@ -43,7 +43,9 @@ The website holds no business rules that matter for safety. The API checks every
 | Every record has `organizationId` | Clinics on one installation never see each other's data |
 | Double booking is prevented with row locks | Two people can press "Book" at the same moment |
 | Signed visits are locked | Corrections become addenda, so history stays intact |
-| Specialty forms are data, not code | A clinic can change its questions without a release |
+| Forms and visit steps are data, not code | A clinic can change them without a release. Forms already sent and visits under way keep the old version |
+| Product parts are switched per clinic group | `backend/src/common/modules.ts` lists the parts and the addresses they own. The guard answers `MODULE_OFF` for a part that is off, and its data stays stored |
+| Reminders and checks run in the queue | A slow email server never blocks a screen |
 | Money uses `Decimal` | No rounding errors |
 | Patients have their own accounts and cookie | A patient session can never reach staff routes |
 | Outside services are called from the server only | Keys never reach the browser |
@@ -51,7 +53,13 @@ The website holds no business rules that matter for safety. The API checks every
 
 ## Known limits
 
-- FHIR is read-only, and HL7 accepts lab results only. Integrations under "Other systems" store details without exchanging data.
+- The billing check prepares visits. It does not send claims to an insurer or post insurer payments.
+- Procedure codes such as CPT need a license. The app has no code list of its own; the clinic enters the codes it may use.
+- There is no automatic insurance eligibility check and no connection to a named record system. Both need a contract with a provider.
+- Possible duplicate patients are only pointed out. The app never merges records.
+- Other systems receive patients, appointments and signed visits as FHIR R4. Nothing is read back from them, except lab results by HL7. This was tested with a stand-in server, not with a named product.
+- The clinic's own words replace single words on English screens. Sentences that contain a name, a number or a date keep the standard words, and so does the Urdu version.
+- The document reader needs a picture. PDF files are typed in by hand.
 - JazzCash, Easypaisa and bank transfers are confirmed by hand. Tax invoices are printed, not sent to FBR.
 - The medicine warning list is short and must be completed by the clinic. No warning does not mean that a combination is safe.
 - Without a connection, the app shows an offline page. Work cannot be saved offline, and patient data is never kept on the device.
@@ -61,4 +69,4 @@ The website holds no business rules that matter for safety. The API checks every
 - Diagnoses, vitals and plans cannot be deleted from an open visit. Add a correction in the notes.
 - Reports that cross a daylight-saving change group days by the offset at the start of the range.
 - Request limits are kept in memory, so run one API process.
-- Documents are stored on the server disk and are not scanned for viruses.
+- Documents are stored encrypted on the server disk and are not scanned for viruses.

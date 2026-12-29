@@ -11,7 +11,7 @@ export function SectionNav() {
   const { say } = useText();
   const path = usePathname();
   const user = useCurrentUser();
-  const links = navigationFor(user).find((item) => path === item.href || path.startsWith(`${item.href}/`))?.children ?? [];
+  const links = navigationFor(user).find((item) => [item, ...(item.children ?? [])].some(({ href }) => path === href || path.startsWith(`${href}/`)))?.children ?? [];
   if (links.length < 2) return null;
   return (
     <nav aria-label="Section" className="no-print mb-6 hidden gap-6 border-b border-line lg:flex">
