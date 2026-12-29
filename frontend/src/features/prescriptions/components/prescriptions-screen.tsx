@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { EmptyState, QueryView } from "@/components/ui/states";
 import { KEYS } from "@/constants/query-keys";
 import { useActiveLocation } from "@/features/auth/hooks";
+import { Say } from "@/i18n/say";
 import { useFilters } from "@/hooks/use-filters";
 import { formatDay, fullName } from "@/utils/format";
 import { fetchPrescriptions, type Prescription } from "../service";
@@ -19,7 +20,7 @@ const COLUMNS: Column<Prescription>[] = [
   { label: "Patient", hideLabelOnMobile: true, render: (row) => <Link href={`/patients/${row.patient.id}`} className="font-semibold text-brand hover:underline">{fullName(row.patient)}</Link> },
   { label: "Medicines", render: (row) => <MedicineList items={row.items} /> }, { label: "Doctor", render: (row) => `Dr. ${fullName(row.doctor)}` }, { label: "Date", render: (row) => formatDay(row.createdAt) },
   { label: "Status", render: (row) => <Badge tone={row.status === "ACTIVE" ? "good" : "bad"}>{row.status === "ACTIVE" ? "Active" : "Cancelled"}</Badge> },
-  { label: "Visit", render: (row) => <Link href={`/encounters/${row.encounterId}`} className="font-semibold text-brand hover:underline">Open visit</Link> },
+  { label: "Visit", render: (row) => <Link href={`/encounters/${row.encounterId}`} className="font-semibold text-brand hover:underline"><Say text="Open visit" /></Link> },
 ];
 
 export function PrescriptionsScreen() {

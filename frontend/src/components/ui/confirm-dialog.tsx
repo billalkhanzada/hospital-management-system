@@ -32,7 +32,7 @@ export function ConfirmDialog({ title, children, confirmLabel, isDanger, isLoadi
         <label className="mt-4 block text-sm font-semibold">
           {say(reasonLabel)} <span className="text-bad" aria-hidden>*</span>
           <textarea rows={2} maxLength={255} required value={reason} aria-invalid={showError && !reason.trim()} onChange={(event) => setReason(event.target.value)} className={`${controlClass} mt-1.5 py-2 font-normal`} />
-          {showError && !reason.trim() && <span role="alert" className="mt-1 block text-[0.8125rem] font-normal text-bad">{say("This is required")}</span>}
+          {showError && !reason.trim() && <span role="alert" className="mt-1 block text-[0.8125rem] font-normal text-bad">{say(`${reasonLabel} is required`)}</span>}
         </label>
       )}
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

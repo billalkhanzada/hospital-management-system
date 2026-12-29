@@ -31,12 +31,22 @@
 @layer base {
   html { color: var(--color-ink); background: var(--color-canvas); }
   html[lang="ur"] body { line-height: 1.75; letter-spacing: 0; }
+  /* In Urdu, every line follows its own first word, so dates, phone numbers and English names keep their order. */
+  html[dir="rtl"] body { text-align: right; }
+  html[dir="rtl"] :where(p, li, td, dd, dt, h1, h2, h3, span, label, option, input:not([type="date"], [type="checkbox"], [type="radio"]), textarea) { unicode-bidi: plaintext; }
   body { font-size: 0.9375rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
   button, [role="button"], summary, select { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   h1, h2, h3 { text-wrap: balance; }
   :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
   dialog::backdrop { background: rgb(15 47 63 / 0.45); }
+}
+
+@layer utilities {
+  html[dir="rtl"] .text-start { text-align: right; }
+  html[dir="rtl"] .text-end { text-align: left; }
+  @media (width >= 48rem) { html[dir="rtl"] .md\:text-end { text-align: left; } }
+  @media (width < 48rem) { html[dir="rtl"] .max-md\:text-end { text-align: left; } }
 }
 
 @utility focus-on-deep { &:focus-visible { outline-color: var(--color-now); } }

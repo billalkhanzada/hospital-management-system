@@ -10,6 +10,7 @@ export const deleteIntegration = (id: string) => deleteJson(`/integrations/${id}
 export type ConnectionKind = "TWILIO" | "STRIPE";
 export type ApiKey = { id: string; name: string; prefix: string; lastUsedAt: string | null; createdAt: string };
 export const fetchConnections = () => getJson<{ kind: ConnectionKind; hint: string; updatedAt: string }[]>("/connections");
+export const fetchAddresses = () => getJson<Record<ConnectionKind, { label: string; url: string }[]>>("/connections/addresses");
 export const saveConnection = ({ kind, ...input }: { kind: ConnectionKind } & Record<string, unknown>) => putJson(`/connections/${kind}`, input);
 export const testConnection = (kind: ConnectionKind) => postJson(`/connections/${kind}/test`);
 export const removeConnection = (kind: ConnectionKind) => deleteJson(`/connections/${kind}`);

@@ -8,7 +8,7 @@ const appFont = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-app", 
 
 const urduFont = Noto_Naskh_Arabic({ subsets: ["arabic"], variable: "--font-urdu", display: "swap", preload: false });
 
-export const metadata: Metadata = { appleWebApp: { capable: true, title: "Tendwell" }, icons: { apple: "/app-icon-192.png" }, title: { default: "Tendwell", template: "%s | Tendwell" }, description: "Clinic management for every location", robots: { index: false, follow: false } };
+export const metadata: Metadata = { appleWebApp: { capable: true, title: "Tendwell" }, icons: { icon: "/icon.svg", apple: "/app-icon-192.png" }, title: { default: "Tendwell", template: "%s | Tendwell" }, description: "Clinic management for every location", robots: { index: false, follow: false } };
 export const viewport: Viewport = { themeColor: "#0f2f3f" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

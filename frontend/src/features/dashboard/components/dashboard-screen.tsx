@@ -48,10 +48,11 @@ export function DashboardScreen() {
 }
 
 function Figure({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+  const { say } = useText();
   return (
     <div className="px-4 py-3.5 sm:px-5">
-      <dt className="text-sm text-ink-soft">{label}</dt>
-      <dd className="mt-0.5 text-2xl leading-tight font-bold tracking-tight">{value}{note && <span className="mt-1 block text-[0.8125rem] leading-snug font-normal tracking-normal text-ink-faint">{note}</span>}</dd>
+      <dt className="text-sm text-ink-soft">{say(label)}</dt>
+      <dd className="mt-0.5 text-2xl leading-tight font-bold tracking-tight">{value}{note && <span className="mt-1 block text-[0.8125rem] leading-snug font-normal tracking-normal text-ink-faint">{say(note)}</span>}</dd>
     </div>
   );
 }

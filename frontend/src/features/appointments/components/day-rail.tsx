@@ -70,7 +70,7 @@ export function DayRail({ appointments, day, onOpen }: DayRailProps) {
         </div>
       </div>
       <ul aria-label="Legend" className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[0.8125rem] text-ink-soft">
-        {LEGEND.map((status) => <li key={status} className="flex items-center gap-2"><span className={cn("h-3 w-4 rounded-[3px]", BLOCKS[status])} aria-hidden />{STATUS_LABELS[status]}</li>)}
+        {LEGEND.map((status) => <li key={status} className="flex items-center gap-2"><span className={cn("h-3 w-4 rounded-[3px]", BLOCKS[status])} aria-hidden />{say(STATUS_LABELS[status])}</li>)}
       </ul>
     </div>
   );

@@ -53,7 +53,7 @@ test("records a full visit, signs it and keeps it locked", async ({ page, browse
 
   await button(page, "Write prescription").click();
   const prescription = dialog(page, "Write prescription");
-  await input(prescription, "Medicine").fill("Paracetamol");
+  await select(prescription, "Medicine").fill("Paracetamol");
   await input(prescription, "Dosage").fill("500 mg");
   await input(prescription, "Frequency").fill("Twice a day");
   await input(prescription, "Days").fill("5");

@@ -107,7 +107,7 @@ test.describe("as the clinic owner", () => {
     await input(form, "Role name").fill(name);
     await button(form, "Save role").click();
     await expect(form.getByText("Choose at least one permission")).toBeVisible();
-    await form.getByRole("checkbox").first().check();
+    await form.getByRole("checkbox", { name: "View tasks" }).check();
     await button(form, "Save role").click();
     await expect(page.getByText(name)).toBeVisible();
     await button(page, `Delete ${name}`).click();

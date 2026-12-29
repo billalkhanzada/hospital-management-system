@@ -50,10 +50,10 @@ test("opens and closes the phone menu", async ({ page, isMobile }) => {
   await expect(drawer).toBeHidden();
 });
 
-const PAGES = ["dashboard", "appointments", "patients", "encounters", "prescriptions", "tasks", "billing", "billing/services", "doctors", "staff", "staff/roles", "locations", "reports", "notifications", "settings", "settings/forms", "settings/integrations", "settings/audit", "profile"];
+const PAGES = ["labs", "labs/cases", "stock", "follow-ups", "lists", "billing/claims", "billing/transfers", "billing/expenses", "billing/payroll", "subscription", "dashboard", "appointments", "patients", "encounters", "prescriptions", "tasks", "billing", "billing/services", "doctors", "staff", "staff/roles", "locations", "reports", "notifications", "settings", "settings/forms", "settings/integrations", "settings/audit", "profile"];
 
 test("every page loads directly, fits the screen and logs no errors", async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const problems: string[] = [];
   page.on("console", (message) => { if (message.type() === "error") problems.push(`${page.url()}: ${message.text()}`); });
   page.on("pageerror", (error) => problems.push(`${page.url()}: ${error.message}`));

@@ -16,7 +16,7 @@ import { useSave } from "@/hooks/use-save";
 import { useText } from "@/i18n/use-text";
 import { formatDay } from "@/utils/format";
 import { optional, required } from "@/utils/validation";
-import { fetchConnections, removeConnection, saveConnection, testConnection, type ConnectionKind } from "../service";
+import { fetchAddresses, fetchConnections, removeConnection, saveConnection, testConnection, type ConnectionKind } from "../service";
 
 const SERVICES: Record<ConnectionKind, { name: string; about: string }> = {
   TWILIO: { name: "Twilio", about: "Sends reminders by SMS and WhatsApp" }, STRIPE: { name: "Stripe", about: "Lets patients pay bills online by card" },
@@ -30,6 +30,7 @@ export function ConnectionsPanel() {
   const [editing, setEditing] = useState<ConnectionKind | null>(null);
   const [removing, setRemoving] = useState<ConnectionKind | null>(null);
   const query = useQuery({ queryKey: [KEYS.connections], queryFn: fetchConnections });
+  const { data: addresses } = useQuery({ queryKey: [KEYS.connections, "addresses"], queryFn: fetchAddresses });
   const { data: ai } = useQuery({ queryKey: [KEYS.ai], queryFn: fetchAiStatus, enabled: can("ai.use") });
   const test = useSave({ save: testConnection, refresh: [], success: "The service accepted the details" });
   const remove = useSave({ save: removeConnection, refresh: [KEYS.connections], success: "Connection removed" });
@@ -45,6 +46,7 @@ export function ConnectionsPanel() {
                 <li key={kind} className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
                   <div><p className="flex items-center gap-2 font-semibold">{name} <Badge tone={row ? "good" : "neutral"}>{row ? "Details saved" : "Not connected"}</Badge></p><p className="text-sm text-ink-soft">{say(about)}{row && `. ${row.hint}, ${formatDay(row.updatedAt)}`}</p></div>
                   <div className="flex gap-2">{row && <><Button size="sm" variant="secondary" isLoading={test.isPending && test.variables === kind} aria-label={`Test ${name}`} onClick={() => test.mutate(kind)}>Test</Button><Button size="sm" variant="quiet" aria-label={`Remove ${name}`} onClick={() => setRemoving(kind)}>Remove</Button></>}<Button size="sm" variant="secondary" aria-label={`${row ? "Change" : "Connect"} ${name}`} onClick={() => setEditing(kind)}>{row ? "Change" : "Connect"}</Button></div>
+                  {addresses && <AddressList rows={addresses[kind]} name={name} />}
                 </li>
               );
             })}
@@ -56,6 +58,19 @@ export function ConnectionsPanel() {
       {editing === "STRIPE" && <StripeDialog onClose={() => setEditing(null)} />}
       {removing && <ConfirmDialog title={`Remove ${SERVICES[removing].name}?`} confirmLabel="Remove connection" isDanger isLoading={remove.isPending} onClose={() => setRemoving(null)} onConfirm={() => remove.mutate(removing, { onSuccess: () => setRemoving(null) })}>{SERVICES[removing].about} until you connect it again.</ConfirmDialog>}
     </Panel>
+  );
+}
+
+// The other service calls these addresses, so they are entered there.
+function AddressList({ rows, name }: { rows: { label: string; url: string }[]; name: string }) {
+  const { say } = useText();
+  return (
+    <details className="w-full text-sm">
+      <summary className="cursor-pointer font-semibold text-brand">{say("Addresses to enter in")} <bdi>{name}</bdi></summary>
+      <dl className="mt-2 grid gap-2">
+        {rows.map(({ label, url }) => <div key={label}><dt className="text-ink-soft">{say(label)}</dt><dd dir="ltr" className="rounded-control bg-canvas px-3 py-2 break-all select-all">{url}</dd></div>)}
+      </dl>
+    </details>
   );
 }
 
@@ -72,6 +87,6 @@ const stripeSchema = Yup.object({ secretKey: required("Secret key", 255).matches
 
 const StripeDialog = ({ onClose }: { onClose: () => void }) => (
   <FormDialog title="Connect Stripe" width="sm" initialValues={{ secretKey: "", webhookSecret: "" }} schema={stripeSchema} save={(values) => saveConnection({ kind: "STRIPE", ...values })} refresh={[KEYS.connections]} success="Connection saved" submitLabel="Save connection" onClose={onClose}>
-    {() => <><TextField name="secretKey" label="Secret key" type="password" required autoComplete="off" /><TextField name="webhookSecret" label="Signing secret" type="password" required autoComplete="off" hint="From the webhook you add in Stripe. See the integrations guide." /></>}
+    {() => <><TextField name="secretKey" label="Secret key" type="password" required autoComplete="off" /><TextField name="webhookSecret" label="Signing secret" type="password" required autoComplete="off" hint="From the webhook you add in Stripe with the address on this page" /></>}
   </FormDialog>
 );

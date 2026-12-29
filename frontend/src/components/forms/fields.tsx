@@ -1,5 +1,5 @@
 "use client";
-import { useField } from "formik";
+import { useField, useFormikContext } from "formik";
 import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { controlClass } from "@/components/ui/control";
 import { Select } from "@/components/ui/select";
@@ -15,11 +15,19 @@ export function FieldMessage({ id, children }: { id?: string; children?: ReactNo
 }
 
 // Connects one field to Formik. Typing marks it as touched so errors show live.
-const useControl = (name: string) => {
+const useControl = (name: string, onPick?: (value: string) => void) => {
   const [field, meta, helpers] = useField<string>(name);
+  const { validateForm } = useFormikContext();
   const id = useId();
   const error = meta.touched && typeof meta.error === "string" ? meta.error : undefined;
-  const change = (value: string): void => { void helpers.setTouched(true, false); void helpers.setValue(value); };
+  const change = (value: string): void => { 
+    void helpers.setTouched(true, false);
+    void helpers.setValue(value);
+    if (!onPick) return;
+    onPick(value);
+    // Several fields changed at once, so the form is checked again when all of them are in place.
+    window.setTimeout(() => void validateForm());
+  };
   return { field, id, error, change };
 };
 
@@ -42,11 +50,11 @@ const describe = (id: string, error?: string, hint?: string): string | undefined
 type TextFieldProps = BaseProps & Pick<InputHTMLAttributes<HTMLInputElement>, "type" | "autoComplete" | "inputMode" | "placeholder" | "disabled" | "min" | "max" | "step" | "maxLength" | "list"> & { onPick?: (value: string) => void };
 
 export function TextField({ name, label, required, hint, className, type = "text", onPick, ...input }: TextFieldProps) {
-  const { field, id, error, change } = useControl(name);
+  const { field, id, error, change } = useControl(name, onPick);
   return (
     <FieldFrame {...{ id, name, label, required, hint, error, className }}>
       <input
-        id={id} name={name} type={type} value={field.value ?? ""} onBlur={field.onBlur} onChange={(event) => { change(event.target.value); onPick?.(event.target.value); }}
+        id={id} name={name} type={type} value={field.value ?? ""} onBlur={field.onBlur} onChange={(event) => change(event.target.value)}
         aria-required={required} aria-invalid={Boolean(error)} aria-describedby={describe(id, error, hint)} className={cn(controlClass, "h-10")} {...input}
       />
     </FieldFrame>
@@ -68,12 +76,12 @@ export function TextareaField({ name, label, required, hint, className, rows = 3
 type SelectFieldProps = BaseProps & { options: Option[]; placeholder?: string; disabled?: boolean; onPick?: (value: string) => void };
 
 export function SelectField({ name, label, required, hint, className, options, placeholder, disabled, onPick }: SelectFieldProps) {
-  const { field, id, error, change } = useControl(name);
+  const { field, id, error, change } = useControl(name, onPick);
   return (
     <FieldFrame {...{ id, name, label, required, hint, error, className }}>
       <Select
         id={id} name={name} value={field.value ?? ""} options={options} placeholder={placeholder} disabled={disabled} onBlur={field.onBlur}
-        onChange={(event) => { change(event.target.value); onPick?.(event.target.value); }} aria-required={required} aria-invalid={Boolean(error)} aria-describedby={describe(id, error, hint)}
+        onChange={(event) => change(event.target.value)} aria-required={required} aria-invalid={Boolean(error)} aria-describedby={describe(id, error, hint)}
       />
     </FieldFrame>
   );

@@ -38,7 +38,7 @@ export function RolesScreen() {
             <ul className="divide-y divide-line">
               {roles.map((role) => (
                 <li key={role.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-                  <div className="min-w-0"><p className="flex items-center gap-2 font-semibold">{role.name}{!role.isSystem && <Badge tone="brand">Custom</Badge>}</p><p className="text-sm text-ink-soft">{role.description}</p><p className="text-sm text-ink-faint">{role.permissions.length}{" "}{say("permissions,")}{" "}{role.userCount} {role.userCount === 1 ? "person" : "people"}</p></div>
+                  <div className="min-w-0"><p className="flex items-center gap-2 font-semibold">{role.name}{!role.isSystem && <Badge tone="brand">Custom</Badge>}</p><p className="text-sm text-ink-soft">{say(role.description ?? "")}</p><p className="text-sm text-ink-faint">{role.permissions.length}{" "}{say("permissions,")}{" "}{role.userCount} {say(role.userCount === 1 ? "person" : "people")}</p></div>
                   <div className="flex gap-2">{canEdit(role) && <Button size="sm" variant="secondary" aria-label={`Edit ${role.name}`} onClick={() => setEditing(role)}>Edit</Button>}{!role.isSystem && <Button size="sm" variant="quiet" disabled={role.userCount > 0} title={role.userCount ? "Move the people in this role first" : undefined} aria-label={`Delete ${role.name}`} onClick={() => setDeleting(role)}>Delete</Button>}</div>
                 </li>
               ))}
@@ -79,6 +79,7 @@ function RoleDialog({ role, onClose }: { role?: Role; onClose: () => void }) {
 
 // Groups permissions by module. Ones this person lacks cannot be given.
 function PermissionGrid({ permissions }: { permissions: PermissionInfo[] }) {
+  const { say } = useText();
   const user = useCurrentUser();
   const [field, meta, helpers] = useField<string[]>("permissions");
   const modules = Map.groupBy(permissions, (item) => item.module);
@@ -89,8 +90,8 @@ function PermissionGrid({ permissions }: { permissions: PermissionInfo[] }) {
       <div className="mt-1 grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {[...modules].map(([module, items]) => (
           <fieldset key={module}>
-            <legend className="mb-1 font-bold">{humanize(module)}</legend>
-            {items.map((item) => <label key={item.key} className="flex items-start gap-2.5 py-1 text-sm has-disabled:text-ink-faint"><input type="checkbox" checked={field.value.includes(item.key)} disabled={!(user.permissions as string[]).includes(item.key)} onChange={() => toggle(item.key)} className="mt-0.5 size-4.5 shrink-0 accent-brand" />{item.description}</label>)}
+            <legend className="mb-1 font-bold">{say(humanize(module))}</legend>
+            {items.map((item) => <label key={item.key} className="flex items-start gap-2.5 py-1 text-sm has-disabled:text-ink-faint"><input type="checkbox" checked={field.value.includes(item.key)} disabled={!(user.permissions as string[]).includes(item.key)} onChange={() => toggle(item.key)} className="mt-0.5 size-4.5 shrink-0 accent-brand" />{say(item.description)}</label>)}
           </fieldset>
         ))}
       </div>

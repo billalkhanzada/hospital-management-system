@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { SignupForm } from "@/features/public/components/signup-form";
+import { SignupLoader } from "@/features/public/components/signup-loader";
 
 export const metadata: Metadata = { title: "Start your clinic" };
 
 export default function Page() {
-  return <SignupForm />;
+  return <SignupLoader />;
 }

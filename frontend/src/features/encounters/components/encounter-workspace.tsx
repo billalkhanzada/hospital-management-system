@@ -51,7 +51,7 @@ function Workspace({ encounter }: { encounter: Encounter }) {
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Link href={`/patients/${patient.id}`} className="font-semibold text-brand hover:underline">{patient.patientNumber}</Link>
-            <span>{ageFrom(patient.dateOfBirth)}{" "}{say("years")}</span><span>{SPECIALTY_LABELS[encounter.specialty]}{" "}{say("with Dr.")}{" "}{fullName(doctor)}</span><span>{location.name}, {formatDateTime(encounter.startedAt, location.timezone)}</span><EncounterStatusBadge status={encounter.status} />
+            <span>{ageFrom(patient.dateOfBirth)}{" "}{say("years")}</span><span>{say(SPECIALTY_LABELS[encounter.specialty])}{" "}{say("with Dr.")}{" "}{fullName(doctor)}</span><span>{location.name}, {formatDateTime(encounter.startedAt, location.timezone)}</span><EncounterStatusBadge status={encounter.status} />
           </span>
         }
         actions={<>{can("encounters.update") && <LetterButton encounter={encounter} />}{isOpen && can("encounters.sign") && encounter.canSign && <Button disabled={!encounter.notes || hasUnsavedNotes} title={hasUnsavedNotes ? "Save your notes first" : encounter.notes ? undefined : "Write notes first"} onClick={() => setIsSigning(true)}>Sign visit</Button>}</>}

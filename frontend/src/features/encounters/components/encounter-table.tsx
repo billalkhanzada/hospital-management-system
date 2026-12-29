@@ -6,7 +6,7 @@ import { SPECIALTY_LABELS } from "@/constants/labels";
 import { formatDateTime, fullName } from "@/utils/format";
 import type { EncounterRow } from "../types";
 
-export const EncounterStatusBadge = ({ status }: { status: EncounterRow["status"] }) => <Badge tone={status === "SIGNED" ? "good" : "warn"}>{status === "SIGNED" ? "Signed" : "Open"}</Badge>;
+export const EncounterStatusBadge = ({ status }: { status: EncounterRow["status"] }) => <Badge tone={status === "SIGNED" ? "good" : "warn"}>{status === "SIGNED" ? "Signed" : "Not signed"}</Badge>;
 
 export function EncounterTable({ rows, showPatient = true }: { rows: EncounterRow[]; showPatient?: boolean }) {
   const columns: Column<EncounterRow>[] = [

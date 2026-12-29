@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { formatDateTime, formatDay, formatMoney, formatNumber } from "@/utils/format";
@@ -8,6 +9,7 @@ type ReportTableProps = { report: Report; measure: string; caption: string; curr
 
 // Shows a report with a bar behind its main measure, so rows compare at a glance.
 export function ReportTable({ report, measure, caption, currency }: ReportTableProps) {
+  const { say } = useText();
   const { organization } = useCurrentUser();
   const largest = Math.max(1, ...report.rows.map((row) => Number(row[measure] ?? 0)));
   const show = (column: ReportColumn, value: string | number | null | undefined): string => {
@@ -26,7 +28,7 @@ export function ReportTable({ report, measure, caption, currency }: ReportTableP
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="border-b border-line text-[0.8125rem] text-ink-soft">
-          <tr>{report.columns.map((column) => <th key={column.key} scope="col" className={cn(cell, "py-2.5 font-semibold", isNumeric(column) ? "text-end" : "text-start")}>{column.label}</th>)}</tr>
+          <tr>{report.columns.map((column) => <th key={column.key} scope="col" className={cn(cell, "py-2.5 font-semibold", isNumeric(column) ? "text-end" : "text-start")}>{say(column.label)}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-line">
           {report.rows.map((row, index) => (

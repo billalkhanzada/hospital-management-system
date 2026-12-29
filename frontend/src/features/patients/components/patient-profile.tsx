@@ -58,7 +58,7 @@ function Profile({ patient }: { patient: Patient }) {
     <>
       <PageHeader
         title={fullName(patient)}
-        description={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">{patient.patientNumber}, {ageFrom(patient.dateOfBirth)}{" "}{say("years,")}{" "}{gender} {isArchived && <Badge>Archived</Badge>}</span>}
+        description={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">{patient.patientNumber}, {ageFrom(patient.dateOfBirth)}{" "}{say("years,")}{" "}{say(gender)} {isArchived && <Badge>Archived</Badge>}</span>}
         actions={
           <>
             {can("patients.archive") && <Button variant="quiet" onClick={() => setDialog("archive")}>{isArchived ? "Restore" : "Archive"}</Button>}
@@ -94,7 +94,7 @@ function Overview({ patient, isArchived }: { patient: Patient; isArchived: boole
   const { say } = useText();
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-      <Panel title="Contact"><Facts items={[["Phone", patient.phone], ["Email", patient.email], ["Address", [patient.address, patient.city].filter(Boolean).join(", ")], ["Home location", patient.location.name], ["Date of birth", formatDay(patient.dateOfBirth)], ["Blood group", patient.bloodGroup], ["Messages", `${CHANNEL_LABELS[patient.messageChannel]}, ${LANGUAGE_LABELS[patient.language]}`]]} /></Panel>
+      <Panel title="Contact"><Facts items={[["Phone", patient.phone], ["Email", patient.email], ["Address", [patient.address, patient.city].filter(Boolean).join(", ")], ["Home location", patient.location.name], ["Date of birth", formatDay(patient.dateOfBirth)], ["Blood group", patient.bloodGroup], ["Messages", `${say(CHANNEL_LABELS[patient.messageChannel])}, ${say(LANGUAGE_LABELS[patient.language])}`]]} /></Panel>
       <Panel title="Emergency contact"><Facts items={[["Name", patient.emergencyName], ["Relationship", patient.emergencyRelation], ["Phone", patient.emergencyPhone]]} /></Panel>
       <PatientSummary patientId={patient.id} /><FamilyPanel patientId={patient.id} isArchived={isArchived} />
       <Panel title="Front desk notes"><p className="whitespace-pre-line">{patient.notes || <span className="text-ink-faint">{say("No notes")}</span>}</p></Panel>

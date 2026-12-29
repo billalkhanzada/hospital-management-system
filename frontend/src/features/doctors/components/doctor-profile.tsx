@@ -15,6 +15,7 @@ import { useCurrentUser, usePermissions } from "@/features/auth/hooks";
 import { SchedulePanel } from "@/features/schedules/components/schedule-panel";
 import { TimeOffPanel } from "@/features/schedules/components/time-off-panel";
 import { useSave } from "@/hooks/use-save";
+import { Say } from "@/i18n/say";
 import { formatMoney, fullName } from "@/utils/format";
 import { chosen, money, optional } from "@/utils/validation";
 import { fetchDoctor, updateDoctor } from "../service";
@@ -34,7 +35,7 @@ function Profile({ doctor }: { doctor: DoctorProfile }) {
   return (
     <>
       <PageHeader
-        title={`Dr. ${fullName(doctor)}`} description={<span className="flex items-center gap-3">{SPECIALTY_LABELS[doctor.specialty]} {doctor.status === "INACTIVE" && <Badge>Inactive</Badge>}</span>}
+        title={`Dr. ${fullName(doctor)}`} description={<span className="flex items-center gap-3"><Say text={SPECIALTY_LABELS[doctor.specialty]} /> {doctor.status === "INACTIVE" && <Badge>Inactive</Badge>}</span>}
         actions={can("doctors.manage") && <Button variant="secondary" onClick={() => setIsEditing(true)}>Edit profile</Button>}
       />
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
