@@ -15,16 +15,16 @@ import { toOptions } from "@/constants/labels";
 import { KEYS } from "@/constants/query-keys";
 import { usePermissions } from "@/features/auth/hooks";
 import { startEncounter } from "@/features/encounters/service";
-import { JoinVideo } from "@/features/public/components/appointment-link";
+import { AppointmentWhatsapp } from "@/features/follow-ups/components/whatsapp";
 import { useNow } from "@/hooks/use-now";
 import { useSave } from "@/hooks/use-save";
 import { formatDateTime, formatTime, fullName } from "@/utils/format";
 import { detailsSchema, startVisitSchema } from "../schema";
 import { callPatient, cancelAppointment, fetchAppointment, setAppointmentStatus, updateAppointment } from "../service";
-import { MODE_LABELS, STATUS_LABELS, STATUS_TONES, TYPE_LABELS, typeLabel, type Appointment } from "../types";
+import { STATUS_LABELS, STATUS_TONES, TYPE_LABELS, typeLabel, type Appointment } from "../types";
 import { RescheduleDialog } from "./booking-form";
 
-type Step = "view" | "edit" | "move" | "cancel" | "no-show" | "start";
+type Step = "view" | "edit" | "move" | "cancel" | "no-show" | "start" | "whatsapp";
 const REFRESH = [KEYS.appointments, KEYS.dashboard];
 
 // Shows one appointment and the actions its status allows.
@@ -39,6 +39,7 @@ export function AppointmentDialog({ id, onClose }: { id: string; onClose: () => 
   if (appointment && step === "move") return <RescheduleDialog appointment={appointment} onClose={back} />;
   if (appointment && step === "edit") return <EditDialog appointment={appointment} onClose={back} />;
   if (appointment && step === "start") return <StartVisitDialog appointment={appointment} onClose={back} />;
+  if (appointment && step === "whatsapp") return <AppointmentWhatsapp appointment={appointment} onClose={back} />;
   if (step === "cancel") {
     return (
       <ConfirmDialog title="Cancel this appointment?" confirmLabel="Cancel appointment" isDanger reasonLabel="Reason" isLoading={cancel.isPending} onClose={back} onConfirm={(reason) => cancel.mutate({ id, reason }, { onSuccess: onClose })}>
@@ -82,11 +83,10 @@ function Details({ appointment, isSaving, onStep, onStatus }: DetailsProps) {
         <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
       </div>
       <Facts items={[
-        ["Time", `${formatDateTime(appointment.startsAt, location.timezone)} to ${formatTime(appointment.endsAt, location.timezone)}`], ["Doctor", `Dr. ${fullName(doctor)}`], ["Location", location.name], ["Type", typeLabel(appointment.type)], ...(appointment.mode === "VIDEO" ? [["How", MODE_LABELS.VIDEO] as [string, string]] : []), ...(appointment.tokenNumber ? [["Token", String(appointment.tokenNumber)] as [string, string]] : []), ["Reason", appointment.reason],
+        ["Time", `${formatDateTime(appointment.startsAt, location.timezone)} to ${formatTime(appointment.endsAt, location.timezone)}`], ["Doctor", `Dr. ${fullName(doctor)}`], ["Location", location.name], ["Type", typeLabel(appointment.type)], ...(appointment.tokenNumber ? [["Token", String(appointment.tokenNumber)] as [string, string]] : []), ["Reason", appointment.reason],
         ...(appointment.cancelReason ? [["Reason for cancelling", appointment.cancelReason] as [string, string]] : []),
       ]} />
       <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
-        {appointment.videoLink && <JoinVideo href={appointment.videoLink} />}
         {canUpdate && isWaiting && appointment.tokenNumber && <Button variant="secondary" isLoading={call.isPending} onClick={() => call.mutate(appointment.id)}>{appointment.calledAt ? "Call again" : "Call patient"}</Button>}
         {canUpdate && isScheduled && <Button isLoading={isSaving} onClick={() => onStatus("CHECKED_IN")}>Check in</Button>}
         {can("encounters.create") && !appointment.encounterId && (isScheduled || isWaiting || status === "IN_PROGRESS") && <Button variant={isScheduled ? "secondary" : "primary"} onClick={() => onStep("start")}>Start visit</Button>}
@@ -94,6 +94,7 @@ function Details({ appointment, isSaving, onStep, onStatus }: DetailsProps) {
         {canUpdate && (isWaiting || (status === "IN_PROGRESS" && !appointment.encounterId)) && <Button variant="secondary" isLoading={isSaving} onClick={() => onStatus("COMPLETED")}>Mark completed</Button>}
         {can("billing.create") && (status === "COMPLETED" || status === "IN_PROGRESS") && <ButtonLink variant="secondary" href={`/billing?new=${appointment.id}`}>Create invoice</ButtonLink>}
         {canUpdate && isScheduled && <Button variant="secondary" onClick={() => onStep("move")}>Move</Button>}
+        {canUpdate && isScheduled && <Button variant="secondary" onClick={() => onStep("whatsapp")}>Send on WhatsApp</Button>}
         {canUpdate && <Button variant="secondary" onClick={() => onStep("edit")}>Edit details</Button>}
         {canUpdate && isScheduled && Date.parse(appointment.startsAt) < now && <Button variant="secondary" onClick={() => onStep("no-show")}>No-show</Button>}
         {can("appointments.cancel") && (isScheduled || isWaiting) && <Button variant="quiet" className="text-bad" onClick={() => onStep("cancel")}>Cancel appointment</Button>}

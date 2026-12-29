@@ -11,7 +11,7 @@ import { detectType } from "../patients/documents.operations.js";
 import type { AuditQuery, IntegrationInput, SettingsInput } from "./settings.schemas.js";
 
 export const getSettings = (auth: AuthContext) =>
-  prisma.organization.findUniqueOrThrow({ where: { id: auth.organizationId }, omit: { id: true, createdAt: true, updatedAt: true, stripeCustomerId: true, stripeSubscriptionId: true, logoStoredName: true } });
+  prisma.organization.findUniqueOrThrow({ where: { id: auth.organizationId }, omit: { id: true, createdAt: true, updatedAt: true, logoStoredName: true } });
 
 export const updateSettings = (auth: AuthContext, input: SettingsInput): Promise<void> =>
   inTransaction(async (tx) => {

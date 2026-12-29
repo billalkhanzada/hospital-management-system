@@ -8,7 +8,7 @@ MySQL 8 with Prisma. The schema is `backend/prisma/schema.prisma`; migrations ar
 | --- | --- |
 | Clinic | `Organization`, `NumberSequence`, `Location`, `LocationHour`, `Integration` |
 | Access | `User`, `Session`, `PasswordResetToken`, `Role`, `Permission`, `RolePermission`, `UserRole`, `UserLocation` |
-| Platform | `Plan`, `ApiKey`, `Connection`, `AccessLink`, `Message`, `AssistantMessage` |
+| Platform | `Plan`, `ApiKey`, `AccessLink`, `Message` |
 | Portal | `PatientAccount`, `PatientAccountMember`, `PatientSession`, `FormTemplate`, `PatientForm`, `Feedback` |
 | People | `Patient`, `PatientMedicalHistory`, `PatientDocument`, `Doctor`, `StaffProfile` |
 | Calendar | `DoctorSchedule`, `DoctorTimeOff`, `Appointment`, `WaitlistEntry`, `Recall` |
@@ -17,7 +17,7 @@ MySQL 8 with Prisma. The schema is `backend/prisma/schema.prisma`; migrations ar
 | Charts and labs | `LabOrder`, `LabOrderItem`, `LabCase`, `BodyChart`, `ToothRecord`, `PerioExam`, `Vaccination`, `OutcomeScore`, `ExercisePlan`, `Letter` |
 | Stock | `InventoryItem`, `StockBatch`, `StockMovement` |
 | Work | `Task`, `TaskComment`, `Notification` |
-| Money | `ServiceItem`, `Invoice`, `InvoiceItem`, `Payment`, `Estimate`, `CarePlan`, `PatientPlan`, `PlanUse`, `Insurer`, `InsurancePolicy`, `Claim`, `Installment`, `CreditEntry`, `Expense`, `PayrollRun`, `TransferClaim`, `OnlineCheckout` |
+| Money | `ServiceItem`, `Invoice`, `InvoiceItem`, `Payment`, `Estimate`, `CarePlan`, `PatientPlan`, `PlanUse`, `Insurer`, `InsurancePolicy`, `Claim`, `Installment`, `CreditEntry`, `Expense`, `PayrollRun`, `TransferClaim` |
 | History | `AuditLog` |
 
 ## Relations

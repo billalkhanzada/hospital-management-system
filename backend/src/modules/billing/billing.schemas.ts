@@ -32,7 +32,7 @@ export const positiveMoney = money("Amount").test("positive", "Amount must be mo
 
 export const paymentSchema = Yup.object({
   amount: positiveMoney,
-  // Online and advance payments are recorded only by the system.
+  // Advance payments are recorded only by the system.
   method: choice(["CASH", "CARD", "BANK_TRANSFER", "WALLET", "INSURANCE", "OTHER"] as PaymentMethod[], "Method").required("Method is required"),
   reference: optionalText("Reference", 100),
   requestKey: requiredId("Request key"),

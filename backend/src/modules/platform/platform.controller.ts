@@ -1,14 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Patch, Put, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import * as Yup from "yup";
 import { Auth, PlatformAdmin, RequirePermission, type AuthContext } from "../../common/auth-context.js";
 import { YupBody } from "../../common/swagger.js";
-import { requiredText } from "../../validators/fields.js";
 import { idPipe, yupPipe } from "../../validators/yup.pipe.js";
 import * as operations from "./platform.operations.js";
 import * as subscription from "./subscription.operations.js";
-
-const choosePlanSchema = Yup.object({ planKey: requiredText("Plan", 40) });
 
 @ApiTags("Platform administration")
 @PlatformAdmin()
@@ -42,15 +39,5 @@ export class SubscriptionController {
   @Get()
   get(@Auth() auth: AuthContext) {
     return subscription.getSubscription(auth);
-  }
-
-  @Post("checkout") @HttpCode(200) @YupBody(choosePlanSchema)
-  checkout(@Auth() auth: AuthContext, @Body(yupPipe(choosePlanSchema)) body: { planKey: string }) {
-    return subscription.startSubscription(auth, body.planKey);
-  }
-
-  @Post("billing-page") @HttpCode(200)
-  billing(@Auth() auth: AuthContext) {
-    return subscription.openBillingPage(auth);
   }
 }

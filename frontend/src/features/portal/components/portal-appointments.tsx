@@ -11,7 +11,6 @@ import { Panel } from "@/components/ui/panel";
 import { EmptyState, QueryView } from "@/components/ui/states";
 import { KEYS } from "@/constants/query-keys";
 import { STATUS_LABELS, STATUS_TONES } from "@/features/appointments/types";
-import { JoinVideo } from "@/features/public/components/appointment-link";
 import { emptyVisit, VisitFields } from "@/features/public/components/visit-fields";
 import { visitSchema } from "@/features/public/schema";
 import { fetchClinicPage } from "@/features/public/service";
@@ -38,8 +37,8 @@ export function PortalAppointments({ home, patientId }: PortalProps) {
           <ul className="divide-y divide-line">
             {rows.filter((row) => row.patientId === patientId).map((row) => (
               <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-                <div><p className="font-semibold">{formatDateTime(row.startsAt, row.location.timezone)}</p><p className="text-sm text-ink-soft">{say("Dr.")}{" "}{fullName(row.doctor)}, {row.mode === "VIDEO" ? say("Video visit") : [row.location.name, row.location.address].filter(Boolean).join(", ")}</p></div>
-                <div className="flex flex-wrap items-center gap-2"><Badge tone={STATUS_TONES[row.status]}>{STATUS_LABELS[row.status]}</Badge>{row.videoLink && <JoinVideo href={row.videoLink} />}{row.status === "SCHEDULED" && Date.parse(row.startsAt) > now && <Button size="sm" variant="secondary" onClick={() => setCancelling(row)}>Cancel</Button>}</div>
+                <div><p className="font-semibold">{formatDateTime(row.startsAt, row.location.timezone)}</p><p className="text-sm text-ink-soft">{say("Dr.")}{" "}{fullName(row.doctor)}, {[row.location.name, row.location.address].filter(Boolean).join(", ")}</p></div>
+                <div className="flex flex-wrap items-center gap-2"><Badge tone={STATUS_TONES[row.status]}>{STATUS_LABELS[row.status]}</Badge>{row.status === "SCHEDULED" && Date.parse(row.startsAt) > now && <Button size="sm" variant="secondary" onClick={() => setCancelling(row)}>Cancel</Button>}</div>
               </li>
             ))}
           </ul>
@@ -58,7 +57,7 @@ function BookDialog({ slug, patientId, onClose }: { slug: string; patientId: str
     <Modal title="Book a visit" onClose={onClose}>
       <QueryView query={query}>
         {(clinic) => (
-          <AppForm initialValues={emptyVisit(clinic)} schema={visitSchema} onSubmit={async ({ doctorId, locationId, startsAt, mode, reason }) => { await book.mutateAsync({ patientId, doctorId, locationId, startsAt, mode, reason }); onClose(); }}>
+          <AppForm initialValues={emptyVisit(clinic)} schema={visitSchema} onSubmit={async ({ doctorId, locationId, startsAt, reason }) => { await book.mutateAsync({ patientId, doctorId, locationId, startsAt, reason }); onClose(); }}>
             {(form) => <><VisitFields clinic={clinic} values={form.values} /><FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={form.isSubmitting}>Book this visit</Button></FormActions></>}
           </AppForm>
         )}

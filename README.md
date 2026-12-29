@@ -4,7 +4,7 @@ A web app for clinic groups with one or more locations. It covers patients, appo
 
 It also includes:
 
-- **For patients:** online booking, a portal, forms and consent, video visits, feedback, reminders
+- **For patients:** online booking, a portal, forms and consent, feedback, reminders by email or by hand on WhatsApp
 - **Clinical:** medicine and allergy warnings, lab orders, body, tooth and gum charts, photos, vaccinations, scores, home exercises, letters
 - **Clinic:** waiting-room screen, waiting list, recalls, stock, dental lab cases, patient import
 - **Money:** estimates, packages, advances, installments, insurance claims, expenses, profit, payroll, card payments
@@ -75,6 +75,6 @@ The app runs on Laravel Forge with Nginx and PM2. Follow the [deployment guide](
 | [Backend guide](docs/backend-guide.md) | Modules, business functions and queries |
 | [Development guide](docs/development-guide.md) | Daily work, adding a feature, migrations and tests |
 | [Deployment guide](docs/deployment-guide.md) | Forge, Nginx, PM2 and backups |
-| [Connections guide](docs/connections-guide.md) | WhatsApp, SMS, card payments, AI, video and lab systems |
+| [Connections guide](docs/connections-guide.md) | Email, WhatsApp by hand, wallets, AI and lab systems |
 | [Security guide](docs/security-guide.md) | Protections in place, and what the clinic must still do |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |

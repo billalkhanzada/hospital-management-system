@@ -80,11 +80,6 @@ This table was generated from the controllers.
 | PATCH | `/api/patients/:id/records/exercise-plans/:recordId/end` | `encounters.update` |
 | GET | `/api/lab-cases` | `encounters.view` |
 | PATCH | `/api/lab-cases/:id` | `encounters.update` |
-| GET | `/api/connections` | `settings.manage` |
-| GET | `/api/connections/addresses` | `settings.manage` |
-| PUT | `/api/connections/:kind` | `settings.manage` |
-| POST | `/api/connections/:kind/test` | `settings.manage` |
-| DELETE | `/api/connections/:kind` | `settings.manage` |
 | GET | `/api/dashboard` | Signed in |
 | GET | `/api/doctors` | `doctors.view` |
 | GET | `/api/doctors/:id` | `doctors.view` |
@@ -133,6 +128,7 @@ This table was generated from the controllers.
 | POST | `/api/follow-ups/recalls` | `followups.manage` |
 | PATCH | `/api/follow-ups/recalls/:id` | `followups.manage` |
 | GET | `/api/follow-ups/messages` | `followups.manage` |
+| POST | `/api/follow-ups/messages/:id/sent` | `followups.manage` |
 | GET | `/api/follow-ups/feedback` | `followups.manage` |
 | GET | `/api/follow-ups/no-show-risk` | `followups.manage` |
 | GET | `/api/patients/:id/forms` | `patients.view` |
@@ -187,10 +183,6 @@ This table was generated from the controllers.
 | POST | `/api/patients/:id/documents` | `patients.documents` |
 | GET | `/api/patients/:id/documents/:documentId` | `patients.documents` |
 | PATCH | `/api/patients/:id/documents/:documentId/archive` | `patients.documents` |
-| POST | `/api/webhooks/stripe/:id` | Public |
-| POST | `/api/webhooks/subscriptions` | Public |
-| POST | `/api/webhooks/messages/:id` | Public |
-| POST | `/api/webhooks/calls/:id` | Public |
 | GET | `/api/patients/:id/plans` | `billing.view` |
 | POST | `/api/patients/:id/plans` | `billing.create` |
 | POST | `/api/patient-plans/:id/use` | `billing.update` |
@@ -203,8 +195,6 @@ This table was generated from the controllers.
 | GET | `/api/platform/plans` | Platform operator |
 | PUT | `/api/platform/plans` | Platform operator |
 | GET | `/api/subscription` | `settings.manage` |
-| POST | `/api/subscription/checkout` | `settings.manage` |
-| POST | `/api/subscription/billing-page` | `settings.manage` |
 | POST | `/api/portal/code` | Public |
 | POST | `/api/portal/login` | Public |
 | POST | `/api/portal/logout` | Public |
@@ -214,13 +204,13 @@ This table was generated from the controllers.
 | POST | `/api/portal/appointments/:id/cancel` | Public |
 | GET | `/api/portal/health` | Public |
 | GET | `/api/portal/invoices` | Public |
-| POST | `/api/portal/invoices/:id/checkout` | Public |
 | POST | `/api/portal/invoices/:id/transfer` | Public |
 | GET | `/api/portal/forms` | Public |
 | POST | `/api/portal/forms/:id` | Public |
 | GET | `/api/patients/:id/family` | `patients.view` |
 | POST | `/api/patients/:id/family` | `patients.update` |
 | DELETE | `/api/patients/:id/family/:relativeId` | `patients.update` |
+| POST | `/api/patients/:id/portal-code` | `patients.update` |
 | GET | `/api/public/clinics/:slug` | Public |
 | GET | `/api/public/clinics/:slug/logo` | Public |
 | GET | `/api/public/clinics/:slug/slots` | Public |

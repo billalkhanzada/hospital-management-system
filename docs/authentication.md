@@ -40,8 +40,8 @@ Each person can turn it on under Profile with an authenticator app. The secret i
 
 Code: `backend/src/modules/portal`. Patients have no password.
 
-1. The patient enters the email or phone that the clinic has on file and receives a 6-digit code.
-2. A code allows five tries. One person can get five codes an hour, and one address ten in 15 minutes. After that the front desk must help, or the patient waits an hour.
+1. The patient enters an email that the clinic has on file and receives a 6-digit code. For a phone number nothing is sent: staff press "Portal code" on the patient's page and send the code by WhatsApp. That code works for 24 hours, and making it is recorded in the activity log.
+2. A code allows five tries and works once. One person can get five codes an hour, and one address ten in 15 minutes. After that the front desk must help, or the patient waits an hour.
 3. The `patient_session` cookie works only for portal routes.
 
 The answer is the same when nobody matches. **Everyone who shares a phone or email appears in the same portal**, which is how family accounts work. Record a separate contact for a patient who wants privacy from relatives.

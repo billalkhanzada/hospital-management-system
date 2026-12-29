@@ -7,15 +7,11 @@ import { sha256 } from "../../common/crypto.js";
 import { conflict, invalid, notFound, unauthorized } from "../../common/errors.js";
 import { inTransaction, prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
-import { AppointmentMode } from "../../generated/prisma/enums.js";
-import { queueMail, queueText } from "../../queues/queue.js";
-import { choice, optionalText, requiredId, requiredInstant, requiredText } from "../../validators/fields.js";
+import { queueMail } from "../../queues/queue.js";
+import { optionalText, requiredId, requiredInstant, requiredText } from "../../validators/fields.js";
 import { positiveMoney } from "../billing/billing.schemas.js";
-import { findConnection } from "../connections/connections.operations.js";
 import { completeForm, listOpenForms, type CompleteFormInput } from "../forms/forms.operations.js";
-import { videoLink } from "../messages/appointment-messages.js";
 import { createNotification, findRecipients } from "../notifications/notifications.repository.js";
-import { startCheckout } from "../payments-online/checkout.operations.js";
 import { getActivePatient } from "../patients/patients.operations.js";
 import { bookOnline, cancelAsPatient, findBookableClinic } from "../public/public.operations.js";
 import { findPatientsByContact, openPortalSession, type PortalContext } from "./portal-session.js";
@@ -23,18 +19,23 @@ import { findPatientsByContact, openPortalSession, type PortalContext } from "./
 const contact = Yup.string().trim().lowercase().max(190).matches(/^([^\s@]+@[^\s@]+\.[^\s@]+|\+?[0-9 ()-]{9,20})$/, "Enter an email address or phone number").required("Email or phone is required");
 export const codeSchema = Yup.object({ clinic: requiredText("Clinic", 80), contact });
 export const loginSchema = codeSchema.shape({ code: Yup.string().trim().matches(/^\d{6}$/, "Enter the 6 digits").required("Code is required") });
-export const portalBookingSchema = Yup.object({ patientId: requiredId("Patient"), doctorId: requiredId("Doctor"), locationId: requiredId("Location"), startsAt: requiredInstant("Time"), mode: choice(AppointmentMode, "Visit type").default("IN_PERSON"), reason: optionalText("Reason", 255) });
+export const portalBookingSchema = Yup.object({ patientId: requiredId("Patient"), doctorId: requiredId("Doctor"), locationId: requiredId("Location"), startsAt: requiredInstant("Time"), reason: optionalText("Reason", 255) });
 export const transferSchema = Yup.object({ amount: positiveMoney, reference: requiredText("Transaction number", 100) });
 
 const CODE_MINUTES = 10;
+const STAFF_CODE_HOURS = 24;
 const MAX_ATTEMPTS = 5;
 const MAX_CODES_PER_HOUR = 5;
 // One number always looks the same, however it was typed.
 const normalize = (value: string): string => (value.includes("@") ? value : value.replace(/\D/g, "").slice(-10));
 const hashCode = (accountId: string, code: string): string => sha256(`${accountId}:${code}`);
 
-// Sends a sign-in code to a registered contact. Unknown contacts get the same answer.
+const createCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, "0");
+
+// Emails a sign-in code to a registered address. Unknown contacts get the same answer.
+// Codes for phone numbers come from staff, who send them by WhatsApp.
 export const sendCode = async (input: Yup.InferType<typeof codeSchema>): Promise<void> => {
+  if (!input.contact.includes("@")) return;
   const clinic = await prisma.organization.findUnique({ where: { slug: input.clinic }, select: { id: true, name: true, status: true } });
   if (!clinic || clinic.status === "SUSPENDED") return;
   if (!(await findPatientsByContact(clinic.id, input.contact)).length) return;
@@ -43,11 +44,21 @@ export const sendCode = async (input: Yup.InferType<typeof codeSchema>): Promise
   // A few codes an hour for each person, from any address. This stops guessing and message floods.
   const isNewHour = !account.codesSince || Date.now() - account.codesSince.getTime() > 3_600_000;
   if (!isNewHour && account.codesSent >= MAX_CODES_PER_HOUR) return;
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const code = createCode();
   await prisma.patientAccount.update({ where: { id: account.id }, data: { codeHash: hashCode(account.id, code), codeExpiresAt: new Date(Date.now() + CODE_MINUTES * 60_000), codeAttempts: 0, codesSent: isNewHour ? 1 : { increment: 1 }, codesSince: isNewHour ? new Date() : undefined } });
   const text = `${code} is your ${clinic.name} sign-in code. It works for ${CODE_MINUTES} minutes. Never share it with anyone.`;
-  if (key.includes("@")) await queueMail({ to: key, subject: "Your sign-in code", text });
-  else await queueText({ organizationId: clinic.id, to: input.contact, text });
+  await queueMail({ to: key, subject: "Your sign-in code", text });
+};
+
+// Creates a code for the patient's phone number. It is shown to staff once.
+export const createStaffCode = async (auth: AuthContext, patientId: string): Promise<{ code: string; hours: number }> => {
+  const patient = await getActivePatient(auth, patientId);
+  const contact = normalize(patient.phone);
+  const account = await prisma.patientAccount.upsert({ where: { organizationId_contact: { organizationId: auth.organizationId, contact } }, create: { organizationId: auth.organizationId, contact }, update: {} });
+  const code = createCode();
+  await prisma.patientAccount.update({ where: { id: account.id }, data: { codeHash: hashCode(account.id, code), codeExpiresAt: new Date(Date.now() + STAFF_CODE_HOURS * 3_600_000), codeAttempts: 0 } });
+  await writeAudit(prisma, auth, "portal.code_created", "Patient", patientId);
+  return { code, hours: STAFF_CODE_HOURS };
 };
 
 // Exchanges a code for a session. Each code works once and allows five tries.
@@ -64,21 +75,19 @@ export const signIn = async (input: Yup.InferType<typeof loginSchema>, response:
 };
 
 export const getPortalHome = async (portal: PortalContext) => {
-  const [clinic, patients, stripe] = await Promise.all([
-    prisma.organization.findUniqueOrThrow({ where: { id: portal.organizationId }, select: { name: true, slug: true, brandColor: true, currency: true, onlineBookingOn: true, videoBaseUrl: true, transferDetails: true, phone: true } }),
-    prisma.patient.findMany({ where: { id: { in: portal.patientIds } }, select: { id: true, firstName: true, lastName: true, patientNumber: true, dateOfBirth: true }, orderBy: { dateOfBirth: "asc" } }), findConnection(portal.organizationId, "STRIPE"),
+  const [clinic, patients] = await Promise.all([
+    prisma.organization.findUniqueOrThrow({ where: { id: portal.organizationId }, select: { name: true, slug: true, brandColor: true, currency: true, onlineBookingOn: true, transferDetails: true, phone: true } }),
+    prisma.patient.findMany({ where: { id: { in: portal.patientIds } }, select: { id: true, firstName: true, lastName: true, patientNumber: true, dateOfBirth: true }, orderBy: { dateOfBirth: "asc" } }),
   ]);
-  const { videoBaseUrl, ...rest } = clinic;
-  return { clinic: { ...rest, hasVideo: Boolean(videoBaseUrl), canPayByCard: Boolean(stripe) }, patients };
+  return { clinic, patients };
 };
 
 const doctorName = { select: { user: { select: { firstName: true, lastName: true } } } } as const;
 const mine = (portal: PortalContext) => ({ patientId: { in: portal.patientIds } });
 
 export const listAppointments = async (portal: PortalContext) => {
-  const { videoBaseUrl } = await prisma.organization.findUniqueOrThrow({ where: { id: portal.organizationId }, select: { videoBaseUrl: true } });
-  const rows = await prisma.appointment.findMany({ where: mine(portal), orderBy: { startsAt: "desc" }, take: 100, select: { id: true, patientId: true, status: true, startsAt: true, mode: true, videoRoom: true, doctor: doctorName, location: { select: { name: true, address: true, timezone: true } } } });
-  return rows.map(({ videoRoom, doctor, ...row }) => ({ ...row, doctor: doctor.user, videoLink: ["SCHEDULED", "CHECKED_IN", "IN_PROGRESS"].includes(row.status) ? videoLink(videoBaseUrl, videoRoom) : null }));
+  const rows = await prisma.appointment.findMany({ where: mine(portal), orderBy: { startsAt: "desc" }, take: 100, select: { id: true, patientId: true, status: true, startsAt: true, doctor: doctorName, location: { select: { name: true, address: true, timezone: true } } } });
+  return rows.map(({ doctor, ...row }) => ({ ...row, doctor: doctor.user }));
 };
 
 const assertMine = (portal: PortalContext, patientId: string): void => {
@@ -118,11 +127,6 @@ const findOpenInvoice = async (portal: PortalContext, id: string) => {
   const invoice = await prisma.invoice.findFirst({ where: { id, ...mine(portal), status: { in: ["ISSUED", "PARTIALLY_PAID"] } } });
   if (!invoice) throw notFound("Open invoice");
   return invoice;
-};
-
-export const payByCard = async (portal: PortalContext, id: string) => {
-  await findOpenInvoice(portal, id);
-  return startCheckout(portal.organizationId, id);
 };
 
 // Tells the clinic about a JazzCash, Easypaisa or bank transfer. It counts only after staff confirm it.

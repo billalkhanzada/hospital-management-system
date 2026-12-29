@@ -34,7 +34,7 @@ const addDocumentation = (app: NestExpressApplication): void => {
 };
 
 const start = async (): Promise<void> => {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ["error", "warn", "log"], rawBody: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ["error", "warn", "log"] });
   app.useBodyParser("text", { type: ["text/plain", "application/hl7-v2"], limit: "1mb" });
   app.useBodyParser("json", { limit: "1mb" });
   app.setGlobalPrefix("api");

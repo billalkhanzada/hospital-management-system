@@ -5,13 +5,14 @@ import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
 import { CheckboxField, FormActions, SelectField } from "@/components/forms/fields";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonAnchor } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Facts, Panel } from "@/components/ui/panel";
 import { EmptyState, QueryView } from "@/components/ui/states";
 import { KEYS } from "@/constants/query-keys";
-import { useActiveLocation, usePermissions } from "@/features/auth/hooks";
+import { useActiveLocation, useCurrentUser, usePermissions } from "@/features/auth/hooks";
 import { useActiveItems } from "@/features/catalogs/hooks";
+import { WhatsappLink } from "@/features/follow-ups/components/whatsapp";
 import { showAnswer } from "@/features/specialty-forms/answers";
 import { useSave } from "@/hooks/use-save";
 import { useText } from "@/i18n/use-text";
@@ -19,11 +20,13 @@ import { toast } from "@/stores/toast-store";
 import { formatDateTime, formatDay } from "@/utils/format";
 import { chosen } from "@/utils/validation";
 import { cancelForm, fetchFilledForm, fetchSentForms, sendForm } from "../service";
+import type { Patient } from "../types";
 
 const LABELS = { SENT: "Waiting for the patient", COMPLETED: "Done", CANCELLED: "Cancelled" } as const;
 
 // Intake and consent forms sent to one patient.
-export function PatientForms({ patientId, isArchived }: { patientId: string; isArchived: boolean }) {
+export function PatientForms({ patient, isArchived }: { patient: Patient; isArchived: boolean }) {
+  const patientId = patient.id;
   const { can } = usePermissions();
   const [isSending, setIsSending] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -43,31 +46,33 @@ export function PatientForms({ patientId, isArchived }: { patientId: string; isA
           </ul>
         )}
       </QueryView>
-      {isSending && <SendDialog patientId={patientId} onClose={() => setIsSending(false)} />}
+      {isSending && <SendDialog patient={patient} onClose={() => setIsSending(false)} />}
       {openId && <FilledFormDialog id={openId} onClose={() => setOpenId(null)} />}
     </Panel>
   );
 }
 
-function SendDialog({ patientId, onClose }: { patientId: string; onClose: () => void }) {
+function SendDialog({ patient, onClose }: { patient: Patient; onClose: () => void }) {
   const { say } = useText();
-  const [link, setLink] = useState<string | null>(null);
+  const { organization } = useCurrentUser();
+  const [ready, setReady] = useState<{ link: string; messageId: string | null } | null>(null);
   const templates = useActiveItems("form-templates");
   const send = useSave({ save: sendForm, refresh: [KEYS.patientForms], success: "Form ready", showError: false });
+  const link = ready?.link;
   const copy = (): void => { if (link) void navigator.clipboard.writeText(link).then(() => toast.success("Link copied")).catch(() => toast.error("Copying is blocked. Select the link and copy it.")); };
   if (link) {
     return (
       <Modal title="Form ready" onClose={onClose} width="sm">
         <p>{say("The patient can use this private link for 14 days. You can also open it on a tablet at the front desk.")}</p>
         <p data-testid="form-link" className="my-4 rounded-control bg-canvas px-3 py-2 text-sm break-all select-all" dir="ltr">{link}</p>
-        <FormActions><Button variant="secondary" onClick={copy}>Copy link</Button><a href={link} target="_blank" rel="noopener noreferrer" className="grid h-10 place-items-center rounded-control bg-brand px-4 text-sm font-semibold text-on-brand">{say("Open form")}</a></FormActions>
+        <FormActions><Button variant="secondary" onClick={copy}>Copy link</Button><ButtonAnchor variant="secondary" href={link}>Open form</ButtonAnchor><WhatsappLink phone={patient.phone} messageId={ready.messageId} text={`Hello ${patient.firstName},\nplease fill in this form for ${organization.name}: ${link}`} /></FormActions>
       </Modal>
     );
   }
   return (
     <Modal title="Send a form" onClose={onClose} width="sm">
-      <AppForm initialValues={{ templateId: "", sendMessage: true }} schema={Yup.object({ templateId: chosen("Form") })} onSubmit={async (values) => setLink((await send.mutateAsync({ patientId, ...values })).link)}>
-        {(form) => <><SelectField name="templateId" label="Form" required placeholder="Choose" options={templates.map((item) => ({ value: item.id, label: item.name }))} /><CheckboxField name="sendMessage" label="Send the link to the patient" hint="By the message way in the patient's profile" /><FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={form.isSubmitting}>Create link</Button></FormActions></>}
+      <AppForm initialValues={{ templateId: "", sendMessage: true }} schema={Yup.object({ templateId: chosen("Form") })} onSubmit={async (values) => setReady(await send.mutateAsync({ patientId: patient.id, ...values }))}>
+        {(form) => <><SelectField name="templateId" label="Form" required placeholder="Choose" options={templates.map((item) => ({ value: item.id, label: item.name }))} /><CheckboxField name="sendMessage" label="Send the link to the patient" hint="By email, or by you on WhatsApp" /><FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={form.isSubmitting}>Create link</Button></FormActions></>}
       </AppForm>
     </Modal>
   );

@@ -13,7 +13,7 @@ const addClinicOptions = async ({ organizationId, locations, adminId }: Context)
   await prisma.organization.update({
     where: { id: organizationId },
     data: {
-      planKey: "standard", onlineBookingOn: true, feedbackOn: true, phone: "+92 21 0000 0000", email: "hello@demo.test", address: "12 Example Road, Karachi", videoBaseUrl: "https://video.example.com", taxNumber: "DEMO-NTN", about: "A demo clinic for family medicine, teeth, skin and physiotherapy.",
+      planKey: "standard", onlineBookingOn: true, feedbackOn: true, phone: "+92 21 0000 0000", email: "hello@demo.test", address: "12 Example Road, Karachi", taxNumber: "DEMO-NTN", about: "A demo clinic for family medicine, teeth, skin and physiotherapy.",
       bookingNotice: "Please come 10 minutes early.", transferDetails: "JazzCash or Easypaisa: 0300 0000000 (demo, do not send money)",
     },
   });

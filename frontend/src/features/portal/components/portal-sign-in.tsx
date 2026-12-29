@@ -32,7 +32,7 @@ export function PortalSignIn() {
         <h1 className="text-2xl font-bold tracking-tight">{say("Patient portal")}</h1>
         {sentTo ? (
           <>
-            <p className="mt-1 mb-6 text-ink-soft">{say("If this contact is registered, a code is on its way to")} <span dir="ltr">{sentTo.contact}</span></p>
+            <p className="mt-1 mb-6 text-ink-soft">{say(sentTo.contact.includes("@") ? "If this contact is registered, a code is on its way to" : "Enter the code that the clinic sent you on WhatsApp for")} <span dir="ltr">{sentTo.contact}</span></p>
             <AppForm key="code" initialValues={{ code: "" }} schema={codeSchema} onSubmit={async ({ code }) => { await signInWithCode({ ...sentTo, code }); await queryClient.resetQueries({ queryKey: [KEYS.portal] }); }}>
               {(form) => <><TextField name="code" label="6-digit code" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} /><Button type="submit" isLoading={form.isSubmitting} className="w-full">Sign in</Button><Button variant="quiet" className="w-full" onClick={() => setSentTo(null)}>Use another contact</Button></>}
             </AppForm>
@@ -41,7 +41,7 @@ export function PortalSignIn() {
           <>
             <p className="mt-1 mb-6 text-ink-soft">{say("See your appointments, medicines, results and bills.")}</p>
             <AppForm key={`contact-${clinic}`} initialValues={{ clinic, contact: "" }} schema={contactSchema} onSubmit={async (values) => { await requestCode(values); setPortalClinic(values.clinic); setSentTo(values); }}>
-              {(form) => <>{!clinic && <TextField name="clinic" label="Clinic code" required hint="It is at the end of the clinic's web page address" />}<TextField name="contact" label="Email or phone" required hint="The one you gave to the clinic" autoComplete="username" /><Button type="submit" isLoading={form.isSubmitting} className="w-full">Send me a code</Button></>}
+              {(form) => <>{!clinic && <TextField name="clinic" label="Clinic code" required hint="It is at the end of the clinic's web page address" />}<TextField name="contact" label="Email or phone" required hint="We email you a code. For a phone number, ask the clinic to send you one on WhatsApp." autoComplete="username" /><Button type="submit" isLoading={form.isSubmitting} className="w-full">Continue</Button></>}
             </AppForm>
           </>
         )}

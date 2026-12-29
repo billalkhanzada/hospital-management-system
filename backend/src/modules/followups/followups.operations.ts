@@ -20,7 +20,7 @@ export const waitlistSchema = Yup.object({
 });
 export const recallSchema = Yup.object({ patientId: requiredId("Patient"), locationId: requiredId("Location"), reason: requiredText("Reason", 150), dueOn: requiredDate("Due date") });
 export const placeSchema = Yup.object({ locationId: optionalId("Location") });
-export const messageQuerySchema = Yup.object({ ...pageFields, patientId: optionalId("Patient"), status: choice(MessageStatus, "Status") });
+export const messageQuerySchema = Yup.object({ ...pageFields, patientId: optionalId("Patient"), appointmentId: optionalId("Appointment"), status: choice(MessageStatus, "Status") });
 export const pageSchema = Yup.object(pageFields);
 
 const person = { select: { id: true, firstName: true, lastName: true, patientNumber: true, phone: true } } as const;

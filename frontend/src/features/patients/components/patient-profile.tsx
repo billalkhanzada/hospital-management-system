@@ -23,6 +23,7 @@ import { PatientCharts } from "@/features/charts/components/patient-charts";
 import { EncounterTable } from "@/features/encounters/components/encounter-table";
 import { fetchEncounters } from "@/features/encounters/service";
 import { PatientMoney } from "@/features/finance/components/patient-money";
+import { WhatsappDialog } from "@/features/follow-ups/components/whatsapp";
 import { useSave } from "@/hooks/use-save";
 import type { Permission } from "@/types/api";
 import { ageFrom, formatDay, fullName } from "@/utils/format";
@@ -49,7 +50,7 @@ function Profile({ patient }: { patient: Patient }) {
   const { say } = useText();
   const { can } = usePermissions();
   const [tab, setTab] = useState<TabId>("overview");
-  const [dialog, setDialog] = useState<"edit" | "book" | "archive" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "book" | "archive" | "whatsapp" | null>(null);
   const isArchived = Boolean(patient.archivedAt);
   const archive = useSave({ save: setArchived, refresh: [KEYS.patients, KEYS.dashboard], success: isArchived ? "Patient restored" : "Patient archived" });
   const close = (): void => setDialog(null);
@@ -62,6 +63,7 @@ function Profile({ patient }: { patient: Patient }) {
         actions={
           <>
             {can("patients.archive") && <Button variant="quiet" onClick={() => setDialog("archive")}>{isArchived ? "Restore" : "Archive"}</Button>}
+            {patient.messageChannel !== "NONE" && !isArchived && <Button variant="secondary" onClick={() => setDialog("whatsapp")}>WhatsApp</Button>}
             {can("patients.update") && !isArchived && <Button variant="secondary" onClick={() => setDialog("edit")}>Edit</Button>}
             {can("appointments.create") && !isArchived && <Button onClick={() => setDialog("book")}>Book appointment</Button>}
           </>
@@ -73,7 +75,7 @@ function Profile({ patient }: { patient: Patient }) {
         {tab === "history" && <PatientHistory patientId={patient.id} isArchived={isArchived} />}
         {tab === "charts" && <PatientCharts patientId={patient.id} isArchived={isArchived} />}
         {tab === "care" && <CareTab patient={patient} isArchived={isArchived} />}
-        {tab === "forms" && <PatientForms patientId={patient.id} isArchived={isArchived} />}
+        {tab === "forms" && <PatientForms patient={patient} isArchived={isArchived} />}
         {tab === "appointments" && <AppointmentHistory patientId={patient.id} />}
         {tab === "visits" && <VisitHistory patientId={patient.id} />}
         {tab === "documents" && <PatientDocuments patientId={patient.id} isArchived={isArchived} />}
@@ -81,6 +83,7 @@ function Profile({ patient }: { patient: Patient }) {
       </Tabs>
       {dialog === "edit" && <PatientFormDialog patient={patient} onClose={close} />}
       {dialog === "book" && <BookingDialog patient={patient} onClose={close} />}
+      {dialog === "whatsapp" && <WhatsappDialog patient={patient} text={`Hello ${patient.firstName},\n`} onClose={close} />}
       {dialog === "archive" && (
         <ConfirmDialog title={isArchived ? "Restore this patient?" : "Archive this patient?"} confirmLabel={isArchived ? "Restore patient" : "Archive patient"} isDanger={!isArchived} isLoading={archive.isPending} onClose={close} onConfirm={() => archive.mutate({ id: patient.id, archived: !isArchived }, { onSuccess: close })}>
           {isArchived ? "The patient returns to the patient list and can be booked again." : "The patient leaves the patient list and cannot be booked. All records are kept."}
@@ -96,7 +99,7 @@ function Overview({ patient, isArchived }: { patient: Patient; isArchived: boole
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
       <Panel title="Contact"><Facts items={[["Phone", patient.phone], ["Email", patient.email], ["Address", [patient.address, patient.city].filter(Boolean).join(", ")], ["Home location", patient.location.name], ["Date of birth", formatDay(patient.dateOfBirth)], ["Blood group", patient.bloodGroup], ["Messages", `${say(CHANNEL_LABELS[patient.messageChannel])}, ${say(LANGUAGE_LABELS[patient.language])}`]]} /></Panel>
       <Panel title="Emergency contact"><Facts items={[["Name", patient.emergencyName], ["Relationship", patient.emergencyRelation], ["Phone", patient.emergencyPhone]]} /></Panel>
-      <PatientSummary patientId={patient.id} /><FamilyPanel patientId={patient.id} isArchived={isArchived} />
+      <PatientSummary patientId={patient.id} /><FamilyPanel patient={patient} isArchived={isArchived} />
       <Panel title="Front desk notes"><p className="whitespace-pre-line">{patient.notes || <span className="text-ink-faint">{say("No notes")}</span>}</p></Panel>
     </div>
   );

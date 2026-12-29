@@ -23,7 +23,7 @@ export const clinicQuerySchema = Yup.object({ ...pageFields, search: optionalTex
 export const clinicSchema = Yup.object({ status: choice(OrganizationStatus, "Status").required("Status is required"), planKey: optionalText("Plan", 40), trialEndsOn: optionalDate("Trial end").when("status", { is: "TRIAL", then: (schema) => schema.required("Trial end is required") }) });
 export const planSchema = Yup.object({
   key: Yup.string().trim().lowercase().matches(/^[a-z0-9-]{2,40}$/, "Use letters, numbers or dashes").required("Key is required"), name: requiredText("Name", 80), monthlyPrice: money("Price"), currency: Yup.string().uppercase().oneOf(currencies, "Choose a valid currency").required("Currency is required"),
-  maxStaff: requiredNumber("Staff accounts", 1, 10_000).integer(), maxLocations: requiredNumber("Locations", 1, 1000).integer(), stripePriceId: optionalText("Stripe price", 80), isActive: Yup.boolean().default(true),
+  maxStaff: requiredNumber("Staff accounts", 1, 10_000).integer(), maxLocations: requiredNumber("Locations", 1, 1000).integer(), isActive: Yup.boolean().default(true),
 });
 
 const toSlug = (name: string): string => `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "clinic"}-${Date.now().toString(36)}`;

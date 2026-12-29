@@ -1,6 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import * as Yup from "yup";
 import { SelectField, TextField } from "@/components/forms/fields";
@@ -25,6 +26,7 @@ import type { PatientRef } from "@/types/api";
 import { addDays, formatDateTime, formatDay, fullName, humanize, localDay } from "@/utils/format";
 import { chosen, optional, required } from "@/utils/validation";
 import * as service from "../service";
+import { WhatsappLink } from "./whatsapp";
 
 const TABS = [{ id: "risk", label: "Likely no-shows" }, { id: "waitlist", label: "Waitlist" }, { id: "recalls", label: "Recalls" }, { id: "messages", label: "Messages" }, { id: "feedback", label: "Feedback" }] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -33,7 +35,8 @@ const patientLink = (patient: PatientRef & { phone?: string }) => <><Link href={
 
 // Keeping in touch with patients: who may not come, who waits and who is due.
 export function FollowUpsScreen() {
-  const [tab, setTab] = useState<TabId>("risk");
+  const wanted = useSearchParams().get("tab");
+  const [tab, setTab] = useState<TabId>(TABS.find((item) => item.id === wanted)?.id ?? "risk");
   return (
     <>
       <PageHeader title="Follow-ups" />
@@ -117,15 +120,18 @@ function Recalls() {
 }
 
 function Messages() {
+  const { say } = useText();
   const { timezone } = useActiveLocation();
   const { filters, setFilter, setPage } = useFilters({ status: "" });
   const query = useQuery({ queryKey: [KEYS.followUps, "messages", filters], queryFn: () => service.fetchMessages(filters) });
   const columns: Column<service.Message>[] = [
-    { label: "Patient", hideLabelOnMobile: true, render: (row) => (row.patient ? patientLink(row.patient) : "-") }, { label: "Message", render: (row) => <><span className="font-semibold">{row.subject}</span>{row.error && <span className="block text-sm text-ink-soft">{row.error}</span>}</> }, { label: "By", render: (row) => (row.channel === "SMS" ? "SMS" : row.channel === "WHATSAPP" ? "WhatsApp" : humanize(row.channel)) },
+    { label: "Patient", hideLabelOnMobile: true, render: (row) => (row.patient ? patientLink(row.patient) : "-") }, { label: "Message", render: (row) => <><span className="font-semibold">{row.subject}</span>{row.error && <span className="block text-sm text-ink-soft">{row.error}</span>}</> }, { label: "By", render: (row) => (row.channel === "WHATSAPP" ? "WhatsApp" : humanize(row.channel)) },
     { label: "Created", render: (row) => formatDateTime(row.createdAt, timezone) }, { label: "Status", render: (row) => <Badge tone={service.MESSAGE_TONES[row.status]}>{service.MESSAGE_LABELS[row.status]}</Badge> },
+    { label: "Send", align: "right", render: (row) => (row.channel === "WHATSAPP" && row.patient && ["TO_SEND", "SENT"].includes(row.status) ? <WhatsappLink size="sm" variant={row.status === "SENT" ? "secondary" : "primary"} phone={row.recipient} text={row.body} messageId={row.status === "TO_SEND" ? row.id : null} label={row.status === "SENT" ? "Send again" : "Send on WhatsApp"} name={`Send ${row.subject} to ${fullName(row.patient)} on WhatsApp`} /> : "-") },
   ];
   return (
     <>
+      <p className="mb-4 text-sm text-ink-soft">{say("Email goes out by itself. WhatsApp messages wait here until you send them. A message counts as sent when you open it.")}</p>
       <Select aria-label="Status" value={filters.status} onChange={(event) => setFilter({ status: event.target.value })} options={toOptions(service.MESSAGE_LABELS)} placeholder="Any status" className="mb-4 sm:w-44" />
       <Panel flush><QueryView query={query} isEmpty={(data) => !data.items.length} empty={<EmptyState title="No messages yet" />}>{(data) => <><DataTable caption="Messages" rows={data.items} columns={columns} rowKey={(row) => row.id} /><Pagination data={data} onPage={setPage} /></>}</QueryView></Panel>
     </>

@@ -23,7 +23,7 @@ export const messageAboutAppointment = async (id: string, kind: Kind): Promise<v
     where: { id },
     include: {
       patient: { select: { ...recipientSelect, language: true } }, doctor: { select: { user: { select: { firstName: true, lastName: true } } } }, location: { select: { name: true, address: true, timezone: true } },
-      organization: { select: { name: true, videoBaseUrl: true } },
+      organization: { select: { name: true } },
     },
   });
   const { patient, location, organization } = item;
@@ -33,18 +33,15 @@ export const messageAboutAppointment = async (id: string, kind: Kind): Promise<v
   const when = formatWhen(item.startsAt, location.timezone, patient.language);
   const isActive = kind !== "cancellation";
   const link = isActive ? await createAccessLink(prisma, item.organizationId, "APPOINTMENT", id, Math.max(1, Math.ceil((item.endsAt.getTime() - Date.now()) / DAY) + 1)) : null;
-  const video = isActive && item.mode === "VIDEO" ? videoLink(organization.videoBaseUrl, item.videoRoom) : null;
   const lines = [
     say(`Hello ${patient.firstName},`, `السلام علیکم ${patient.firstName}،`),
-    `${INTROS[kind][index]}: ${when}, ${doctor}, ${item.mode === "VIDEO" ? say("video visit", "ویڈیو ملاقات") : [location.name, location.address].filter(Boolean).join(", ")}.`,
-    video && `${say("Join the video visit", "ویڈیو ملاقات میں شامل ہوں")}: ${video}`,
+    `${INTROS[kind][index]}: ${when}, ${doctor}, ${[location.name, location.address].filter(Boolean).join(", ")}.`,
     link && `${say("See or cancel it here", "یہاں دیکھیں یا منسوخ کریں")}: ${link}`,
     organization.name,
   ];
-  await messagePatient(item.organizationId, patient, { kind, subject: SUBJECTS[kind][index] as string, body: lines.filter(Boolean).join("\n\n") });
+  // An older message that nobody sent yet would now be wrong.
+  await prisma.message.updateMany({ where: { appointmentId: id, status: "TO_SEND" }, data: { status: "SKIPPED", error: "A newer message replaced this one." } });
+  await messagePatient(item.organizationId, patient, { kind, appointmentId: id, subject: SUBJECTS[kind][index] as string, body: lines.filter(Boolean).join("\n\n") });
 };
-
-// Builds the address of a video room. Room names cannot be guessed.
-export const videoLink = (baseUrl: string | null, room: string | null): string | null => (baseUrl && room ? `${baseUrl.replace(/\/$/, "")}/${room}` : null);
 
 export const bookingAddress = (slug: string): string => `${env.WEB_ORIGIN}/c/${slug}`;

@@ -8,12 +8,11 @@ import { nextNumber } from "../../common/sequence.js";
 import { addDays, dateOnly, dateRange, today } from "../../common/time.js";
 import { env } from "../../config/env.js";
 import { inTransaction, prisma } from "../../database/prisma.js";
-import { AppointmentMode, Gender } from "../../generated/prisma/enums.js";
+import { Gender } from "../../generated/prisma/enums.js";
 import { choice, optionalEmail, optionalText, requiredDate, requiredId, requiredInstant, requiredNumber, requiredPhone, requiredText } from "../../validators/fields.js";
 import { cancelAppointment, createAppointment } from "../appointments/appointments.operations.js";
 import { getAvailability } from "../appointments/availability.operations.js";
 import { isClosed } from "../auth/session.operations.js";
-import { videoLink } from "../messages/appointment-messages.js";
 import { toIdentityKey } from "../patients/patients.operations.js";
 
 const MAX_DAYS_AHEAD = 90;
@@ -21,7 +20,7 @@ const MAX_OPEN_BOOKINGS = 3;
 
 export const slotsSchema = Yup.object({ doctorId: requiredId("Doctor"), locationId: requiredId("Location"), date: requiredDate("Date") });
 export const bookingSchema = Yup.object({
-  doctorId: requiredId("Doctor"), locationId: requiredId("Location"), startsAt: requiredInstant("Time"), mode: choice(AppointmentMode, "Visit type").default("IN_PERSON"), reason: optionalText("Reason", 255),
+  doctorId: requiredId("Doctor"), locationId: requiredId("Location"), startsAt: requiredInstant("Time"), reason: optionalText("Reason", 255),
   firstName: requiredText("First name", 80), lastName: requiredText("Last name", 80), gender: choice(Gender, "Gender").required("Gender is required"), phone: requiredPhone, email: optionalEmail,
   dateOfBirth: requiredDate("Date of birth").test("past", "Date of birth must be in the past", (value) => !value || (value <= new Date().toISOString().slice(0, 10) && value >= "1900-01-01")),
 });
@@ -58,7 +57,7 @@ export const getClinicPage = async (slug: string) => {
   ]);
   return {
     name: clinic.name, slug: clinic.slug, about: clinic.about, phone: clinic.phone, email: clinic.email, brandColor: clinic.brandColor, currency: clinic.currency, bookingNotice: clinic.bookingNotice, isBookingOpen: isBookingOpen(clinic),
-    hasLogo: Boolean(clinic.logoStoredName), hasVideo: Boolean(clinic.videoBaseUrl), locations, doctors,
+    hasLogo: Boolean(clinic.logoStoredName), locations, doctors,
   };
 };
 
@@ -78,7 +77,7 @@ export const listSlots = async (clinic: { id: string; timezone: string }, query:
   return { slots, timezone, isWorkingDay };
 };
 
-type Visit = { doctorId: string; locationId: string; startsAt: Date; mode: "IN_PERSON" | "VIDEO"; reason?: string | null };
+type Visit = { doctorId: string; locationId: string; startsAt: Date; reason?: string | null };
 
 // Accepts only a time that is shown as free, and returns the length of the visit.
 const assertFree = async (clinic: { id: string; timezone: string }, visit: Visit): Promise<number | null> => {
@@ -97,8 +96,8 @@ export const bookOnline = async (clinic: { id: string; timezone: string }, patie
   if (open >= MAX_OPEN_BOOKINGS) throw conflict("You already have several online bookings. Please call the clinic to add another.");
   const minutes = await assertFree(clinic, visit);
   const { slotMinutes } = await prisma.organization.findUniqueOrThrow({ where: { id: clinic.id }, select: { slotMinutes: true } });
-  const { doctorId, locationId, startsAt, mode, reason } = visit;
-  return createAppointment(auth, { doctorId, locationId, startsAt, mode, reason, patientId, duration: minutes ?? slotMinutes, type: "CONSULTATION" }, source);
+  const { doctorId, locationId, startsAt, reason } = visit;
+  return createAppointment(auth, { doctorId, locationId, startsAt, reason, patientId, duration: minutes ?? slotMinutes, type: "CONSULTATION" }, source);
 };
 
 type BookingInput = Yup.InferType<typeof bookingSchema>;
@@ -131,10 +130,10 @@ export const openAppointment = async (token: string | undefined) => {
   const { referenceId } = await openAccessLink(prisma, "APPOINTMENT", token);
   const item = await prisma.appointment.findUniqueOrThrow({
     where: { id: referenceId },
-    select: { status: true, startsAt: true, mode: true, videoRoom: true, patient: { select: { firstName: true } }, doctor: { select: { user: { select: { firstName: true, lastName: true } } } }, location: { select: { name: true, address: true, phone: true, timezone: true } }, organization: { select: { name: true, brandColor: true, videoBaseUrl: true } } },
+    select: { status: true, startsAt: true, patient: { select: { firstName: true } }, doctor: { select: { user: { select: { firstName: true, lastName: true } } } }, location: { select: { name: true, address: true, phone: true, timezone: true } }, organization: { select: { name: true, brandColor: true } } },
   });
-  const { videoRoom, organization, doctor, ...rest } = item;
-  return { ...rest, doctor: doctor.user, clinic: { name: organization.name, brandColor: organization.brandColor }, videoLink: item.status === "SCHEDULED" || item.status === "CHECKED_IN" || item.status === "IN_PROGRESS" ? videoLink(organization.videoBaseUrl, videoRoom) : null };
+  const { organization, doctor, ...rest } = item;
+  return { ...rest, doctor: doctor.user, clinic: { name: organization.name, brandColor: organization.brandColor } };
 };
 
 export const cancelByLink = async (token: string | undefined): Promise<void> => {

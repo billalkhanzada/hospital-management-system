@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { FamilyController, PortalController, PortalLoginController } from "./portal.controller.js";
+import { FamilyController, PortalCodeController, PortalController, PortalLoginController } from "./portal.controller.js";
 
-@Module({ controllers: [FamilyController, PortalController, PortalLoginController] })
+@Module({ controllers: [FamilyController, PortalCodeController, PortalController, PortalLoginController] })
 export class PortalModule {}

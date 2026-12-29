@@ -37,7 +37,7 @@ export const getForm = async (auth: AuthContext, id: string) => {
 };
 
 // Gives a patient a form. The link also works on a tablet at the front desk.
-export const sendForm = async (auth: AuthContext, patientId: string, input: Yup.InferType<typeof sendFormSchema>): Promise<{ id: string; link: string }> => {
+export const sendForm = async (auth: AuthContext, patientId: string, input: Yup.InferType<typeof sendFormSchema>): Promise<{ id: string; link: string; messageId: string | null }> => {
   await getActivePatient(auth, patientId);
   const template = await prisma.formTemplate.findFirst({ where: { id: input.templateId, organizationId: auth.organizationId, isActive: true } });
   if (!template) throw invalid("Choose a listed form.", { templateId: "Choose a listed form" });
@@ -45,11 +45,12 @@ export const sendForm = async (auth: AuthContext, patientId: string, input: Yup.
   const form = await prisma.patientForm.create({ data: { organizationId: auth.organizationId, patientId, templateId: template.id, name, kind, body, fields: fields as Prisma.InputJsonValue, sentById: auth.userId } });
   const link = await createAccessLink(prisma, auth.organizationId, "FORM", form.id, LINK_DAYS);
   await writeAudit(prisma, auth, "form.sent", "Patient", patientId, { formId: form.id });
+  let messageId: string | null = null;
   if (input.sendMessage) {
     const patient = await prisma.patient.findUniqueOrThrow({ where: { id: patientId }, include: { organization: { select: { name: true } } } });
-    await messagePatient(auth.organizationId, patient, { kind: "form", subject: `${patient.organization.name}: ${name}`, body: `Hello ${patient.firstName},\n\nPlease fill in "${name}" before your visit: ${link}\n\n${patient.organization.name}` });
+    messageId = await messagePatient(auth.organizationId, patient, { kind: "form", subject: `${patient.organization.name}: ${name}`, body: `Hello ${patient.firstName},\n\nPlease fill in "${name}" before your visit: ${link}\n\n${patient.organization.name}` });
   }
-  return { id: form.id, link };
+  return { id: form.id, link, messageId };
 };
 
 export const cancelForm = async (auth: AuthContext, id: string): Promise<void> => {

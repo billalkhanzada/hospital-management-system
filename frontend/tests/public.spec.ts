@@ -97,7 +97,7 @@ test("a patient opens the portal with an emailed code and sees only their own re
   await page.goto(`/portal?clinic=${CLINIC}`);
   await expect(page.getByText("Harbor Clinics (Demo)")).toBeVisible();
   await input(page, "Email or phone").fill(contact);
-  await button(page, "Send me a code").click();
+  await button(page, "Continue").click();
   await input(page, "6-digit code").fill("000000");
   await button(page, "Sign in").click();
   await expect(page.getByText("The code is not correct or has expired.")).toBeVisible();

@@ -1,6 +1,5 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -34,9 +33,8 @@ const TABS: { id: TabId; label: string }[] = [{ id: "appointments", label: "Appo
 
 function Home({ home }: { home: PortalHome }) {
   const { say } = useText();
-  const params = useSearchParams();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<TabId>(params.has("paid") ? "bills" : "appointments");
+  const [tab, setTab] = useState<TabId>("appointments");
   const [patientId, setPatientId] = useState(home.patients[0]?.id ?? "");
   // Clearing the cache keeps health data away from the next person on this device.
   const leave = useSave({ save: signOut, refresh: [] });

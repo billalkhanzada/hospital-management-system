@@ -14,11 +14,11 @@
 | `db:start` says a server is already listening | It is already running, or another program uses port 3307 |
 | "Demo data already exists" | The seed only fills an empty database. See [Start over](development-guide.md#database) |
 | A build stops with type errors in `.next/dev` | Files from an earlier `npm run dev`. Delete `frontend/.next/dev` and build again |
-| Twilio or Stripe reports 401 | `PUBLIC_API_URL` differs from the address the service calls, or the signing secret belongs to another webhook |
-| WhatsApp messages fail | The template is missing or not approved. See the [connections guide](connections-guide.md#twilio) |
+| "This phone number does not work with WhatsApp" | The number is incomplete, or the country code in Settings is wrong |
+| A patient got no WhatsApp message | Staff send these by hand under Follow-ups, Messages. See the [connections guide](connections-guide.md#whatsapp-by-hand) |
 | "AI is not connected" | Set `OPENROUTER_API_KEY` in `backend/.env` and restart the API |
 | "The free AI limit is used up" | Free models have daily limits. Try again later or choose another `:free` model |
-| No portal code arrives | The contact must match the patient's record, and only five codes an hour are sent. In development look in `.local/mail` and `.local/messages` |
+| No portal code arrives | The contact must match the patient's record, and only five codes an hour are sent. Codes are emailed only to email addresses. For a phone number, staff create one on the patient's page. In development look in `.local/mail` |
 | The app cannot start: `ENCRYPTION_KEY` | Add 64 hexadecimal characters: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | Port 3100 or 4100 is in use | Stop the earlier process. When changing `PORT`, also change `NEXT_PUBLIC_API_URL` |
 | Types are wrong after a schema change | Run `npm run generate --prefix backend` |

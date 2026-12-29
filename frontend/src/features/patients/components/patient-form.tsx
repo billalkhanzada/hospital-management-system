@@ -46,7 +46,7 @@ export function PatientFormDialog({ patient, onClose, onCreated }: PatientFormPr
               <TextField name="phone" label="Phone" type="tel" required /><TextField name="email" label="Email" type="email" />
               <SelectField name="locationId" label="Home location" required placeholder="Choose a location" options={places} /><SelectField name="bloodGroup" label="Blood group" placeholder="Not known" options={BLOOD_GROUPS} />
               <TextField name="address" label="Address" /><TextField name="city" label="City" />
-              <SelectField name="messageChannel" label="Send messages by" required options={toOptions(CHANNEL_LABELS)} hint="Reminders, forms and bills" /><SelectField name="language" label="Message language" required options={toOptions(LANGUAGE_LABELS)} />
+              <SelectField name="messageChannel" label="Send messages by" required options={toOptions(CHANNEL_LABELS)} hint="Email goes by itself. Staff send WhatsApp messages by hand." /><SelectField name="language" label="Message language" required options={toOptions(LANGUAGE_LABELS)} />
             </div>
             <h3 className="border-t border-line pt-5 font-bold">{say("Emergency contact")}</h3>
             <div className="grid gap-4 sm:grid-cols-3"><TextField name="emergencyName" label="Name" /><TextField name="emergencyPhone" label="Emergency phone" type="tel" /><TextField name="emergencyRelation" label="Relationship" /></div>

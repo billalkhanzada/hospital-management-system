@@ -68,11 +68,6 @@ export class PortalController {
     return operations.listInvoices(portal);
   }
 
-  @Post("invoices/:id/checkout") @HttpCode(200)
-  checkout(@Portal() portal: PortalContext, @Param("id", idPipe) id: string) {
-    return operations.payByCard(portal, id);
-  }
-
   @Post("invoices/:id/transfer") @HttpCode(204) @YupBody(operations.transferSchema)
   transfer(@Portal() portal: PortalContext, @Param("id", idPipe) id: string, @Body(yupPipe(operations.transferSchema)) body: Yup.InferType<typeof operations.transferSchema>) {
     return operations.reportTransfer(portal, id, body);
@@ -105,5 +100,15 @@ export class FamilyController {
   @RequirePermission("patients.update") @Delete(":relativeId") @HttpCode(204)
   unlink(@Auth() auth: AuthContext, @Param("id", idPipe) id: string, @Param("relativeId", idPipe) relativeId: string) {
     return operations.unlinkRelative(auth, id, relativeId);
+  }
+}
+
+// Staff give this code to a patient who signs in with a phone number.
+@ApiTags("Patients")
+@Controller("patients/:id/portal-code")
+export class PortalCodeController {
+  @RequirePermission("patients.update") @Post() @HttpCode(200)
+  create(@Auth() auth: AuthContext, @Param("id", idPipe) id: string) {
+    return operations.createStaffCode(auth, id);
   }
 }

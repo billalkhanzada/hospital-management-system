@@ -3,8 +3,8 @@ import type { Page, Specialty } from "@/types/api";
 
 export type Settings = {
   name: string; phone: string | null; email: string | null; address: string | null; timezone: string; currency: string; brandColor: string; slotMinutes: number; reminderHours: number; taxRate: string; specialties: Specialty[];
-  appointmentRemindersOn: boolean; taskRemindersOn: boolean; paymentNotificationsOn: boolean; onlineBookingOn: boolean; assistantOn: boolean; feedbackOn: boolean; recallsOn: boolean;
-  bookingNotice: string | null; about: string | null; reviewUrl: string | null; videoBaseUrl: string | null; transferDetails: string | null; taxNumber: string | null; salesTaxNumber: string | null;
+  appointmentRemindersOn: boolean; taskRemindersOn: boolean; paymentNotificationsOn: boolean; onlineBookingOn: boolean; feedbackOn: boolean; recallsOn: boolean;
+  bookingNotice: string | null; about: string | null; reviewUrl: string | null; phoneCode: string; transferDetails: string | null; taxNumber: string | null; salesTaxNumber: string | null;
 };
 export type AuditEntry = { id: string; action: string; entity: string; entityId: string | null; createdAt: string; user: { firstName: string; lastName: string } | null };
 

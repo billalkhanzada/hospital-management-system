@@ -1,7 +1,7 @@
 "use client";
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
 
@@ -33,4 +33,10 @@ export function Button({ variant, size, isLoading, disabled, className, children
 export function ButtonLink({ href, variant, size, className, children }: Look & { href: string; className?: string; children: ReactNode }) {
   const { show } = useText();
   return <Link href={href} className={classesFor({ variant, size }, className)}>{show(children)}</Link>;
+}
+
+// A link to another site or a printable page. It opens in its own tab.
+export function ButtonAnchor({ variant, size, className, children, "aria-label": name, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & Look) {
+  const { say, show } = useText();
+  return <a target="_blank" rel="noopener noreferrer" aria-label={name && say(name)} className={classesFor({ variant, size }, className)} {...props}>{show(children)}</a>;
 }

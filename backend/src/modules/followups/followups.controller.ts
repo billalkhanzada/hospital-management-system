@@ -5,7 +5,7 @@ import { Auth, RequirePermission, type AuthContext } from "../../common/auth-con
 import { YupBody } from "../../common/swagger.js";
 import { choice } from "../../validators/fields.js";
 import { idPipe, yupPipe } from "../../validators/yup.pipe.js";
-import { listMessages, type MessageQuery } from "../messages/messages.operations.js";
+import { listMessages, markSent, type MessageQuery } from "../messages/messages.operations.js";
 import * as operations from "./followups.operations.js";
 
 const waitlistStatusSchema = Yup.object({ status: choice(["BOOKED", "CLOSED"] as const, "Status").required("Status is required") });
@@ -49,6 +49,11 @@ export class FollowUpsController {
   @Get("messages")
   messages(@Auth() auth: AuthContext, @Query(yupPipe(operations.messageQuerySchema)) query: MessageQuery) {
     return listMessages(auth, query);
+  }
+
+  @Post("messages/:id/sent") @HttpCode(204)
+  sent(@Auth() auth: AuthContext, @Param("id", idPipe) id: string) {
+    return markSent(auth, id);
   }
 
   @Get("feedback")

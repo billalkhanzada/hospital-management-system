@@ -13,7 +13,7 @@ type VisitFieldsProps = { clinic: ClinicPage; values: VisitChoice };
 
 export const emptyVisit = (clinic: ClinicPage, doctorId = ""): VisitChoice => {
   const locations = clinic.doctors.find((doctor) => doctor.id === doctorId)?.locationIds ?? clinic.locations.map((item) => item.id);
-  return { locationId: locations.length === 1 ? (locations[0] ?? "") : "", doctorId, date: "", startsAt: "", mode: "IN_PERSON", reason: "" };
+  return { locationId: locations.length === 1 ? (locations[0] ?? "") : "", doctorId, date: "", startsAt: "", reason: "" };
 };
 
 // Place, doctor, day and free time. Only times the clinic really has are shown.
@@ -37,7 +37,6 @@ export function VisitFields({ clinic, values }: VisitFieldsProps) {
         <SelectField name="locationId" label="Location" required placeholder="Choose a location" options={clinic.locations.map((item) => ({ value: item.id, label: item.name }))} onPick={clearDoctor} />
         <SelectField name="doctorId" label="Doctor" required placeholder="Choose a doctor" options={doctors.map((doctor) => ({ value: doctor.id, label: `Dr. ${fullName(doctor)}, ${SPECIALTY_LABELS[doctor.specialty]}, ${formatMoney(doctor.consultationFee, clinic.currency)}` }))} onPick={clearTime} />
         <TextField name="date" label="Date" type="date" required min={today} max={addDays(today, 90)} onPick={clearTime} />
-        {clinic.hasVideo && <SelectField name="mode" label="Visit type" required options={[{ value: "IN_PERSON", label: "At the clinic" }, { value: "VIDEO", label: "Video visit" }]} />}
       </div>
       <SlotChoices query={query} isReady={isReady} />
       <TextareaField name="reason" label="Reason for the visit" rows={2} hint="A few words are enough" />

@@ -88,7 +88,7 @@ const revenueReport = async (context: Context): Promise<Report> => {
   return toReport([text("location", "Location"), count("invoices", "Invoices"), amount("subtotal", "Subtotal"), amount("discount", "Discounts"), amount("tax", "Tax"), amount("total", "Invoiced"), amount("balance", "Outstanding")], rows);
 };
 
-const METHOD_LABELS = { CASH: "Cash", CARD: "Card", WALLET: "Mobile wallet", ONLINE: "Online", ADVANCE: "From advance payment", BANK_TRANSFER: "Bank transfer", INSURANCE: "Insurance", OTHER: "Other" } as const;
+const METHOD_LABELS = { CASH: "Cash", CARD: "Card", WALLET: "Mobile wallet", ADVANCE: "From advance payment", BANK_TRANSFER: "Bank transfer", INSURANCE: "Insurance", OTHER: "Other" } as const;
 
 const paymentReport = async (context: Context): Promise<Report> => {
   const groups = await repository.sumPayments(context, "method");

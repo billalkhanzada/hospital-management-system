@@ -6,7 +6,7 @@ export type CurrentUser = {
   isTwoFactorOn: boolean; isPlatformAdmin: boolean;
   organization: {
     name: string; slug: string; timezone: string; currency: string; brandColor: string; specialties: Specialty[]; taxRate: string; phone: string | null; email: string | null; address: string | null; taxNumber: string | null; salesTaxNumber: string | null;
-    hasLogo: boolean; hasVideo: boolean; status: "TRIAL" | "ACTIVE" | "SUSPENDED"; trialEndsAt: string | null; isReadOnly: boolean;
+    hasLogo: boolean; phoneCode: string; status: "TRIAL" | "ACTIVE" | "SUSPENDED"; trialEndsAt: string | null; isReadOnly: boolean;
   };
   locations: UserLocation[];
 };

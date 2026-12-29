@@ -3,7 +3,6 @@ import type { AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
 import { conflict, notFound } from "../../common/errors.js";
 import { toPage } from "../../common/pagination.js";
-import { createToken } from "../../common/crypto.js";
 import { dateRange, today } from "../../common/time.js";
 import { inTransaction, prisma } from "../../database/prisma.js";
 import type { AppointmentSource, AppointmentStatus } from "../../generated/prisma/enums.js";
@@ -50,13 +49,10 @@ export const createAppointment = async (auth: AuthContext, input: CreateAppointm
   await getActivePatient(auth, input.patientId);
   const doctor = await getActiveDoctor(auth, input.doctorId);
   const { duration, ...details } = input;
-  const isVideo = input.mode === "VIDEO";
-  if (isVideo && !(await prisma.organization.count({ where: { id: auth.organizationId, videoBaseUrl: { not: null } } }))) throw conflict("Video visits are not set up in clinic settings.");
   const booking = { ...details, endsAt: addMinutes(input.startsAt, duration) };
-  const extra = { source, videoRoom: isVideo ? createToken() : null };
   const appointment = await inTransaction(async (tx) => {
     await assertBookable(tx, auth, booking);
-    const created = await tx.appointment.create({ data: { ...booking, ...extra, organizationId: auth.organizationId, createdById: auth.userId }, select: { id: true } });
+    const created = await tx.appointment.create({ data: { ...booking, source, organizationId: auth.organizationId, createdById: auth.userId }, select: { id: true } });
     if (doctor.userId !== auth.userId) await createNotification(tx, doctor.userId, "APPOINTMENT", "New appointment", "A new appointment was added to your calendar.", "/appointments");
     await writeAudit(tx, auth, "appointment.created", "Appointment", created.id);
     return created;

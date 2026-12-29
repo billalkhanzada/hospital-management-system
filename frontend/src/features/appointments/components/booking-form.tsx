@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { toOptions } from "@/constants/labels";
 import { KEYS } from "@/constants/query-keys";
-import { useActiveLocation, useCurrentUser } from "@/features/auth/hooks";
+import { useActiveLocation } from "@/features/auth/hooks";
 import { useDoctorOptions } from "@/features/doctors/hooks";
 import { PatientPicker } from "@/features/patients/components/patient-picker";
 import { useSave } from "@/hooks/use-save";
@@ -13,7 +13,7 @@ import type { PatientRef } from "@/types/api";
 import { localDay } from "@/utils/format";
 import { bookingSchema, DURATIONS, rescheduleSchema } from "../schema";
 import { bookAppointment, rescheduleAppointment } from "../service";
-import { MODE_LABELS, TYPE_LABELS, type Appointment } from "../types";
+import { TYPE_LABELS, type Appointment } from "../types";
 import { SlotPicker } from "./slot-picker";
 
 type TimingValues = { doctorId: string; locationId: string; date: string; duration: string; startsAt: string };
@@ -41,16 +41,15 @@ const REFRESH = [KEYS.appointments, KEYS.dashboard, KEYS.notifications];
 
 export function BookingDialog({ patient, day, onClose }: { patient?: PatientRef; day?: string; onClose: () => void }) {
   const { locationId, timezone } = useActiveLocation();
-  const { hasVideo } = useCurrentUser().organization;
   const book = useSave({ save: bookAppointment, refresh: REFRESH, success: "Appointment booked", showError: false });
   const today = localDay(new Date(), timezone);
-  const initialValues = { patientId: patient?.id ?? "", locationId: locationId ?? "", doctorId: "", date: day && day > today ? day : today, duration: "30", startsAt: "", type: "CONSULTATION", reason: "", mode: "IN_PERSON" };
+  const initialValues = { patientId: patient?.id ?? "", locationId: locationId ?? "", doctorId: "", date: day && day > today ? day : today, duration: "30", startsAt: "", type: "CONSULTATION", reason: "" };
   return (
     <Modal title="Book appointment" onClose={onClose}>
       <AppForm
         initialValues={initialValues} schema={bookingSchema}
-        onSubmit={async ({ patientId, locationId: place, doctorId, startsAt, type, reason, duration, mode }) => {
-          await book.mutateAsync({ patientId, locationId: place, doctorId, startsAt, type, reason, mode, duration: Number(duration) });
+        onSubmit={async ({ patientId, locationId: place, doctorId, startsAt, type, reason, duration }) => {
+          await book.mutateAsync({ patientId, locationId: place, doctorId, startsAt, type, reason, duration: Number(duration) });
           onClose();
         }}
       >
@@ -58,7 +57,7 @@ export function BookingDialog({ patient, day, onClose }: { patient?: PatientRef;
           <>
             <PatientPicker name="patientId" label="Patient" required initial={patient} />
             <TimingFields values={form.values} setFieldValue={form.setFieldValue} timezone={timezone} />
-            <div className="grid gap-4 sm:grid-cols-2"><SelectField name="type" label="Type" required options={toOptions(TYPE_LABELS)} />{hasVideo && <SelectField name="mode" label="How" required options={toOptions(MODE_LABELS)} />}</div>
+            <SelectField name="type" label="Type" required options={toOptions(TYPE_LABELS)} />
             <TextareaField name="reason" label="Reason" rows={2} />
             <FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={form.isSubmitting}>Book appointment</Button></FormActions>
           </>

@@ -27,14 +27,13 @@ UPLOAD_DIR=/home/forge/clinic-uploads
 UPLOAD_MAX_MB=10
 TRUST_PROXY=1
 ENCRYPTION_KEY=64_HEXADECIMAL_CHARACTERS
-PUBLIC_API_URL=https://clinic.example.com/api
 SIGNUP_ON=false
 OPENROUTER_API_KEY=
 OPENROUTER_MODEL=openrouter/free
 AI_ALLOW_REAL_PATIENTS=false
 ```
 
-Create the encryption key with `openssl rand -hex 32`. Keep a copy in a safe place: without it, saved connections and two-step sign-in stop working. Set `SIGNUP_ON=true` only if other clinics may open accounts themselves. The [connections guide](connections-guide.md) covers the outside services.
+Create the encryption key with `openssl rand -hex 32`. Keep a copy in a safe place: without it, two-step sign-in stops working. Set `SIGNUP_ON=true` only if other clinics may open accounts themselves. The [connections guide](connections-guide.md) covers the outside services.
 
 Create `frontend/.env.production.local`:
 

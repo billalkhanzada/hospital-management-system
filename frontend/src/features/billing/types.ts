@@ -10,6 +10,6 @@ export type InvoiceInput = { patientId: string; locationId: string; appointmentI
 
 export const INVOICE_LABELS: Record<InvoiceStatus, string> = { ISSUED: "Unpaid", PARTIALLY_PAID: "Partly paid", PAID: "Paid", VOID: "Void" };
 export const INVOICE_TONES: Record<InvoiceStatus, Tone> = { ISSUED: "warn", PARTIALLY_PAID: "brand", PAID: "good", VOID: "neutral" };
-// Methods that staff choose. The system records the other two itself.
+// Methods that staff choose. The system records advance payments itself.
 export const MANUAL_METHODS = { CASH: "Cash", CARD: "Card", BANK_TRANSFER: "Bank transfer", WALLET: "Mobile wallet", INSURANCE: "Insurance", OTHER: "Other" } as const;
-export const METHOD_LABELS = { ...MANUAL_METHODS, ONLINE: "Card online", ADVANCE: "Advance payment" } as const;
+export const METHOD_LABELS = { ...MANUAL_METHODS, ADVANCE: "Advance payment" } as const;

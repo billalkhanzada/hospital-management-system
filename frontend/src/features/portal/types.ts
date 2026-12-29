@@ -2,15 +2,15 @@ import type { AppointmentStatus } from "@/features/appointments/types";
 import type { InvoiceStatus } from "@/features/billing/types";
 import type { PlannedExercise } from "@/features/charts/components/exercise-list";
 import type { ResultItem } from "@/features/labs/components/result-table";
-import type { PublicForm, VisitMode } from "@/features/public/types";
+import type { PublicForm } from "@/features/public/types";
 import type { PatientRef } from "@/types/api";
 
 export type PortalHome = {
-  clinic: { name: string; slug: string; brandColor: string; currency: string; onlineBookingOn: boolean; transferDetails: string | null; phone: string | null; hasVideo: boolean; canPayByCard: boolean };
+  clinic: { name: string; slug: string; brandColor: string; currency: string; onlineBookingOn: boolean; transferDetails: string | null; phone: string | null };
   patients: (PatientRef & { dateOfBirth: string })[];
 };
 type Name = { firstName: string; lastName: string };
-export type PortalAppointment = { id: string; patientId: string; status: AppointmentStatus; startsAt: string; mode: VisitMode; doctor: Name; location: { name: string; address: string | null; timezone: string }; videoLink: string | null };
+export type PortalAppointment = { id: string; patientId: string; status: AppointmentStatus; startsAt: string; doctor: Name; location: { name: string; address: string | null; timezone: string }; };
 
 export type PortalHealth = {
   prescriptions: { id: string; patientId: string; createdAt: string; notes: string | null; doctor: Name; items: { id: string; medicine: string; dosage: string; frequency: string; durationDays: number; instructions: string | null }[] }[];

@@ -19,7 +19,7 @@ import { CURRENCIES } from "@/constants/timezones";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { useFilters } from "@/hooks/use-filters";
 import { formatDay, formatMoney } from "@/utils/format";
-import { chosen, money, numberIn, optional, required } from "@/utils/validation";
+import { chosen, money, numberIn, required } from "@/utils/validation";
 import { CLINIC_LABELS, CLINIC_TONES, fetchAllPlans, fetchClinics, saveClinic, savePlan, type Clinic, type FullPlan } from "../service";
 
 type TabId = "clinics" | "plans";
@@ -62,7 +62,7 @@ function ClinicDialog({ clinic, onClose }: { clinic: Clinic; onClose: () => void
   );
 }
 
-const planSchema = Yup.object({ key: required("Key", 40).matches(/^[a-z0-9-]{2,40}$/, "Use small letters, numbers or dashes"), name: required("Name", 80), monthlyPrice: money("Price"), currency: chosen("Currency"), maxStaff: numberIn("Staff accounts", 1, 10_000).required("Staff accounts is required"), maxLocations: numberIn("Locations", 1, 1000).required("Locations is required"), stripePriceId: optional("Stripe price", 80) });
+const planSchema = Yup.object({ key: required("Key", 40).matches(/^[a-z0-9-]{2,40}$/, "Use small letters, numbers or dashes"), name: required("Name", 80), monthlyPrice: money("Price"), currency: chosen("Currency"), maxStaff: numberIn("Staff accounts", 1, 10_000).required("Staff accounts is required"), maxLocations: numberIn("Locations", 1, 1000).required("Locations is required") });
 
 function PlansView() {
   const [editing, setEditing] = useState<FullPlan | "new" | null>(null);
@@ -76,8 +76,8 @@ function PlansView() {
     <Panel title="Plans" flush actions={<Button size="sm" onClick={() => setEditing("new")}>New plan</Button>}>
       <QueryView query={query} isEmpty={(rows) => !rows.length} empty={<EmptyState title="No plans yet" />}>{(rows) => <DataTable caption="Plans" rows={rows} columns={columns} rowKey={(row) => row.key} />}</QueryView>
       {editing && (
-        <FormDialog title={plan ? "Edit plan" : "New plan"} initialValues={{ key: plan?.key ?? "", name: plan?.name ?? "", monthlyPrice: plan ? Number(plan.monthlyPrice).toFixed(2) : "", currency: plan?.currency ?? "PKR", maxStaff: String(plan?.maxStaff ?? ""), maxLocations: String(plan?.maxLocations ?? ""), stripePriceId: plan?.stripePriceId ?? "", isActive: plan?.isActive ?? true }} schema={planSchema} save={savePlan} refresh={[KEYS.platform, KEYS.subscription]} success="Plan saved" submitLabel="Save plan" onClose={() => setEditing(null)}>
-          {() => <div className="grid gap-4 sm:grid-cols-2"><TextField name="name" label="Name" required /><TextField name="key" label="Key" required disabled={Boolean(plan)} hint="Short name, never changes" /><TextField name="monthlyPrice" label="Price a month" inputMode="decimal" required /><SelectField name="currency" label="Currency" required options={CURRENCIES} /><TextField name="maxStaff" label="Staff accounts" inputMode="numeric" required /><TextField name="maxLocations" label="Locations" inputMode="numeric" required /><TextField name="stripePriceId" label="Stripe price" hint="Starts with price_" /><CheckboxField name="isActive" label="On sale" /></div>}
+        <FormDialog title={plan ? "Edit plan" : "New plan"} initialValues={{ key: plan?.key ?? "", name: plan?.name ?? "", monthlyPrice: plan ? Number(plan.monthlyPrice).toFixed(2) : "", currency: plan?.currency ?? "PKR", maxStaff: String(plan?.maxStaff ?? ""), maxLocations: String(plan?.maxLocations ?? ""), isActive: plan?.isActive ?? true }} schema={planSchema} save={savePlan} refresh={[KEYS.platform, KEYS.subscription]} success="Plan saved" submitLabel="Save plan" onClose={() => setEditing(null)}>
+          {() => <div className="grid gap-4 sm:grid-cols-2"><TextField name="name" label="Name" required /><TextField name="key" label="Key" required disabled={Boolean(plan)} hint="Short name, never changes" /><TextField name="monthlyPrice" label="Price a month" inputMode="decimal" required /><SelectField name="currency" label="Currency" required options={CURRENCIES} /><TextField name="maxStaff" label="Staff accounts" inputMode="numeric" required /><TextField name="maxLocations" label="Locations" inputMode="numeric" required /><CheckboxField name="isActive" label="On sale" /></div>}
         </FormDialog>
       )}
     </Panel>

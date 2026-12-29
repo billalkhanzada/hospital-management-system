@@ -12,6 +12,7 @@ import { QueryView } from "@/components/ui/states";
 import { KEYS } from "@/constants/query-keys";
 import { useCurrentUser, usePermissions } from "@/features/auth/hooks";
 import { InvoiceExtras } from "@/features/finance/components/invoice-extras";
+import { WhatsappDialog } from "@/features/follow-ups/components/whatsapp";
 import { MovementDialog } from "@/features/payments/components/movement-dialog";
 import { useSave } from "@/hooks/use-save";
 import { useText } from "@/i18n/use-text";
@@ -29,7 +30,7 @@ function Detail({ invoice }: { invoice: Invoice }) {
   const { can } = usePermissions();
   const { organization } = useCurrentUser();
   const { say } = useText();
-  const [dialog, setDialog] = useState<"PAYMENT" | "REFUND" | "VOID" | null>(null);
+  const [dialog, setDialog] = useState<"PAYMENT" | "REFUND" | "VOID" | "WHATSAPP" | null>(null);
   const voiding = useSave({ save: voidInvoice, refresh: [KEYS.invoices, KEYS.dashboard, KEYS.reports], success: "Invoice voided" });
   const show = (value: string): string => formatMoney(value, organization.currency);
   const [isVoid, hasPaid, hasBalance] = [invoice.status === "VOID", Number(invoice.paid) > 0, Number(invoice.balance) > 0];
@@ -42,6 +43,7 @@ function Detail({ invoice }: { invoice: Invoice }) {
         actions={
           <>
             <Button variant="quiet" onClick={() => window.print()}><Printer className="size-4" aria-hidden /> Print</Button>
+            {!isVoid && <Button variant="secondary" onClick={() => setDialog("WHATSAPP")}>Send on WhatsApp</Button>}
             {can("billing.update") && !isVoid && !hasPaid && <Button variant="secondary" onClick={() => setDialog("VOID")}>Void</Button>}
             {can("billing.refund") && !isVoid && hasPaid && <Button variant="secondary" onClick={() => setDialog("REFUND")}>Refund</Button>}
             {can("billing.update") && !isVoid && hasBalance && <Button onClick={() => setDialog("PAYMENT")}>Record payment</Button>}
@@ -89,6 +91,7 @@ function Detail({ invoice }: { invoice: Invoice }) {
         </div>
       </div>
       {(dialog === "PAYMENT" || dialog === "REFUND") && <MovementDialog invoice={invoice} kind={dialog} currency={organization.currency} onClose={close} />}
+      {dialog === "WHATSAPP" && <WhatsappDialog patient={invoice.patient} text={`Hello ${invoice.patient.firstName},\nyour bill ${invoice.invoiceNumber} from ${organization.name} is ${show(invoice.total)}. Paid: ${show(invoice.paid)}. Left to pay: ${show(invoice.balance)}.`} onClose={close} />}
       {dialog === "VOID" && <ConfirmDialog title="Void this invoice?" confirmLabel="Void invoice" isDanger reasonLabel="Reason" isLoading={voiding.isPending} onClose={close} onConfirm={(reason) => voiding.mutate({ id: invoice.id, reason }, { onSuccess: close })}>The invoice keeps its number and stays on record, but nothing is owed. This cannot be undone.</ConfirmDialog>}
     </>
   );

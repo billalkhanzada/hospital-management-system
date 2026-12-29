@@ -2,42 +2,36 @@
 
 How to connect the outside services. The app works without them. Until a service is connected, its feature says so and nothing is faked.
 
-Clinic services are entered in the app under Settings, Integrations. Their keys are encrypted with `ENCRYPTION_KEY` and never shown again. The same page shows the addresses that Twilio and Stripe must call. `PUBLIC_API_URL` must be the address of the API as the internet reaches it, because signatures are checked against it.
-
-| Service | Used for | Where the key goes |
+| Service | Used for | Where it is set up |
 | --- | --- | --- |
-| Twilio | SMS, WhatsApp, automated assistant | In the app, for each clinic |
-| Stripe | Patients pay bills by card | In the app, for each clinic |
-| Stripe | Clinics pay for this product | `PLATFORM_STRIPE_*` in `backend/.env` |
-| OpenRouter | AI | `OPENROUTER_API_KEY` in `backend/.env` |
-| Jitsi server | Video visits | Settings, Video service |
 | SMTP | Email | `SMTP_URL` in `backend/.env` |
+| WhatsApp | Messages that staff send by hand | No setup, only the country code in Settings |
+| OpenRouter | AI writing help | `OPENROUTER_API_KEY` in `backend/.env` |
 
-These flows were tested against stand-in servers on a developer computer, not with real Twilio, Stripe or OpenRouter accounts. Test each one with the service's own test mode first.
+There is no card payment service, no SMS service, no automatic WhatsApp service and no video calls in this product.
 
-## Twilio
+## WhatsApp, by hand
 
-1. Copy the account SID and auth token from the Twilio console, and add an SMS number, a WhatsApp number or both.
-2. Save, then press Test.
-3. In Twilio, set "Incoming messages" and "Incoming calls" of the number to the addresses shown in the app, with method POST.
-4. For WhatsApp reminders, create a message template with one variable, `{{1}}`, get it approved and enter its content SID. WhatsApp refuses free text unless the patient wrote in the last 24 hours.
+The app prepares the message. A staff member opens it in WhatsApp and presses send there. Nothing is sent automatically and no WhatsApp business account is needed.
 
-A patient who prefers SMS or WhatsApp gets email instead while that channel is not connected.
+1. Set the country code in Settings, such as `92`. It is added to local numbers like `0300 1234567`.
+2. On the patient, choose "Send messages by: WhatsApp, sent by staff".
+3. Reminders, booking details, form links, recalls and feedback requests for this patient then wait under Follow-ups, Messages. The front desk gets one notification a day while messages wait.
+4. Press "Send on WhatsApp". WhatsApp opens in a new tab with the number and the text.
 
-## Stripe
+The same button is on the patient's page, on a booked appointment, on an invoice, after creating a form link and with a portal code.
 
-1. In Stripe, add a webhook with the address shown in the app and the event `checkout.session.completed`.
-2. Enter the secret key and the signing secret of that webhook, then press Test.
+The app cannot see what happens inside WhatsApp. A waiting message is marked as sent when it is opened, so press send there. "Send again" opens it once more. When an appointment changes, its old waiting message is replaced. Messages that nobody sends within seven days are closed.
 
-A payment counts only after Stripe confirms it with a signed message. Refunds are made in Stripe and then recorded on the bill.
-
-Stripe does not open merchant accounts in every country. Pakistan is one of the countries to check first.
-
-For subscriptions, add the webhook `/api/webhooks/subscriptions` with the events `checkout.session.completed`, `customer.subscription.updated` and `customer.subscription.deleted`. Then enter the Stripe price of each plan on the Platform page.
+The computer or phone of the staff member must be signed in to the clinic's WhatsApp.
 
 ## JazzCash, Easypaisa and bank transfer
 
-There is no automatic connection. The clinic writes its account details in Settings. The patient pays, enters the transaction number in the portal, and billing staff confirm it under Billing, Transfers after checking the account.
+There is no automatic connection. The clinic writes its account details in Settings. The patient pays, enters the transaction number in the portal, and billing staff confirm it under Billing, Transfers after checking the account. Card payments on a card machine are recorded by staff on the bill.
+
+## Clinic subscriptions
+
+The platform operator agrees the payment with the clinic outside the app, then starts, changes or ends its plan on the Platform page.
 
 ## OpenRouter
 
@@ -46,11 +40,7 @@ There is no automatic connection. The clinic writes its account details in Setti
 
 Free models have daily limits and may store or train on what they receive. For this reason AI for patient records is off in production until `AI_ALLOW_REAL_PATIENTS=true`. Decide this with the clinic and its legal adviser. Names are removed from summaries, but notes can still identify a person.
 
-The assistant that answers messages and calls sees only public clinic facts: hours, services, prices and doctors. It cannot book or read records. It passes the conversation to the front desk when it cannot help.
-
-## Video visits
-
-Enter the address of a Jitsi server in Settings. Each video visit gets its own private room name. The public `meet.jit.si` server is not meant for medical use, so run your own or rent one.
+This was tested against a stand-in server on a developer computer, not with a real OpenRouter account.
 
 ## Lab machines and other systems
 

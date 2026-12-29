@@ -7,7 +7,7 @@ Browser ──► Next.js website (3100)
                    │
                    ├──► Redis + BullMQ ──► email, reminders
                    ├──► private upload folder
-                   └──► Twilio, Stripe, OpenRouter (optional)
+                   └──► OpenRouter (optional)
 ```
 
 The website holds no business rules that matter for safety. The API checks every request again.
