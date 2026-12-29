@@ -1,27 +1,25 @@
-import { assertCan, can, locationScope, type AuthContext } from "../../common/auth-context.js";
+import { assertCan, locationScope, type AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
-import { Decimal, sumMoney, toMoney } from "../../common/money.js";
+import { toCsv } from "../../common/csv.js";
 import { dateRange, offsetMinutes } from "../../common/time.js";
 import { prisma } from "../../database/prisma.js";
 import * as repository from "./reports.repository.js";
 import type { ReportKind, ReportQuery } from "./reports.schemas.js";
 
-type Column = { key: string; label: string; type: "text" | "number" | "money" | "percent" | "date" | "datetime" };
+type Column = { key: string; label: string; type: "text" | "number" | "percent" | "date" | "datetime" };
 type Row = Record<string, string | number | null>;
 export type Report = { columns: Column[]; rows: Row[]; totals: Row | null };
-type Context = repository.ReportScope & { locationNames: Map<string, string>; financial: boolean };
+type Context = repository.ReportScope & { locationNames: Map<string, string> };
 
 const text = (key: string, label: string): Column => ({ key, label, type: "text" });
 const count = (key: string, label: string): Column => ({ key, label, type: "number" });
-const amount = (key: string, label: string): Column => ({ key, label, type: "money" });
 
-// Adds up number and money columns for the last line of a report.
+// Adds up number columns for the last line of a report.
 const toReport = (columns: Column[], rows: Row[]): Report => {
   if (rows.length < 2) return { columns, rows, totals: null };
   const totals = columns.map(({ key, type }, index): [string, string | number | null] => {
     if (index === 0) return [key, "Total"];
     if (type === "number") return [key, rows.reduce((sum, row) => sum + Number(row[key] ?? 0), 0)];
-    if (type === "money") return [key, toMoney(sumMoney(rows.map((row) => new Decimal(row[key] ?? 0))))];
     return [key, null];
   });
   return { columns, rows, totals: Object.fromEntries(totals) };
@@ -75,78 +73,38 @@ const staffReport = async (context: Context): Promise<Report> => {
   return toReport([text("name", "Name"), text("jobTitle", "Job title"), count("actions", "Recorded actions"), { key: "lastActive", label: "Last active", type: "datetime" }], rows.sort((a, b) => b.actions - a.actions));
 };
 
-const revenueReport = async (context: Context): Promise<Report> => {
-  const groups = await repository.sumInvoices(context);
-  const rows = context.locationIds.map((id) => {
-    const group = groups.find((row) => row.locationId === id);
-    return {
-      location: context.locationNames.get(id) ?? "", invoices: group?._count._all ?? 0, subtotal: toMoney(group?._sum.subtotal), discount: toMoney(group?._sum.discount),
-      tax: toMoney(group?._sum.tax), total: toMoney(group?._sum.total), balance: toMoney(group?._sum.balance),
-    };
-  });
-  return toReport([text("location", "Location"), count("invoices", "Invoices"), amount("subtotal", "Subtotal"), amount("discount", "Discounts"), amount("tax", "Tax"), amount("total", "Invoiced"), amount("balance", "Outstanding")], rows);
-};
-
-const METHOD_LABELS = { CASH: "Cash", CARD: "Card", BANK_TRANSFER: "Bank transfer", INSURANCE: "Insurance", OTHER: "Other" } as const;
-
-const paymentReport = async (context: Context): Promise<Report> => {
-  const groups = await repository.sumPayments(context, "method");
-  const methods = [...new Set(groups.map((row) => row.method))];
-  const rows = methods.map((method) => {
-    const paid = groups.find((row) => row.method === method && row.kind === "PAYMENT");
-    const refunded = groups.find((row) => row.method === method && row.kind === "REFUND");
-    const net = (paid?._sum.amount ?? new Decimal(0)).minus(refunded?._sum.amount ?? 0);
-    return { method: METHOD_LABELS[method], payments: paid?._count._all ?? 0, received: toMoney(paid?._sum.amount), refunded: toMoney(refunded?._sum.amount), net: toMoney(net) };
-  });
-  return toReport([text("method", "Method"), count("payments", "Payments"), amount("received", "Received"), amount("refunded", "Refunded"), amount("net", "Net")], rows);
-};
-
-// Compares locations. Money columns appear only with financial access.
+// Compares locations.
 const locationReport = async (context: Context): Promise<Report> => {
-  const [appointments, visits, patients, invoices] = await Promise.all([
-    repository.countAppointments(context, "locationId"), repository.countVisits(context, "locationId"), repository.countPatients(context),
-    context.financial ? repository.sumInvoices(context) : [],
-  ]);
+  const [appointments, visits, patients] = await Promise.all([repository.countAppointments(context, "locationId"), repository.countVisits(context, "locationId"), repository.countPatients(context)]);
   const rows = context.locationIds.map((id): Row => {
     const { total, completed, noShow } = countStatuses(appointments.filter((row) => row.locationId === id));
     return {
       location: context.locationNames.get(id) ?? "", patients: patients.find((row) => row.locationId === id)?._count._all ?? 0, total, completed, noShow,
       visits: visits.find((row) => row.locationId === id)?._count._all ?? 0,
-      ...(context.financial ? { revenue: toMoney(invoices.find((row) => row.locationId === id)?._sum.total) } : {}),
     };
   });
-  const columns = [text("location", "Location"), count("patients", "New patients"), count("total", "Appointments"), count("completed", "Completed"), count("noShow", "No-shows"), count("visits", "Visits")];
-  return toReport(context.financial ? [...columns, amount("revenue", "Invoiced")] : columns, rows);
+  return toReport([text("location", "Location"), count("patients", "New patients"), count("total", "Appointments"), count("completed", "Completed"), count("noShow", "No-shows"), count("visits", "Visits")], rows);
 };
 
 const REPORTS: Record<ReportKind, (context: Context) => Promise<Report>> = {
   appointments: appointmentReport, patients: dailyReport("patients", "New patients"), visits: dailyReport("visits", "Visits"), doctors: doctorReport,
-  staff: staffReport, revenue: revenueReport, payments: paymentReport, locations: locationReport,
+  staff: staffReport, locations: locationReport,
 };
 
 // Runs one report for the chosen dates and permitted locations.
 export const runReport = async (auth: AuthContext, kind: ReportKind, query: ReportQuery): Promise<Report> => {
-  if (kind === "revenue" || kind === "payments") assertCan(auth, "reports.financial");
   if (kind === "staff") assertCan(auth, "users.view");
   const locations = await prisma.location.findMany({ where: { organizationId: auth.organizationId, id: locationScope(auth, query.locationId) }, select: { id: true, name: true }, orderBy: { name: "asc" } });
   const range = dateRange(query.from, query.to, auth.timezone);
   return REPORTS[kind]({
     organizationId: auth.organizationId, locationIds: locations.map((location) => location.id), locationNames: new Map(locations.map((location) => [location.id, location.name])),
-    range, offset: offsetMinutes(range.gte, auth.timezone), financial: can(auth, "reports.financial"),
+    range, offset: offsetMinutes(range.gte, auth.timezone),
   });
-};
-
-// Quotes a cell and stops spreadsheets from running it as a formula.
-const toCsvCell = (value: string | number | null | undefined): string => {
-  const raw = String(value ?? "");
-  const safe = typeof value === "string" && /^[=+\-@\t\r]/.test(raw) && Number.isNaN(Number(raw)) ? `'${raw}` : raw;
-  return `"${safe.replaceAll('"', '""')}"`;
 };
 
 // Exports a report as CSV that Excel opens correctly.
 export const exportReport = async (auth: AuthContext, kind: ReportKind, query: ReportQuery): Promise<string> => {
   const { columns, rows, totals } = await runReport(auth, kind, query);
   await writeAudit(prisma, auth, "report.exported", "Report", null, { kind, from: query.from, to: query.to });
-  const lines = [...rows, ...(totals ? [totals] : [])].map((row) => columns.map((column) => toCsvCell(row[column.key])).join(","));
-  return `\uFEFF${[columns.map((column) => toCsvCell(column.label)).join(","), ...lines].join("\r\n")}`;
+  return toCsv([columns.map((column) => column.label), ...[...rows, ...(totals ? [totals] : [])].map((row) => columns.map((column) => row[column.key]))]);
 };

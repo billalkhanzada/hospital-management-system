@@ -14,7 +14,7 @@ test("explains a lost connection and recovers with Try again", async ({ page }) 
 });
 
 test("explains a server failure without technical details", async ({ page }) => {
-  await page.route(PATIENTS, (route) => route.fulfill({ status: 500, json: { code: "INTERNAL", message: "Something went wrong. Please try again." }, headers: { "access-control-allow-origin": "http://localhost:3100", "access-control-allow-credentials": "true" } }));
+  await page.route(PATIENTS, (route) => route.fulfill({ status: 500, json: { code: "INTERNAL", message: "Something went wrong. Please try again." }, headers: { "access-control-allow-origin": process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3100", "access-control-allow-credentials": "true" } }));
   await page.goto("/patients");
   await expect(page.getByText("This could not be loaded")).toBeVisible();
 });
@@ -27,7 +27,7 @@ test("keeps typed data when saving fails", async ({ page }) => {
   await input(form, "Last name").fill("Offline");
   await form.getByLabel("Date of birth").fill("1980-01-01");
   await select(form, "Gender").selectOption("Male");
-  await input(form, "Phone").fill("+92 300 5550199");
+  await input(form, "Phone").fill("+1 555 555 0199");
   await select(form, "Home location").selectOption("Harbor Central");
   await page.route(PATIENTS, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
   await button(form, "Register patient").click();

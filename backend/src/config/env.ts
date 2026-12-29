@@ -13,7 +13,14 @@ const envSchema = Yup.object({
   UPLOAD_MAX_MB: Yup.number().min(1).max(50).default(10),
   SMTP_URL: Yup.string().default(""),
   MAIL_FROM: Yup.string().default("Clinic <no-reply@example.com>"),
+  ENCRYPTION_KEY: Yup.string().matches(/^[0-9a-f]{64}$/i, "ENCRYPTION_KEY must be 64 hexadecimal characters").required(),
+  OPENROUTER_API_KEY: Yup.string().default(""),
+  // Only free models are accepted, so the assistant can never create a bill.
+  OPENROUTER_MODEL: Yup.string().default("openrouter/free").matches(/^(openrouter\/free|\S+:free)$/, "OPENROUTER_MODEL must be openrouter/free or end with :free"),
+  OPENROUTER_API_URL: Yup.string().default("https://openrouter.ai/api/v1"),
+  AI_ALLOW_REAL_PATIENTS: Yup.boolean().default(false),
   TRUST_PROXY: Yup.number().integer().min(0).default(0),
+  RATE_LIMIT_FACTOR: Yup.number().integer().min(1).max(50).default(1),
 });
 
 // Reads and checks environment values once, so a bad setup fails at startup.

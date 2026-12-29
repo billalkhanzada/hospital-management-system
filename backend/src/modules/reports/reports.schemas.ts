@@ -1,7 +1,7 @@
 import * as Yup from "yup";
 import { optionalId, requiredDate } from "../../validators/fields.js";
 
-export const REPORT_KINDS = ["appointments", "patients", "visits", "doctors", "staff", "revenue", "payments", "locations"] as const;
+export const REPORT_KINDS = ["appointments", "patients", "visits", "doctors", "staff", "locations"] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
 const MAX_DAYS = 366;

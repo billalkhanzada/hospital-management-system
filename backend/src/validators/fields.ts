@@ -59,3 +59,11 @@ export const newPassword = Yup.string()
   .min(10, "Use at least 10 characters").max(128, "Use 128 characters or fewer")
   .matches(/[a-zA-Z]/, "Include at least one letter").matches(/[0-9]/, "Include at least one number")
   .required("Password is required");
+
+const blankNumber = (value: number, original: unknown): number | null => (original === "" || original === null ? null : value);
+
+export const requiredNumber = (label: string, min: number, max: number) =>
+  Yup.number().typeError(`${label} must be a number`).min(min, `${label} must be ${min} to ${max}`).max(max, `${label} must be ${min} to ${max}`).required(`${label} is required`);
+
+export const optionalNumber = (label: string, min: number, max: number) =>
+  Yup.number().transform(blankNumber).typeError(`${label} must be a number`).min(min, `${label} must be ${min} to ${max}`).max(max, `${label} must be ${min} to ${max}`).nullable();

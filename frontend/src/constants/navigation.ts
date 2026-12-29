@@ -1,23 +1,41 @@
-import { Bell, Building2, CalendarDays, ChartNoAxesColumn, ClipboardList, LayoutDashboard, ListChecks, Pill, Receipt, Settings, Stethoscope, UserRound, UsersRound, type LucideIcon } from "lucide-react";
-import type { Permission } from "@/types/api";
+import { Bell, Building2, CalendarDays, ChartNoAxesColumn, ClipboardList, Globe, LayoutDashboard, ListChecks, PhoneCall, Receipt, Settings, Stethoscope, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import type { CurrentUser } from "@/features/auth/types";
+import type { ModuleKey, Permission } from "@/types/api";
+import { canUse } from "@/utils/access";
 
-export type NavItem = { label: string; href: string; icon: LucideIcon; permission?: Permission; children?: { label: string; href: string; permission?: Permission }[] };
+type Rule = { permission?: Permission; anyOf?: Permission[]; module?: ModuleKey; platformOnly?: boolean };
+export type NavItem = Rule & { label: string; href: string; icon: LucideIcon; children?: (Rule & { label: string; href: string })[] };
 
-export const NAVIGATION: NavItem[] = [
+const NAVIGATION: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Appointments", href: "/appointments", icon: CalendarDays, permission: "appointments.view" },
-  { label: "Patients", href: "/patients", icon: UserRound, permission: "patients.view" },
-  { label: "Visits", href: "/encounters", icon: ClipboardList, permission: "encounters.view" },
-  { label: "Prescriptions", href: "/prescriptions", icon: Pill, permission: "prescriptions.view" },
+  { label: "Appointments", href: "/appointments", icon: CalendarDays, permission: "appointments.view", children: [{ label: "Calendar", href: "/appointments" }, { label: "Visit types and rooms", href: "/appointments/visit-types", permission: "schedules.manage" }] },
+  { label: "Follow-ups", href: "/follow-ups", icon: PhoneCall, permission: "followups.manage", module: "followUps" },
+  { label: "Patients", href: "/patients", icon: UserRound, permission: "patients.view", children: [{ label: "All patients", href: "/patients" }, { label: "Intake forms", href: "/patients/forms", module: "intake" }, { label: "Portal messages", href: "/patients/messages", permission: "followups.manage", module: "portal" }] },
+  { label: "Visits", href: "/encounters", icon: ClipboardList, permission: "encounters.view", children: [{ label: "All visits", href: "/encounters" }, { label: "Orders and referrals", href: "/encounters/orders" }] },
   { label: "Tasks", href: "/tasks", icon: ListChecks, permission: "tasks.view" },
-  { label: "Billing", href: "/billing", icon: Receipt, permission: "billing.view", children: [{ label: "Invoices", href: "/billing" }, { label: "Services", href: "/billing/services" }] },
+  {
+    label: "Billing", href: "/billing/checks", icon: Receipt, anyOf: ["coding.view", "authorizations.manage"],
+    children: [{ label: "Billing check", href: "/billing/checks", permission: "coding.view" }, { label: "Insurance approvals", href: "/billing/authorizations", permission: "authorizations.manage" }],
+  },
   { label: "Doctors", href: "/doctors", icon: Stethoscope, permission: "doctors.view" },
   { label: "Staff", href: "/staff", icon: UsersRound, permission: "users.view", children: [{ label: "People", href: "/staff" }, { label: "Roles", href: "/staff/roles", permission: "roles.manage" }] },
   { label: "Locations", href: "/locations", icon: Building2, permission: "locations.view" },
-  { label: "Reports", href: "/reports", icon: ChartNoAxesColumn, permission: "reports.view" },
+  { label: "Reports", href: "/reports", icon: ChartNoAxesColumn, permission: "reports.view", children: [{ label: "All reports", href: "/reports" }, { label: "Compare locations", href: "/reports/compare" }] },
   { label: "Notifications", href: "/notifications", icon: Bell },
+  { label: "Clinic lists", href: "/lists", icon: ClipboardList, anyOf: ["encounters.update", "forms.manage", "insurance.manage", "coding.manage"] },
   {
     label: "Settings", href: "/settings", icon: Settings, permission: "settings.manage",
-    children: [{ label: "Clinic", href: "/settings" }, { label: "Specialty forms", href: "/settings/forms", permission: "forms.manage" }, { label: "Integrations", href: "/settings/integrations" }, { label: "Audit log", href: "/settings/audit", permission: "audit.view" }],
+    children: [{ label: "Clinic", href: "/settings" }, { label: "Product parts", href: "/settings/modules" }, { label: "Visit forms", href: "/settings/forms", permission: "forms.manage" }, { label: "Integrations", href: "/settings/integrations" }, { label: "Audit log", href: "/settings/audit", permission: "audit.view" }],
   },
+  { label: "Clinic groups", href: "/platform", icon: Globe, platformOnly: true },
 ];
+
+// Keeps the pages this person may open. The API checks every request again.
+export const navigationFor = (user: CurrentUser): NavItem[] => {
+  const isAllowed = ({ permission, anyOf, module, platformOnly }: Rule): boolean => (!permission || canUse(user, permission)) && (!anyOf || anyOf.some((key) => canUse(user, key))) && (!module || !user.modulesOff.includes(module)) && (!platformOnly || user.isPlatformAdmin);
+  return NAVIGATION.filter(isAllowed).map((item) => {
+    const children = item.children?.filter(isAllowed);
+    // Someone who may only open a sub-page starts there.
+    return { ...item, href: children?.some((child) => child.href === item.href) === false ? (children[0]?.href ?? item.href) : item.href, children };
+  });
+};

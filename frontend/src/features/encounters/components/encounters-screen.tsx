@@ -37,7 +37,7 @@ export function EncountersScreen() {
       <PageHeader title="Visits" actions={can("encounters.create") && <Button onClick={() => setIsStarting(true)}>Start walk-in visit</Button>} />
       <div className="mb-4 grid gap-2 sm:flex">
         <SearchField label="Search by patient" onSearch={(search) => setFilter({ search })} className="sm:w-72" />
-        <Select aria-label="Status" value={filters.status} onChange={(event) => setFilter({ status: event.target.value })} options={[{ value: "OPEN", label: "Open" }, { value: "SIGNED", label: "Signed" }]} placeholder="Any status" className="sm:w-40" />
+        <Select aria-label="Status" value={filters.status} onChange={(event) => setFilter({ status: event.target.value })} options={[{ value: "OPEN", label: "Not signed" }, { value: "SIGNED", label: "Signed" }]} placeholder="Any status" className="sm:w-40" />
         {doctorId && <Select aria-label="Doctor" value={filters.doctorId} onChange={(event) => setFilter({ doctorId: event.target.value })} options={[{ value: doctorId, label: "My visits" }]} placeholder="All doctors" className="sm:w-40" />}
       </div>
       <Panel flush>

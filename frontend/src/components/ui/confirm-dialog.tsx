@@ -1,5 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import { useText } from "@/i18n/use-text";
 import { Button } from "./button";
 import { controlClass } from "./control";
 import { Modal } from "./modal";
@@ -17,6 +18,7 @@ type ConfirmDialogProps = {
 };
 
 export function ConfirmDialog({ title, children, confirmLabel, isDanger, isLoading, reasonLabel, onConfirm, onClose }: ConfirmDialogProps) {
+  const { say, show } = useText();
   const [reason, setReason] = useState("");
   const [showError, setShowError] = useState(false);
   const confirm = (): void => {
@@ -25,12 +27,12 @@ export function ConfirmDialog({ title, children, confirmLabel, isDanger, isLoadi
   };
   return (
     <Modal title={title} onClose={onClose} width="sm">
-      <div className="text-ink-soft">{children}</div>
+      <div className="text-ink-soft">{show(children)}</div>
       {reasonLabel && (
         <label className="mt-4 block text-sm font-semibold">
-          {reasonLabel} <span className="text-bad" aria-hidden>*</span>
+          {say(reasonLabel)} <span className="text-bad" aria-hidden>*</span>
           <textarea rows={2} maxLength={255} required value={reason} aria-invalid={showError && !reason.trim()} onChange={(event) => setReason(event.target.value)} className={`${controlClass} mt-1.5 py-2 font-normal`} />
-          {showError && !reason.trim() && <span role="alert" className="mt-1 block text-[0.8125rem] font-normal text-bad">{reasonLabel} is required</span>}
+          {showError && !reason.trim() && <span role="alert" className="mt-1 block text-[0.8125rem] font-normal text-bad">{say(`${reasonLabel} is required`)}</span>}
         </label>
       )}
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

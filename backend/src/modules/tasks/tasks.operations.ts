@@ -1,6 +1,6 @@
 import { locationScope, type AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
-import { invalid, notFound } from "../../common/errors.js";
+import { conflict, invalid, notFound } from "../../common/errors.js";
 import { toPage, toSkipTake } from "../../common/pagination.js";
 import { inTransaction, prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -8,13 +8,20 @@ import type { TaskStatus } from "../../generated/prisma/enums.js";
 import { getActiveLocation } from "../locations/locations.operations.js";
 import { createNotification } from "../notifications/notifications.repository.js";
 import { getPatient } from "../patients/patients.operations.js";
+import { checkVisit } from "../billing-checks/check-visit.js";
+import { continueSteps } from "./workflow.operations.js";
 import type { TaskInput, TaskQuery } from "./tasks.schemas.js";
 
 const person = { select: { id: true, firstName: true, lastName: true } } as const;
 const include = {
-  assignedTo: person, createdBy: person, patient: { select: { id: true, firstName: true, lastName: true, patientNumber: true } },
+  assignedTo: person, createdBy: person, role: { select: { id: true, name: true } }, patient: { select: { id: true, firstName: true, lastName: true, patientNumber: true } },
   location: { select: { id: true, name: true } }, _count: { select: { comments: true } },
-} as const;
+} as const satisfies Prisma.TaskInclude;
+
+const OPEN: TaskStatus[] = ["OPEN", "IN_PROGRESS"];
+
+// Tasks that wait for anyone in one of the user's roles.
+const inMyQueue = (auth: AuthContext): Prisma.TaskWhereInput => ({ assignedToId: null, roleId: { in: auth.roleIds } });
 
 const taskScope = (auth: AuthContext, locationId?: string | null): Prisma.TaskWhereInput => ({ organizationId: auth.organizationId, locationId: locationScope(auth, locationId) });
 
@@ -22,7 +29,8 @@ const taskScope = (auth: AuthContext, locationId?: string | null): Prisma.TaskWh
 export const listTasks = async (auth: AuthContext, query: TaskQuery) => {
   const where: Prisma.TaskWhereInput = {
     ...taskScope(auth, query.locationId), type: query.type, priority: query.priority, patientId: query.patientId ?? undefined,
-    status: query.status ?? (query.openOnly ? { in: ["OPEN", "IN_PROGRESS"] } : undefined), assignedToId: query.mine ? auth.userId : undefined,
+    status: query.status ?? (query.openOnly || query.late ? { in: OPEN } : undefined), appointmentId: query.appointmentId ?? undefined, dueAt: query.late ? { lt: new Date() } : undefined,
+    ...(query.queue ? inMyQueue(auth) : query.mine ? { OR: [{ assignedToId: auth.userId }, inMyQueue(auth)] } : {}),
   };
   const [items, total] = await Promise.all([
     prisma.task.findMany({ where, include, orderBy: [{ status: "asc" }, { dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }], ...toSkipTake(query) }),
@@ -41,6 +49,7 @@ export const getTask = async (auth: AuthContext, id: string) => {
 const assertLinks = async (auth: AuthContext, input: TaskInput): Promise<void> => {
   await getActiveLocation(auth, input.locationId);
   if (input.patientId) await getPatient(auth, input.patientId);
+  if (input.roleId && !(await prisma.role.count({ where: { id: input.roleId, organizationId: auth.organizationId } }))) throw invalid("Choose a listed role.", { roleId: "Choose a listed role" });
   if (!input.assignedToId) return;
   const assignee = await prisma.user.count({
     where: {
@@ -78,10 +87,24 @@ export const updateTask = async (auth: AuthContext, id: string, input: TaskInput
   });
 };
 
+// Changes the status. Finishing a visit step opens the next one for the right role.
 export const setTaskStatus = async (auth: AuthContext, id: string, status: TaskStatus): Promise<void> => {
   await getTask(auth, id);
-  await prisma.task.update({ where: { id }, data: { status, completedAt: status === "DONE" ? new Date() : null } });
-  await writeAudit(prisma, auth, "task.status_changed", "Task", id, { status });
+  await inTransaction(async (tx) => {
+    const isClosing = status === "DONE" || status === "CANCELLED";
+    const task = await tx.task.update({ where: { id }, data: { status, completedAt: status === "DONE" ? new Date() : null }, select: { appointmentId: true, stepIndex: true, encounterId: true, issueKey: true } });
+    if (isClosing) await continueSteps(tx, auth, task);
+    if (task.issueKey && task.encounterId) await checkVisit(tx, auth, task.encounterId);
+    await writeAudit(tx, auth, "task.status_changed", "Task", id, { status });
+  });
+};
+
+// Takes a task from the queue. Only the first person gets it.
+export const claimTask = async (auth: AuthContext, id: string): Promise<void> => {
+  await getTask(auth, id);
+  const claimed = await prisma.task.updateMany({ where: { id, assignedToId: null, status: { in: OPEN } }, data: { assignedToId: auth.userId, status: "IN_PROGRESS" } });
+  if (!claimed.count) throw conflict("Someone else already took this task.");
+  await writeAudit(prisma, auth, "task.claimed", "Task", id);
 };
 
 export const addComment = async (auth: AuthContext, id: string, text: string) => {

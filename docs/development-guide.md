@@ -16,7 +16,13 @@ Follow the installation in the [README](../README.md) first.
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | Session length |
 | `UPLOAD_DIR`, `UPLOAD_MAX_MB` | Private document folder and size limit |
 | `SMTP_URL`, `MAIL_FROM` | Mail server. Required in production |
+| `ENCRYPTION_KEY` | 64 hexadecimal characters. Encrypts uploaded files, saved keys and two-step secrets. Never change it |
+| `BACKUP_KEY`, `BACKUP_DIR`, `MYSQL_BIN`, `CHECK_DATABASE_URL` | Optional, for `npm run backup`. See the [deployment guide](deployment-guide.md) |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | AI. Only free models are accepted |
+| `AI_ALLOW_REAL_PATIENTS` | `true` allows AI for patient records in production |
+| `OPENROUTER_API_URL` | Only for tests with a stand-in server |
 | `TRUST_PROXY` | Number of proxies in front of the API. Use 1 behind Nginx |
+| `RATE_LIMIT_FACTOR` | 1 to 50. Multiplies the request limits when many people share one internet address. Set 20 before a full browser test run |
 | `SEED_PASSWORD` | Password for demo accounts. Not used in production |
 
 `frontend/.env.local`:
@@ -35,7 +41,8 @@ Example: a list of equipment for each location.
 4. **Website:** create `frontend/src/features/equipment` with `types.ts`, `service.ts`, `schema.ts` and `components`. Add a key to `constants/query-keys.ts`.
 5. **Route and menu:** add `src/app/(app)/equipment/page.tsx` and an entry in `constants/navigation.ts`.
 6. **Tests:** add `frontend/tests/equipment.spec.ts` with one success and one failure case.
-7. **Checks:** run `npm run typecheck`, `npm run lint` and `npm run test:browser`.
+7. **App texts:** run `npm run texts` in `frontend` when you add a text with patient, doctor, visit or location in it. It lists the texts that take over the clinic's own words.
+8. **Checks:** run `npm run typecheck`, `npm run lint` and `npm run test:browser`.
 
 The [frontend](frontend-guide.md) and [backend](backend-guide.md) guides show where each kind of code belongs.
 
@@ -48,7 +55,7 @@ The [frontend](frontend-guide.md) and [backend](backend-guide.md) guides show wh
 | Browse data | `npx prisma studio` in `backend` |
 | Start over with demo data | `npx prisma migrate reset` in `backend`, then `npm run db:seed` |
 
-`migrate reset` deletes everything in the database named in `backend/.env`. Check that address first. The demo data is invented, and the seed refuses to run in production.
+`migrate reset` deletes everything in the database named in `backend/.env`. Check that address first. The demo data is invented, and the seed refuses to run in production. Running it on an existing demo database keeps everything and only adds examples that are missing: patient forms, referrals and results, insurance approvals, messages, a restricted record and billing checks.
 
 ## Browser tests
 
@@ -59,15 +66,16 @@ Playwright is the only test tool in this project. The tests use the real API and
 
 | Task | Command in `frontend` |
 | --- | --- |
-| One file | `npx playwright test billing` |
+| One file | `npx playwright test patients` |
 | Phone size only | `npx playwright test --project=mobile` |
 | Watch it run | `npx playwright test --headed` |
 | Open the last report | `npx playwright show-report` |
 
 - Tests use your installed Google Chrome. Set `PLAYWRIGHT_CHANNEL` to `msedge` to use Edge.
 - Each test creates its own patient with a random name, so tests can run together and again. They leave these records in the demo database. Run them only against demo data.
-- The invitation test reads emails from `.local/mail`, so leave `SMTP_URL` empty.
-- `northdesk` is not used by the tests.
+- Tests that open links or codes read emails from `.local/mail`, so leave `SMTP_URL` empty.
+- `northdesk`, `dentist`, `skin` and `physio` are not used by the tests.
+- To test servers on other ports, set `PLAYWRIGHT_BASE_URL` and `PLAYWRIGHT_API_URL`.
 
 ## Before you finish a change
 

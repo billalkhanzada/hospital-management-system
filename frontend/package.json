@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start -p 3100",
     "typecheck": "next typegen && tsc --noEmit",
-    "lint": "eslint src tests",
+    "lint": "eslint src tests && npm run texts:check",
+    "texts": "node scripts/app-texts.mjs",
+    "texts:check": "node scripts/app-texts.mjs check",
     "test:browser": "playwright test"
   },
   "dependencies": {

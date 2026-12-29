@@ -44,18 +44,18 @@ export function WeekCalendar({ appointments, weekStart, today, onOpen, onPickDay
       <div className="grid min-w-[60rem] grid-cols-[4rem_repeat(7,minmax(0,1fr))]">
         <div className="sticky top-0 z-10 border-b border-line bg-surface" />
         {days.map((day) => (
-          <button key={day} type="button" onClick={() => onPickDay(day)} className={cn("sticky top-0 z-10 border-b border-l border-line bg-surface py-2.5 text-sm font-semibold hover:bg-canvas", day === today && "text-brand shadow-[inset_0_-2px_0_var(--color-now)]")}>{formatWeekday(day)}</button>
+          <button key={day} type="button" onClick={() => onPickDay(day)} className={cn("sticky top-0 z-10 border-b border-s border-line bg-surface py-2.5 text-sm font-semibold hover:bg-canvas", day === today && "text-brand shadow-[inset_0_-2px_0_var(--color-now)]")}>{formatWeekday(day)}</button>
         ))}
-        <div>{hours.map((hour) => <div key={hour} style={{ height: HOUR_HEIGHT }} className="pt-1 pr-2 text-right text-xs text-ink-faint">{clock(hour * 60).replace(":00", "")}</div>)}</div>
+        <div>{hours.map((hour) => <div key={hour} style={{ height: HOUR_HEIGHT }} className="pt-1 pe-2 text-end text-xs text-ink-faint">{clock(hour * 60).replace(":00", "")}</div>)}</div>
         {days.map((day) => (
-          <div key={day} className="relative border-l border-line">
+          <div key={day} className="relative border-s border-line">
             {hours.map((hour) => <div key={hour} style={{ height: HOUR_HEIGHT }} className="border-b border-line/70" />)}
             {placeInLanes(appointments.filter((item) => localDay(item.startsAt, item.location.timezone) === day)).map(({ item, start, end, lane, lanes }) => (
               <button
                 key={item.id} type="button" onClick={() => onOpen(item.id)}
                 aria-label={`${formatWeekday(day)} ${formatTime(item.startsAt, item.location.timezone)}, ${fullName(item.patient)} with Dr. ${fullName(item.doctor)}, ${STATUS_LABELS[item.status]}`}
-                style={{ top: ((start - from * 60) / 60) * HOUR_HEIGHT + 1, height: Math.max(20, ((end - start) / 60) * HOUR_HEIGHT - 2), left: `calc(${(lane / lanes) * 100}% + 1px)`, width: `calc(${100 / lanes}% - 3px)` }}
-                className={cn("absolute truncate rounded border-l-3 px-1.5 py-0.5 text-left text-xs leading-tight font-medium hover:brightness-95 focus-visible:z-10", COLORS[item.status])}
+                style={{ top: ((start - from * 60) / 60) * HOUR_HEIGHT + 1, height: Math.max(20, ((end - start) / 60) * HOUR_HEIGHT - 2), insetInlineStart: `calc(${(lane / lanes) * 100}% + 1px)`, width: `calc(${100 / lanes}% - 3px)` }}
+                className={cn("absolute truncate rounded border-s-3 px-1.5 py-0.5 text-start text-xs leading-tight font-medium hover:brightness-95 focus-visible:z-10", COLORS[item.status])}
               >{fullName(item.patient)}</button>
             ))}
           </div>

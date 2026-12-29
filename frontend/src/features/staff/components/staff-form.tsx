@@ -12,20 +12,20 @@ import { KEYS } from "@/constants/query-keys";
 import { useActiveLocation, useCurrentUser, usePermissions } from "@/features/auth/hooks";
 import { CLINICAL_PERMISSIONS, fetchRoles } from "@/features/roles-permissions/service";
 import { useSave } from "@/hooks/use-save";
-import { chosen, email, money, optional, phone, required } from "@/utils/validation";
+import { chosen, email, optional, phone, required } from "@/utils/validation";
 import { createStaff, updateStaff } from "../service";
 import type { StaffInput, StaffMember } from "../types";
 
 const account = { firstName: required("First name", 80), lastName: required("Last name", 80), phone, jobTitle: optional("Job title", 100), qualifications: optional("Qualifications", 255), roleIds: Yup.array().min(1, "Choose at least one role") };
 const whenDoctor = (schema: Yup.StringSchema) => Yup.string().when("isDoctor", { is: true, then: () => schema });
-const newSchema = Yup.object({ ...account, email: email.required("Email is required"), specialty: whenDoctor(chosen("Specialty")), consultationFee: whenDoctor(money("Consultation fee")), licenseNumber: optional("License number", 60) });
+const newSchema = Yup.object({ ...account, email: email.required("Email is required"), specialty: whenDoctor(chosen("Specialty")), licenseNumber: optional("License number", 60) });
 const editSchema = Yup.object(account);
 
 const sameItems = (a: string[], b: string[]): boolean => a.length === b.length && a.every((item) => b.includes(item));
 
 export function StaffFormDialog({ member, startAsDoctor = false, onClose }: { member?: StaffMember; startAsDoctor?: boolean; onClose: () => void }) {
   const { can } = usePermissions();
-  const { permissions, organization } = useCurrentUser();
+  const { permissions } = useCurrentUser();
   const { locations } = useActiveLocation();
   const [confirming, setConfirming] = useState<StaffInput | null>(null);
   const { data: roles = [] } = useQuery({ queryKey: [KEYS.roles], queryFn: fetchRoles });
@@ -41,11 +41,11 @@ export function StaffFormDialog({ member, startAsDoctor = false, onClose }: { me
   const initialValues = {
     firstName: member?.firstName ?? "", lastName: member?.lastName ?? "", phone: member?.phone ?? "", jobTitle: member?.jobTitle ?? "", qualifications: member?.qualifications ?? "", joinedOn: member?.joinedOn?.slice(0, 10) ?? "",
     roleIds: member?.roles.map((role) => role.id) ?? [], locationIds: member?.locations.map((item) => item.id).filter((id) => locations.some((item) => item.id === id)) ?? (locations.length === 1 ? locations.map((item) => item.id) : []),
-    email: "", isDoctor: startAsDoctor, specialty: "", consultationFee: "", licenseNumber: "",
+    email: "", isDoctor: startAsDoctor, specialty: "", licenseNumber: "",
   };
-  const submit = async ({ email: address, isDoctor, specialty, consultationFee, licenseNumber, ...details }: typeof initialValues): Promise<void> => {
+  const submit = async ({ email: address, isDoctor, specialty, licenseNumber, ...details }: typeof initialValues): Promise<void> => {
     if (!member) {
-      await create.mutateAsync({ ...details, email: address, doctor: isDoctor ? { specialty, consultationFee, licenseNumber, qualifications: details.qualifications } : null });
+      await create.mutateAsync({ ...details, email: address, doctor: isDoctor ? { specialty, licenseNumber, qualifications: details.qualifications } : null });
       return onClose();
     }
     // Changing access needs a second look.
@@ -70,7 +70,7 @@ export function StaffFormDialog({ member, startAsDoctor = false, onClose }: { me
             <CheckboxGroup name="roleIds" label="Role" required options={grantable.map((role) => ({ value: role.id, label: role.name }))} />
             <CheckboxGroup name="locationIds" label="Locations" required options={locations.map((item) => ({ value: item.id, label: item.name }))} />
             {!member && can("doctors.manage") && can("roles.manage") && <CheckboxField name="isDoctor" label="This person sees patients as a doctor" hint="Adds a doctor profile with a calendar" />}
-            {!member && form.values.isDoctor && <div className="grid gap-4 sm:grid-cols-3"><SelectField name="specialty" label="Specialty" required placeholder="Choose" options={toOptions(SPECIALTY_LABELS)} /><TextField name="consultationFee" label={`Consultation fee (${organization.currency})`} inputMode="decimal" required /><TextField name="licenseNumber" label="License number" /></div>}
+            {!member && form.values.isDoctor && <div className="grid gap-4 sm:grid-cols-2"><SelectField name="specialty" label="Specialty" required placeholder="Choose" options={toOptions(SPECIALTY_LABELS)} /><TextField name="licenseNumber" label="License number" /></div>}
             <FormActions><Button variant="secondary" onClick={onClose}>Go back</Button><Button type="submit" isLoading={form.isSubmitting}>{member ? "Save changes" : "Create account"}</Button></FormActions>
           </>
         )}

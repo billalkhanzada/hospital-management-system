@@ -2,6 +2,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { CloudOff, Inbox, Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
+import { useText } from "@/i18n/use-text";
 import { toApiError } from "@/lib/api";
 import { cn } from "@/utils/cn";
 import { Button } from "./button";
@@ -13,11 +14,12 @@ export function SkeletonRows({ rows = 5 }: { rows?: number }) {
 }
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  const { say, show } = useText();
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
       <Inbox className="mb-3 size-7 text-ink-faint" strokeWidth={1.5} aria-hidden />
-      <p className="font-semibold">{title}</p>
-      {children && <p className="mt-1 max-w-sm text-sm text-ink-soft">{children}</p>}
+      <p className="font-semibold">{say(title)}</p>
+      {children && <p className="mt-1 max-w-sm text-sm text-ink-soft">{show(children)}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -25,14 +27,15 @@ export function EmptyState({ title, children, action }: { title: string; childre
 
 // Explains permission, connection and server problems differently.
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { say } = useText();
   const { status, message } = toApiError(error);
   const Icon = status === 403 ? Lock : status === 0 ? CloudOff : TriangleAlert;
   const title = status === 403 ? "You do not have access to this" : status === 404 ? "This record was not found" : status === 0 ? "No connection to the clinic server" : "This could not be loaded";
   return (
     <div role="alert" className="flex flex-col items-center px-6 py-12 text-center">
       <Icon className="mb-3 size-7 text-bad" strokeWidth={1.5} aria-hidden />
-      <p className="font-semibold">{title}</p>
-      <p className="mt-1 max-w-sm text-sm text-ink-soft">{message}</p>
+      <p className="font-semibold">{say(title)}</p>
+      <p className="mt-1 max-w-sm text-sm text-ink-soft">{say(message)}</p>
       {onRetry && status !== 403 && status !== 404 && <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>Try again</Button>}
     </div>
   );
@@ -42,13 +45,14 @@ type QueryViewProps<T> = { query: UseQueryResult<T>; children: (data: T) => Reac
 
 // Handles loading, refreshing, empty and error states for every API screen.
 export function QueryView<T>({ query, children, skeleton = <SkeletonRows />, isEmpty, empty }: QueryViewProps<T>) {
+  const { say } = useText();
   if (query.isPending) return skeleton;
   if (query.isError && (query.data === undefined || toApiError(query.error).status === 403)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const data = query.data as T;
   return (
     <div className="relative">
       {query.isFetching && <div role="status" aria-label="Refreshing" className="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden"><div className="h-full w-1/3 animate-loading-bar bg-brand" /></div>}
-      {query.isError && <p role="alert" className="border-b border-line bg-warn-tint px-5 py-2 text-sm text-warn">This may be out of date. {toApiError(query.error).message}</p>}
+      {query.isError && <p role="alert" className="border-b border-line bg-warn-tint px-5 py-2 text-sm text-warn">{say("This may be out of date.")}{" "}{toApiError(query.error).message}</p>}
       {isEmpty?.(data) ? empty : children(data)}
     </div>
   );

@@ -17,6 +17,8 @@ export const requestId = (request: AuthedRequest, response: Response, next: Next
 // Blocks cross-site writes: browsers cannot send this header from another origin.
 export const csrfCheck = (request: Request, response: Response, next: NextFunction): void => {
   if (SAFE_METHODS.includes(request.method)) return next();
+  // These routes ignore cookies and prove the sender with an API key.
+  if (/^\/api\/interop\//.test(request.path)) return next();
   const origin = request.get("origin");
   const trusted = request.get("x-requested-with") === "clinic-web" && (!origin || origin === env.WEB_ORIGIN);
   if (trusted) return next();
@@ -25,11 +27,19 @@ export const csrfCheck = (request: Request, response: Response, next: NextFuncti
 
 const tooMany = { code: "RATE_LIMITED", message: "Too many requests. Please wait a moment and try again." };
 
-export const apiLimiter = rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: "draft-8", legacyHeaders: false, message: tooMany });
+// Clinics where many people share one internet address can raise the limits, except the one for failed sign-ins.
+const factor = env.RATE_LIMIT_FACTOR;
+
+export const apiLimiter = rateLimit({ windowMs: 60_000, limit: 600 * factor, standardHeaders: "draft-8", legacyHeaders: false, message: tooMany });
 
 // Failed sign-ins and reset requests are limited per address.
 export const authLimiter = rateLimit({
   windowMs: 15 * 60_000, limit: 30, skipSuccessfulRequests: true, standardHeaders: "draft-8", legacyHeaders: false, message: tooMany,
 });
 
-export const resetLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: tooMany });
+export const resetLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10 * factor, standardHeaders: "draft-8", legacyHeaders: false, message: tooMany });
+
+// Public forms such as bookings and sign-ups are limited per address. Saving a half-filled form needs a private link and saves often, so it does not count.
+export const publicLimiter = rateLimit({
+  windowMs: 60 * 60_000, limit: 60 * factor, skip: (request) => SAFE_METHODS.includes(request.method) || request.path === "/form/progress", standardHeaders: "draft-8", legacyHeaders: false, message: tooMany,
+});

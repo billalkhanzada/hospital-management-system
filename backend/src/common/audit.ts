@@ -9,6 +9,6 @@ export const writeAudit = async (
   db: Db, actor: Actor, action: string, entity: string, entityId: string | null, detail?: Prisma.InputJsonObject,
 ): Promise<void> => {
   await db.auditLog.create({
-    data: { organizationId: actor.organizationId, userId: actor.userId, action, entity, entityId, detail },
+    data: { organizationId: actor.organizationId, userId: actor.userId || null, action, entity, entityId, detail },
   });
 };

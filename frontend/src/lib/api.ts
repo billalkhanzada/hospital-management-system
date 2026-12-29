@@ -16,17 +16,21 @@ export const toApiError = (error: unknown): ApiError => {
   return { status: error.response.status, code: body?.code ?? "UNKNOWN", message: body?.message ?? "Something went wrong. Please try again.", fields: body?.fields };
 };
 
+// Patient pages show their own sign-in, so they never go to the staff login.
+const isPatientCall = (url: string): boolean => url.startsWith("/portal/") || url.startsWith("/public/");
 const PUBLIC_CALLS = ["/auth/login", "/auth/me", "/auth/forgot-password", "/auth/reset-password"];
 
 // Sends people to sign in again when their session ends.
 api.interceptors.response.use(undefined, (error: unknown) => {
   const url = error instanceof AxiosError ? (error.config?.url ?? "") : "";
-  if (toApiError(error).status === 401 && !PUBLIC_CALLS.includes(url) && !window.location.pathname.startsWith("/login")) {
+  if (toApiError(error).status === 401 && !PUBLIC_CALLS.includes(url) && !isPatientCall(url) && !window.location.pathname.startsWith("/login")) {
     const next = encodeURIComponent(window.location.pathname + window.location.search);
     // A full page load also clears every cached patient record.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/login?expired=1&next=${next}`);
   }
+  // The clinic just asked for two-step sign-in. A reload shows the setup page.
+  if (toApiError(error).code === "TWO_STEP_NEEDED") window.location.reload();
   return Promise.reject(error);
 });
 
@@ -37,6 +41,9 @@ export const getJson = async <T>(url: string, params?: object, signal?: AbortSig
 export const postJson = async <T = void>(url: string, body?: object): Promise<T> => (await api.post<T>(url, body)).data;
 export const putJson = async <T = void>(url: string, body: object): Promise<T> => (await api.put<T>(url, body)).data;
 export const patchJson = async <T = void>(url: string, body: object = {}): Promise<T> => (await api.patch<T>(url, body)).data;
+// Private links send their token in a header, so it never appears in a web address.
+export const getByLink = async <T>(url: string, token: string): Promise<T> => (await api.get<T>(url, { headers: { "X-Link-Token": token } })).data;
+export const postByLink = async (url: string, token: string, body?: object): Promise<void> => { await api.post(url, body, { headers: { "X-Link-Token": token } }); };
 export const deleteJson = async (url: string): Promise<void> => { await api.delete(url); };
 
 // Downloads a protected file and saves it under the given name.

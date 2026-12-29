@@ -10,6 +10,10 @@ export const taskQuerySchema = Yup.object({
   priority: choice(TaskPriority, "Priority"),
   locationId: optionalId("Location"),
   patientId: optionalId("Patient"),
+  appointmentId: optionalId("Appointment"),
+  // My tasks include the unclaimed ones of my roles.
+  queue: Yup.boolean().default(false),
+  late: Yup.boolean().default(false),
   mine: Yup.boolean().default(false),
   openOnly: Yup.boolean().default(false),
 });
@@ -18,6 +22,7 @@ export const taskSchema = Yup.object({
   locationId: requiredId("Location"),
   patientId: optionalId("Patient"),
   assignedToId: optionalId("Assignee"),
+  roleId: optionalId("Role"),
   type: choice(TaskType, "Type").required("Type is required"),
   title: requiredText("Title", 150),
   description: optionalText("Description", 5000),

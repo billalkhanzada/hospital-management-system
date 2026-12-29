@@ -1,10 +1,11 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import type { Db } from "../../database/prisma.js";
 import type { LocationInput } from "./locations.schemas.js";
 
 const include = {
   hours: { select: { weekday: true, opensAt: true, closesAt: true }, orderBy: { weekday: "asc" } },
   _count: { select: { users: true } },
-} as const;
+} as const satisfies Prisma.LocationInclude;
 
 // Lists the organization's locations that the user may see.
 export const findLocations = (db: Db, organizationId: string, ids: string[] | null) =>

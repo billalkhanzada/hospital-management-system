@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { useField } from "formik";
 import { useState } from "react";
@@ -16,17 +17,21 @@ import { useCurrentUser } from "@/features/auth/hooks";
 import { useSave } from "@/hooks/use-save";
 import { humanize } from "@/utils/format";
 import { optional, required } from "@/utils/validation";
-import { deleteRole, fetchPermissions, fetchRoles, saveRole, type PermissionInfo, type Role, type RoleInput } from "../service";
+import { CLINICAL_PERMISSIONS, deleteRole, fetchPermissions, fetchRoles, saveRole, type PermissionInfo, type Role, type RoleInput } from "../service";
+
+// A group admin may give clinical rights to staff without having them.
+const canGive = (own: string[], key: string): boolean => own.includes(key) || CLINICAL_PERMISSIONS.includes(key);
 
 const roleSchema = Yup.object({ name: required("Role name", 80), description: optional("Description", 255), permissions: Yup.array().min(1, "Choose at least one permission") });
 
 export function RolesScreen() {
+  const { say } = useText();
   const user = useCurrentUser();
   const [editing, setEditing] = useState<Role | "new" | null>(null);
   const [deleting, setDeleting] = useState<Role | null>(null);
   const query = useQuery({ queryKey: [KEYS.roles], queryFn: fetchRoles });
   const remove = useSave({ save: deleteRole, refresh: [KEYS.roles], success: "Role deleted" });
-  const canEdit = (role: Role): boolean => role.name !== "Super Admin" && role.permissions.every((key) => (user.permissions as string[]).includes(key));
+  const canEdit = (role: Role): boolean => role.name !== "Group admin" && role.permissions.every((key) => canGive(user.permissions, key));
   return (
     <>
       <PageHeader title="Roles" description="A role decides what people can see and do." actions={<Button onClick={() => setEditing("new")}>New role</Button>} />
@@ -36,7 +41,7 @@ export function RolesScreen() {
             <ul className="divide-y divide-line">
               {roles.map((role) => (
                 <li key={role.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-                  <div className="min-w-0"><p className="flex items-center gap-2 font-semibold">{role.name}{!role.isSystem && <Badge tone="brand">Custom</Badge>}</p><p className="text-sm text-ink-soft">{role.description}</p><p className="text-sm text-ink-faint">{role.permissions.length} permissions, {role.userCount} {role.userCount === 1 ? "person" : "people"}</p></div>
+                  <div className="min-w-0"><p className="flex items-center gap-2 font-semibold">{role.name}{!role.isSystem && <Badge tone="brand">Custom</Badge>}</p><p className="text-sm text-ink-soft">{say(role.description ?? "")}</p><p className="text-sm text-ink-faint">{role.permissions.length}{" "}{say("permissions,")}{" "}{role.userCount} {say(role.userCount === 1 ? "person" : "people")}</p></div>
                   <div className="flex gap-2">{canEdit(role) && <Button size="sm" variant="secondary" aria-label={`Edit ${role.name}`} onClick={() => setEditing(role)}>Edit</Button>}{!role.isSystem && <Button size="sm" variant="quiet" disabled={role.userCount > 0} title={role.userCount ? "Move the people in this role first" : undefined} aria-label={`Delete ${role.name}`} onClick={() => setDeleting(role)}>Delete</Button>}</div>
                 </li>
               ))}
@@ -75,8 +80,9 @@ function RoleDialog({ role, onClose }: { role?: Role; onClose: () => void }) {
   );
 }
 
-// Groups permissions by module. Ones this person lacks cannot be given.
+// Groups permissions by module. Ones this person may not give are locked.
 function PermissionGrid({ permissions }: { permissions: PermissionInfo[] }) {
+  const { say } = useText();
   const user = useCurrentUser();
   const [field, meta, helpers] = useField<string[]>("permissions");
   const modules = Map.groupBy(permissions, (item) => item.module);
@@ -87,8 +93,8 @@ function PermissionGrid({ permissions }: { permissions: PermissionInfo[] }) {
       <div className="mt-1 grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {[...modules].map(([module, items]) => (
           <fieldset key={module}>
-            <legend className="mb-1 font-bold">{humanize(module)}</legend>
-            {items.map((item) => <label key={item.key} className="flex items-start gap-2.5 py-1 text-sm has-disabled:text-ink-faint"><input type="checkbox" checked={field.value.includes(item.key)} disabled={!(user.permissions as string[]).includes(item.key)} onChange={() => toggle(item.key)} className="mt-0.5 size-4.5 shrink-0 accent-brand" />{item.description}</label>)}
+            <legend className="mb-1 font-bold">{say(humanize(module))}</legend>
+            {items.map((item) => <label key={item.key} className="flex items-start gap-2.5 py-1 text-sm has-disabled:text-ink-faint"><input type="checkbox" checked={field.value.includes(item.key)} disabled={!canGive(user.permissions, item.key)} onChange={() => toggle(item.key)} className="mt-0.5 size-4.5 shrink-0 accent-brand" />{say(item.description)}</label>)}
           </fieldset>
         ))}
       </div>

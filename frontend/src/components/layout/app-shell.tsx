@@ -1,24 +1,24 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ErrorState, Skeleton } from "@/components/ui/states";
+import { TwoStepGate } from "@/features/auth/components/two-step-gate";
 import { useAuth } from "@/features/auth/hooks";
+import { useClinicLabels } from "@/i18n/labels";
+import { useText } from "@/i18n/use-text";
 import { useUiStore } from "@/stores/ui-store";
+import { brandStyle } from "@/utils/brand";
 import { SectionNav } from "./section-nav";
 import { MobileDrawer, Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
-
-// Chooses dark or white button text so any brand color stays readable.
-const readableOn = (hex: string): string => {
-  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255).map((value) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.3 ? "#14222b" : "#ffffff";
-};
 
 // Protects every signed-in page and draws the frame around it.
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, isSignedOut, isError, error, refetch } = useAuth();
   const { isDrawerOpen, isSidebarCollapsed } = useUiStore();
+  const { say } = useText();
   const router = useRouter();
+  useClinicLabels(user?.organization.labels);
   useEffect(() => {
     if (isSignedOut) router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
   }, [isSignedOut, router]);
@@ -32,15 +32,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  const brand = { "--color-brand": user.organization.brandColor, "--color-on-brand": readableOn(user.organization.brandColor) } as CSSProperties;
+  if (user.needsTwoStep) return <div style={brandStyle(user.organization.brandColor)}><TwoStepGate /></div>;
   return (
-    <div style={brand} className="flex min-h-dvh">
-      <a href="#main" className="sr-only z-50 rounded-control bg-surface px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
+    <div style={brandStyle(user.organization.brandColor)} className="flex min-h-dvh">
+      <a href="#main" className="sr-only z-50 rounded-control bg-surface px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:start-3">{say("Skip to content")}</a>
       <Sidebar />
       {isDrawerOpen && <MobileDrawer />}
       <div className="flex min-w-0 grow flex-col">
         <Topbar />
-        <main id="main" className="mx-auto w-full max-w-[86rem] grow px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{isSidebarCollapsed && <SectionNav />}{children}</main>
+        <main id="main" className="mx-auto w-full max-w-[86rem] grow px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{user.organization.isReadOnly && <p role="status" className="no-print mb-5 rounded-control bg-warn-tint px-4 py-3 text-warn">{say("This clinic group is paused. You can read everything, but not change it.")}</p>}{isSidebarCollapsed && <SectionNav />}{children}</main>
       </div>
     </div>
   );

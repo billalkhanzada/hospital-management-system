@@ -1,4 +1,4 @@
-import { locationScope, type AuthContext } from "../../common/auth-context.js";
+import { can, locationScope, type AuthContext } from "../../common/auth-context.js";
 import { toSkipTake } from "../../common/pagination.js";
 import type { Db } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -6,8 +6,15 @@ import type { PatientQuery } from "./patients.schemas.js";
 
 const listSelect = {
   id: true, patientNumber: true, firstName: true, lastName: true, dateOfBirth: true, gender: true, phone: true,
-  archivedAt: true, createdAt: true, location: { select: { id: true, name: true } },
+  archivedAt: true, createdAt: true, isRestricted: true, location: { select: { id: true, name: true } },
 } satisfies Prisma.PatientSelect;
+
+// Hides restricted records, except from their own doctors and from people with permission or emergency access.
+export const openRecords = (auth: AuthContext): Prisma.PatientWhereInput => {
+  if (!auth.userId || can(auth, "records.restricted")) return {};
+  const treating = auth.doctorId ? [{ appointments: { some: { doctorId: auth.doctorId } } }, { encounters: { some: { doctorId: auth.doctorId } } }] : [];
+  return { OR: [{ isRestricted: false }, { emergencyAccesses: { some: { userId: auth.userId, expiresAt: { gt: new Date() } } } }, ...treating] };
+};
 
 // A patient is visible at the home location and wherever they have an appointment.
 export const patientScope = (auth: AuthContext, locationId?: string | null): Prisma.PatientWhereInput => {
@@ -33,5 +40,5 @@ export const findPatients = async (db: Db, auth: AuthContext, query: PatientQuer
   return { items, total };
 };
 
-export const findPatient = (db: Db, auth: AuthContext, id: string) =>
-  db.patient.findFirst({ where: { id, ...patientScope(auth) }, omit: { identityKey: true, organizationId: true }, include: { location: { select: { id: true, name: true } } } });
+export const findPatient = (db: Db, auth: AuthContext, id: string, allowRestricted = false) =>
+  db.patient.findFirst({ where: { id, ...patientScope(auth), AND: allowRestricted ? [] : [openRecords(auth)] }, omit: { identityKey: true, organizationId: true, separateFrom: true }, include: { location: { select: { id: true, name: true } } } });

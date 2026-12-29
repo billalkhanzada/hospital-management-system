@@ -1,4 +1,4 @@
-import { can, type AuthContext } from "../../common/auth-context.js";
+import type { AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
 import { conflict, forbidden, notFound } from "../../common/errors.js";
 import { toPage } from "../../common/pagination.js";
@@ -8,6 +8,8 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { getAppointment } from "../appointments/appointments.operations.js";
 import { getActiveDoctor } from "../appointments/availability.operations.js";
 import { getActiveLocation } from "../locations/locations.operations.js";
+import { checkVisit, visitChanged } from "../billing-checks/check-visit.js";
+import { finishStepsOn } from "../tasks/workflow.operations.js";
 import { getActivePatient } from "../patients/patients.operations.js";
 import * as repository from "./encounters.repository.js";
 import type { CreateEncounterInput, EncounterQuery, UpdateEncounterInput } from "./encounters.schemas.js";
@@ -24,8 +26,7 @@ export const getEncounter = async (auth: AuthContext, id: string) => {
   const encounter = await repository.findEncounter(prisma, auth, id);
   if (!encounter) throw notFound("Visit");
   await writeAudit(prisma, auth, "encounter.viewed", "Encounter", id);
-  const { prescriptions, ...rest } = repository.withDoctorName(encounter);
-  return { ...rest, prescriptions: can(auth, "prescriptions.view") ? prescriptions.map(repository.withDoctorName) : [], canSign: auth.doctorId === encounter.doctorId };
+  return { ...repository.withDoctorName(encounter), canSign: auth.doctorId === encounter.doctorId };
 };
 
 // Works out the patient, doctor and location on the server, not from the browser.
@@ -51,6 +52,7 @@ export const createEncounter = async (auth: AuthContext, input: CreateEncounterI
       data: { ...participants, organizationId: auth.organizationId, appointmentId: input.appointmentId, specialty: doctor.specialty, chiefComplaint: input.chiefComplaint },
       select: { id: true },
     });
+    if (input.appointmentId) await tx.task.updateMany({ where: { appointmentId: input.appointmentId, encounterId: null }, data: { encounterId: encounter.id } });
     await writeAudit(tx, auth, "encounter.created", "Encounter", encounter.id);
     return encounter;
   });
@@ -78,8 +80,12 @@ export const updateEncounter = (auth: AuthContext, id: string, input: UpdateEnco
     return { version: version + 1 };
   });
 
-export const listRevisions = async (auth: AuthContext, id: string) => {
+export const assertVisible = async (auth: AuthContext, id: string): Promise<void> => {
   if (!(await prisma.encounter.count({ where: { id, ...repository.encounterScope(auth) } }))) throw notFound("Visit");
+};
+
+export const listRevisions = async (auth: AuthContext, id: string) => {
+  await assertVisible(auth, id);
   return prisma.encounterRevision.findMany({ where: { encounterId: id }, orderBy: { version: "desc" }, take: 100 });
 };
 
@@ -101,6 +107,8 @@ export const signEncounter = (auth: AuthContext, id: string): Promise<void> =>
       });
     }
     await writeAudit(tx, auth, "encounter.signed", "Encounter", id);
+    if (encounter.appointmentId) await finishStepsOn(tx, auth, encounter.appointmentId, "NOTE_SIGNED");
+    if (!auth.modulesOff.includes("billingCheck")) await checkVisit(tx, auth, id, true);
   });
 
 // Adds a dated note to a signed visit without touching the original.
@@ -110,5 +118,6 @@ export const addAddendum = async (auth: AuthContext, id: string, text: string) =
   if (encounter.status !== "SIGNED") throw conflict("Edit the notes directly while the visit is open.");
   const addendum = await prisma.encounterAddendum.create({ data: { encounterId: id, text, authorId: auth.userId, authorName: auth.userName }, select: { id: true } });
   await writeAudit(prisma, auth, "encounter.addendum_added", "Encounter", id);
+  await inTransaction((tx) => visitChanged(tx, auth, id));
   return addendum;
 };

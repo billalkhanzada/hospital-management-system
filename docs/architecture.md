@@ -6,7 +6,8 @@ Browser ──► Next.js website (3100)
    └──────► NestJS API (4100) ──► MySQL 8
                    │
                    ├──► Redis + BullMQ ──► email, reminders
-                   └──► private upload folder
+                   ├──► private upload folder
+                   └──► OpenRouter (optional)
 ```
 
 The website holds no business rules that matter for safety. The API checks every request again.
@@ -20,7 +21,7 @@ The website holds no business rules that matter for safety. The API checks every
 | `frontend/src/components` | Shared UI, form and layout components |
 | `frontend/tests` | Playwright tests |
 | `backend/src/modules/<name>` | Controller, schemas, operations and repository for one area |
-| `backend/src/common` | Shared helpers: access rules, errors, money, time, audit |
+| `backend/src/common` | Shared helpers: access rules, errors, time, audit |
 | `backend/src/queues` | Background jobs |
 | `backend/prisma` | Schema, migrations, demo data and command-line scripts |
 | `scripts` | Local setup and the private MySQL |
@@ -42,15 +43,27 @@ The website holds no business rules that matter for safety. The API checks every
 | Every record has `organizationId` | Clinics on one installation never see each other's data |
 | Double booking is prevented with row locks | Two people can press "Book" at the same moment |
 | Signed visits are locked | Corrections become addenda, so history stays intact |
-| Specialty forms are data, not code | A clinic can change its questions without a release |
-| Money uses `Decimal` | No rounding errors |
+| Forms and visit steps are data, not code | A clinic can change them without a release. Forms already sent and visits under way keep the old version |
+| Product parts are switched per clinic group | `backend/src/common/modules.ts` lists the parts and the addresses they own. The guard answers `MODULE_OFF` for a part that is off, and its data stays stored |
+| Reminders and checks run in the queue | A slow email server never blocks a screen |
+| MySQL 8 behind Prisma | It fits the chosen hosting. Moving to PostgreSQL would need a new set of migrations and changes to the few raw queries |
+| Patients have their own accounts and cookie | A patient session can never reach staff routes |
+| Outside services are called from the server only | Keys never reach the browser |
 | Times are stored in UTC | Each location has its own timezone |
 
 ## Known limits
 
-- Integrations store connection details only. No HL7, FHIR or other data is exchanged yet.
-- Payments are records of money received elsewhere. No card is charged.
+- The billing check prepares visits. It does not send claims to an insurer or post insurer payments.
+- Procedure codes such as CPT need a license. The app has no code list of its own; the clinic enters the codes it may use.
+- There is no automatic insurance eligibility check and no connection to a named record system. Both need a contract with a provider.
+- Possible duplicate patients are only pointed out. The app never merges records.
+- Other systems receive patients, appointments and signed visits as FHIR R4. Nothing is read back from them, except results by HL7. This was tested with a stand-in server, not with a named product.
+- The clinic's own words replace single words. Sentences that contain a name, a number or a date keep the standard words.
+- Screens are in English. Patient forms can be offered in more languages after a person has reviewed the translation.
+- The document reader needs a picture. PDF files are typed in by hand.
+- Without a connection, the app shows an offline page. Work cannot be saved offline, and patient data is never kept on the device.
+- A clinic's own domain needs a change on the web server. The app gives each clinic a page at `/c/<name>`.
 - Diagnoses, vitals and plans cannot be deleted from an open visit. Add a correction in the notes.
 - Reports that cross a daylight-saving change group days by the offset at the start of the range.
 - Request limits are kept in memory, so run one API process.
-- Documents are stored on the server disk and are not scanned for viruses.
+- Documents are stored encrypted on the server disk and are not scanned for viruses.

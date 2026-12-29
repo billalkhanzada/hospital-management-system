@@ -32,6 +32,24 @@ Without `SMTP_URL`, development emails are written to `.local/mail`.
 
 Writes need the `X-Requested-With` header, and the `Origin` must match `WEB_ORIGIN`. Other websites cannot send this header because CORS allows only `WEB_ORIGIN`.
 
+## Two-step sign-in
+
+Each person can turn it on under Profile with an authenticator app. When "Everyone must use two-step sign-in" is on in Settings, staff see only the setup page until they have done it, the API answers `TWO_STEP_NEEDED` to every other request, and nobody can turn it off. New clinic groups start with this rule. The secret is encrypted in the database. Wrong codes count as failed sign-ins, and each code works once. Recovery codes are shown once when it is turned on; each replaces one code from a lost phone.
+
+## Patient portal
+
+Code: `backend/src/modules/portal`. Patients have no password.
+
+1. The patient enters an email that the clinic has on file and receives a 6-digit code. For a phone number nothing is sent: staff press "Portal code" on the patient's page and send the code by WhatsApp. That code works for 24 hours, and making it is recorded in the activity log.
+2. A code allows five tries and works once. One person can get five codes an hour, and one address ten in 15 minutes. After that the front desk must help, or the patient waits an hour.
+3. The `patient_session` cookie works only for portal routes.
+
+The answer is the same when nobody matches. **Everyone who shares a phone or email appears in the same portal**, which is how family accounts work. Record a separate contact for a patient who wants privacy from relatives.
+
+## Private links
+
+Form and appointment links hold a random token after `#`. Only its hash is stored, and each link opens one thing. An appointment link can confirm, cancel or ask for another time. Asking does not free the booked time: staff see the request under Appointments and move the visit.
+
 ## Not included
 
-Two-factor authentication and single sign-on are not built.
+Single sign-on is not built.

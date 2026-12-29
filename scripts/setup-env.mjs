@@ -15,6 +15,6 @@ const createEnv = (folder, target, change = (text) => text) => {
 };
 
 createEnv("backend", ".env", (text) =>
-  text.replace("CHANGE_ME", secret(16)).replace("SEED_PASSWORD=", `SEED_PASSWORD=Demo-${secret(6)}`),
+  text.replace("CHANGE_ME", secret(16)).replace("CHANGE_KEY", secret(32)).replace("SEED_PASSWORD=", `SEED_PASSWORD=Demo-${secret(6)}`),
 );
 createEnv("frontend", ".env.local");

@@ -36,7 +36,7 @@ A route needs `@Public()`, `@SignedIn()` or `@RequirePermission(...)`. Without o
 - For data that belongs to a location, use `locationScope(auth, locationId)` in lists and `assertLocation(auth, id)` before writes.
 - Put related writes in `inTransaction` and pass `tx` to each query.
 - Call `writeAudit(tx, auth, "patient.updated", "Patient", id)` in the same transaction. Never put patient or clinical text in the detail.
-- Never trust prices, totals or roles from the browser. Load them again.
+- Never trust roles, owners or results from the browser. Load them again.
 
 ## Concurrency
 
@@ -44,16 +44,21 @@ When two people can change the same thing, choose one:
 
 | Method | Example |
 | --- | --- |
-| Lock the row with `FOR UPDATE` | Bookings, payments |
+| Lock the row with `FOR UPDATE` | Bookings, billing checks |
 | Compare a version | Visit notes |
-| A unique key sent by the client | Payments |
+| A unique key in the table | Policies, imported visits, records sent to other systems |
 
-## Money and time
+## Time
 
-Use the helpers in `common/money.ts` with `Decimal`. Never use floating-point numbers for money. Store UTC, and convert with `common/time.ts` and the location's timezone.
+Store UTC, and convert with `common/time.ts` and the location's timezone.
+
+## Outside services and AI
+
+- Load clinic keys with `findConnection(organizationId, kind)`. Never return or log them.
+- Call AI only through `askAi` in `modules/ai/openrouter.ts`. It checks the shape of the answer. Clinical use also needs `isClinicalAiOn`. Show AI text as a draft that a person saves.
 
 ## Background jobs
 
-`queueMail` queues an email. Reminders and cleanup run every five minutes from `queues/reminders.ts`. With Redis, BullMQ runs them. Without Redis, they run inside the API process, which is meant for development only. To run the reminders once by hand: `npm run jobs:run --prefix backend`.
+`queueMail` queues an email. `messagePatient` queues an email, or stores a WhatsApp message with status `TO_SEND` that staff send by hand. It keeps the text, so never use it for codes or passwords; use `queueMail`. Reminders and cleanup run every five minutes from `queues/reminders.ts`. With Redis, BullMQ runs them. Without Redis, they run inside the API process, which is meant for development only. To run the reminders once by hand: `npm run jobs:run --prefix backend`.
 
 To add a job, add its name to `runJob` in `queues/queue.ts`. Make it safe to run twice.

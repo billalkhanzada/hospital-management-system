@@ -1,7 +1,7 @@
 import type { AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
 import { sha256 } from "../../common/crypto.js";
-import { conflict, notFound } from "../../common/errors.js";
+import { appError, conflict, notFound } from "../../common/errors.js";
 import { toPage } from "../../common/pagination.js";
 import { nextNumber } from "../../common/sequence.js";
 import { inTransaction, prisma, type Db } from "../../database/prisma.js";
@@ -17,21 +17,22 @@ export const listPatients = async (auth: AuthContext, query: PatientQuery) => {
 };
 
 // Loads a patient the user is allowed to see.
-export const getPatient = async (auth: AuthContext, id: string, db: Db = prisma) => {
-  const patient = await repository.findPatient(db, auth, id);
-  if (!patient) throw notFound("Patient");
-  return patient;
+export const getPatient = async (auth: AuthContext, id: string, db: Db = prisma, allowRestricted = false) => {
+  const patient = await repository.findPatient(db, auth, id, allowRestricted);
+  if (patient) return patient;
+  if (await db.patient.count({ where: { id, ...repository.patientScope(auth) } })) throw appError(403, "RESTRICTED", "This record is restricted. Give a reason to open it in an emergency.");
+  throw notFound("Patient");
 };
 
-// Loads a patient who can receive new bookings, visits and invoices.
-export const getActivePatient = async (auth: AuthContext, id: string, db: Db = prisma) => {
-  const patient = await getPatient(auth, id, db);
+// Loads a patient who can receive new bookings and visits.
+export const getActivePatient = async (auth: AuthContext, id: string, db: Db = prisma, allowRestricted = false) => {
+  const patient = await getPatient(auth, id, db, allowRestricted);
   if (patient.archivedAt) throw conflict("This patient is archived. Restore the record first.");
   return patient;
 };
 
 // Identifies the same person by name, birth date and phone.
-const toIdentityKey = (input: PatientInput): string =>
+export const toIdentityKey = (input: Pick<PatientInput, "firstName" | "lastName" | "dateOfBirth" | "phone">): string =>
   sha256([input.firstName, input.lastName, input.dateOfBirth, input.phone.replace(/\D/g, "")].join("|").toLowerCase());
 
 const toRecord = (input: PatientInput) => ({ ...input, dateOfBirth: new Date(`${input.dateOfBirth}T00:00:00Z`), identityKey: toIdentityKey(input) });
@@ -39,6 +40,7 @@ const toRecord = (input: PatientInput) => ({ ...input, dateOfBirth: new Date(`${
 // Explains the unique-key error in words a receptionist understands.
 const explainDuplicate = (error: unknown): never => {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+    if (JSON.stringify(error.meta ?? {}).includes("externalId")) throw conflict("Another patient already has this ID from the other system.", { externalId: "Already used" });
     throw conflict("A patient with this name, date of birth and phone number is already registered.");
   }
   throw error;

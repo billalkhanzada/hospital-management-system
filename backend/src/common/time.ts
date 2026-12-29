@@ -14,7 +14,7 @@ const formatterFor = (timezone: string): Intl.DateTimeFormat => {
   return created;
 };
 
-// Checks a timezone name such as "Asia/Karachi".
+// Checks a timezone name such as "America/New_York".
 export const isTimezone = (value: string): boolean => {
   try {
     return Boolean(formatterFor(value));

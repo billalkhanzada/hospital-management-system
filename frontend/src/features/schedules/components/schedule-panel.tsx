@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { FieldArray, getIn } from "formik";
 import { Plus, X } from "lucide-react";
 import * as Yup from "yup";
@@ -25,6 +26,7 @@ const scheduleSchema = Yup.object({
 
 // Shows the weekly shifts, and edits them for people with permission.
 export function SchedulePanel({ doctor }: { doctor: DoctorProfile }) {
+  const { say } = useText();
   const { can } = usePermissions();
   const { locations } = useActiveLocation();
   const save = useSave({ save: saveSchedule, refresh: [KEYS.doctors, KEYS.appointments], success: "Schedule saved", showError: false });
@@ -42,7 +44,7 @@ export function SchedulePanel({ doctor }: { doctor: DoctorProfile }) {
             <FieldArray name="shifts">
               {(list) => (
                 <>
-                  {!form.values.shifts.length && <p className="text-ink-soft">No working hours yet. Patients can be booked after you add a shift.</p>}
+                  {!form.values.shifts.length && <p className="text-ink-soft">{say("No working hours yet. Patients can be booked after you add a shift.")}</p>}
                   <ul className="space-y-3 max-sm:divide-y max-sm:divide-line">
                     {form.values.shifts.map((_, index) => (
                       <li key={index} className="grid grid-cols-2 items-start gap-2 max-sm:pb-3 sm:grid-cols-[1.2fr_1.4fr_1fr_1fr_2.5rem]">
@@ -69,13 +71,14 @@ export function SchedulePanel({ doctor }: { doctor: DoctorProfile }) {
 }
 
 function ReadOnlySchedule({ doctor }: { doctor: DoctorProfile }) {
+  const { say } = useText();
   const names = new Map(doctor.locations.map((item) => [item.id, item.name]));
   return (
     <Panel title="Weekly schedule" flush>
       <dl className="divide-y divide-line">
         {WEEK_ORDER.map((day) => {
           const shifts = doctor.schedules.filter((shift) => shift.weekday === day);
-          return <div key={day} className="grid grid-cols-[7rem_1fr] px-4 py-3 sm:px-5"><dt className="font-semibold">{WEEKDAYS[day]}</dt><dd>{shifts.length ? shifts.map((shift) => <p key={shift.id}>{clock(shift.startsAt)} to {clock(shift.endsAt)} <span className="text-ink-soft">{names.get(shift.locationId)}</span></p>) : <span className="text-ink-faint">Not working</span>}</dd></div>;
+          return <div key={day} className="grid grid-cols-[7rem_1fr] px-4 py-3 sm:px-5"><dt className="font-semibold">{WEEKDAYS[day]}</dt><dd>{shifts.length ? shifts.map((shift) => <p key={shift.id}>{clock(shift.startsAt)}{" "}{say("to")}{" "}{clock(shift.endsAt)} <span className="text-ink-soft">{names.get(shift.locationId)}</span></p>) : <span className="text-ink-faint">{say("Not working")}</span>}</dd></div>;
         })}
       </dl>
     </Panel>

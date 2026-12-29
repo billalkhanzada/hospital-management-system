@@ -15,7 +15,7 @@ export const getLocation = async (auth: AuthContext, id: string, db: Db = prisma
   return location;
 };
 
-// Loads a location that is open for new bookings, visits and invoices.
+// Loads a location that is open for new bookings and visits.
 export const getActiveLocation = async (auth: AuthContext, id: string, db: Db = prisma) => {
   const location = await getLocation(auth, id, db);
   if (!location.isActive) throw conflict("This location is inactive.");
@@ -23,13 +23,14 @@ export const getActiveLocation = async (auth: AuthContext, id: string, db: Db = 
 };
 
 // Creates a location. A creator without full access is assigned to it.
-export const createLocation = (auth: AuthContext, input: LocationInput) =>
-  inTransaction(async (tx) => {
+export const createLocation = async (auth: AuthContext, input: LocationInput) => {
+  return inTransaction(async (tx) => {
     const location = await repository.createLocation(tx, auth.organizationId, input);
     if (auth.locationIds) await tx.userLocation.create({ data: { userId: auth.userId, locationId: location.id } });
     await writeAudit(tx, auth, "location.created", "Location", location.id);
     return location;
   });
+};
 
 export const updateLocation = async (auth: AuthContext, id: string, input: LocationInput) => {
   await getLocation(auth, id);

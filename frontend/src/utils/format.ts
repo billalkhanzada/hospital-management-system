@@ -33,7 +33,6 @@ export const timeToMinutes = (time: string): number => { const [hours, minutes] 
 // Shows minutes after midnight as 9:00 am.
 export const clock = (minutes: number): string => format(new Date(minutes * 60_000), { hour: "numeric", minute: "2-digit", hour12: true });
 
-export const formatMoney = (value: string | number, currency: string): string => new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "code", minimumFractionDigits: 2 }).format(Number(value));
 export const formatNumber = (value: number): string => new Intl.NumberFormat("en").format(value);
 
 export const fullName = (person: { firstName: string; lastName: string }): string => `${person.firstName} ${person.lastName}`;

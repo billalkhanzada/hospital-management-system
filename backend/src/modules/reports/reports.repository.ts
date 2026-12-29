@@ -38,18 +38,10 @@ export const countVisits = (scope: ReportScope, by: "locationId" | "doctorId") =
 export const countPatients = (scope: ReportScope) =>
   prisma.patient.groupBy({ by: ["locationId"], where: { ...inScope(scope), createdAt: scope.range }, _count: { _all: true } });
 
-export const sumInvoices = (scope: ReportScope) =>
-  prisma.invoice.groupBy({
-    by: ["locationId"], where: { ...inScope(scope), createdAt: scope.range, status: { not: "VOID" } },
-    _count: { _all: true }, _sum: { subtotal: true, discount: true, tax: true, total: true, balance: true },
-  });
-
-export const sumPayments = (scope: ReportScope, by: "method" | "locationId") =>
-  prisma.payment.groupBy({ by: [by, "kind"], where: { ...inScope(scope), createdAt: scope.range }, _count: { _all: true }, _sum: { amount: true } });
-
 // Counts audited actions for people who work at the selected locations.
 export const countStaffActions = (scope: ReportScope) =>
   prisma.auditLog.groupBy({
     by: ["userId"], where: { organizationId: scope.organizationId, createdAt: scope.range, user: { locations: { some: { locationId: { in: scope.locationIds } } } } },
     _count: { _all: true }, _max: { createdAt: true },
   });
+

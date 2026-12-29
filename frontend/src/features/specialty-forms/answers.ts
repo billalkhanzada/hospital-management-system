@@ -6,6 +6,17 @@ const isList = (field: FormField): boolean => field.type === "multiselect" || fi
 
 export const emptyAnswers = (fields: FormField[]): Record<string, unknown> => Object.fromEntries(fields.map((field) => [field.key, isList(field) ? [] : field.type === "checkbox" ? false : ""]));
 
+const matches = (field: FormField | undefined, answer: unknown, wanted: string): boolean =>
+  Array.isArray(answer) ? answer.includes(wanted) : field?.type === "checkbox" ? Boolean(answer) === (wanted.toLowerCase() === "yes" || wanted === "true") : String(answer ?? "").trim() === wanted;
+
+// Keeps the questions this person sees. The API applies the same rule.
+export const visibleFields = (fields: FormField[], answers: Record<string, unknown>): FormField[] =>
+  fields.reduce<FormField[]>((shown, field) => {
+    const { showIf } = field;
+    const parent = shown.find((other) => other.key === showIf?.key);
+    return !showIf || (parent && matches(parent, answers[showIf.key], showIf.value)) ? [...shown, field] : shown;
+  }, []);
+
 // Builds live validation for one question. The API repeats these checks.
 const rule = (field: FormField): Yup.Schema => {
   const message = `${field.label} is required`;
@@ -16,13 +27,14 @@ const rule = (field: FormField): Yup.Schema => {
   return field.required ? text.required(message) : text;
 };
 
-export const answersSchema = (fields: FormField[]) => Yup.object(Object.fromEntries(fields.map((field) => [field.key, rule(field)])));
+export const answersSchema = (fields: FormField[]) => Yup.lazy((answers: Record<string, unknown> | undefined) => Yup.object(Object.fromEntries(visibleFields(fields, answers ?? {}).map((field) => [field.key, rule(field)]))));
 
 // Turns a stored answer into readable text.
 export const showAnswer = (field: FormField, value: unknown): string => {
   if (value === undefined || value === null || value === "") return "";
   if (Array.isArray(value)) return value.join(", ");
   if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (field.type === "file") return "File added";
   if (field.type === "scale") return `${String(value)} of 10`;
   return field.type === "date" ? formatDay(String(value)) : String(value);
 };

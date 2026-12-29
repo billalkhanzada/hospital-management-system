@@ -36,7 +36,7 @@ return (
 `useSave` runs the request, reloads the listed query keys and shows a message.
 
 ```tsx
-const save = useSave({ save: saveService, refresh: [KEYS.services], success: "Service saved", showError: false });
+const save = useSave({ save: saveRoom, refresh: [KEYS.rooms], success: "Room saved", showError: false });
 ```
 
 Use `showError: false` inside a form, because the form already shows the error.
@@ -46,11 +46,11 @@ Use `showError: false` inside a form, because the form already shows the error.
 `AppForm` validates on change and on blur, and places API errors beside their fields.
 
 ```tsx
-<AppForm initialValues={{ name: "" }} schema={serviceSchema} onSubmit={(values) => save.mutateAsync(values)}>
+<AppForm initialValues={{ name: "" }} schema={roomSchema} onSubmit={(values) => save.mutateAsync(values)}>
   {(form) => (
     <>
       <TextField name="name" label="Name" required />
-      <FormActions><Button type="submit" isLoading={form.isSubmitting}>Save service</Button></FormActions>
+      <FormActions><Button type="submit" isLoading={form.isSubmitting}>Save room</Button></FormActions>
     </>
   )}
 </AppForm>
@@ -67,7 +67,7 @@ Render `Modal` and `ConfirmDialog` only while they are open. Both trap focus, cl
 ## Styling
 
 - Colors, corner sizes and motion are tokens in `src/app/globals.css`. Use names such as `bg-brand` and `text-ink-soft`, not hex values.
-- A clinic can change the brand color in settings.
+- A clinic can change its logo and brand color in settings.
 - The marigold `now` color marks only the current moment and unread items.
 - `DataTable` becomes a labelled list on phones. Give each column a clear `label`.
 - Test at phone width. No page may scroll sideways.
@@ -75,6 +75,16 @@ Render `Modal` and `ConfirmDialog` only while they are open. Both trap focus, cl
 ## Writing in the interface
 
 Use sentence case and plain verbs. A button says what happens: "Save patient", not "Submit". Errors say what is wrong and what to do.
+
+## Words and languages
+
+Text is written in English in the code. `useText()` gives `say("Save patient")`, which puts in the clinic's own words for patient, doctor, visit and location. Shared components do this for their labels themselves. In server components use `<Say>`. Only texts listed in `src/i18n/app-texts.ts` change, never something a person typed. Run `npm run texts` to renew that list; `npm run lint` reports when it is out of date.
+
+Patient forms can have reviewed translations, see `src/i18n/form-language.ts`. Use `start` and `end` classes such as `ps-4`, not `left` and `right`, because some form languages run from right to left.
+
+## Public pages
+
+Pages without staff sign-in are in `src/features/public` and `src/features/portal`. Read private tokens from the part after `#`, never from the query.
 
 ## Code style
 

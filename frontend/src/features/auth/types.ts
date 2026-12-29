@@ -1,8 +1,13 @@
-import type { Permission, Specialty } from "@/types/api";
+import type { Labels } from "@/i18n/labels";
+import type { ModuleKey, Permission, Specialty } from "@/types/api";
 
 export type UserLocation = { id: string; name: string; code: string; timezone: string };
 export type CurrentUser = {
-  id: string; email: string; firstName: string; lastName: string; phone: string | null; roles: string[]; permissions: Permission[]; doctorId: string | null; hasAllLocations: boolean;
-  organization: { name: string; timezone: string; currency: string; brandColor: string; specialties: Specialty[]; taxRate: string };
+  id: string; email: string; firstName: string; lastName: string; phone: string | null; roles: string[]; permissions: Permission[]; modulesOff: ModuleKey[]; doctorId: string | null; hasAllLocations: boolean;
+  isTwoFactorOn: boolean; needsTwoStep: boolean; isPlatformAdmin: boolean;
+  organization: {
+    name: string; slug: string; timezone: string; brandColor: string; specialties: Specialty[]; phone: string | null; email: string | null; address: string | null;
+    labels: Labels | null; staffNeedTwoStep: boolean; hasLogo: boolean; phoneCode: string; status: "ACTIVE" | "SUSPENDED"; isReadOnly: boolean;
+  };
   locations: UserLocation[];
 };

@@ -5,4 +5,4 @@ export type StaffMember = Person & {
   doctor: { id: string; specialty: Specialty } | null; roles: Named[]; locations: Named[];
 };
 export type StaffInput = { firstName: string; lastName: string; phone: string; jobTitle: string; qualifications: string; joinedOn: string; roleIds: string[]; locationIds: string[] };
-export type NewStaffInput = StaffInput & { email: string; doctor: { specialty: string; qualifications: string; licenseNumber: string; consultationFee: string } | null };
+export type NewStaffInput = StaffInput & { email: string; doctor: { specialty: string; qualifications: string; licenseNumber: string } | null };

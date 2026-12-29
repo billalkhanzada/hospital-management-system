@@ -9,4 +9,4 @@ export const startEncounter = (input: { chiefComplaint: string; appointmentId?: 
 export const updateEncounter = ({ id, ...input }: { id: string; version: number; chiefComplaint: string; symptoms: string; notes: string; followUpOn: string }) => putJson<{ version: number }>(`/encounters/${id}`, input);
 export const signEncounter = (id: string) => postJson(`/encounters/${id}/sign`);
 // Adds a record such as vitals, a diagnosis or an addendum to a visit.
-export const addEntry = ({ id, kind, body }: { id: string; kind: "vitals" | "diagnoses" | "treatment-plans" | "prescriptions" | "form-submissions" | "addenda"; body: object }) => postJson(`/encounters/${id}/${kind}`, body);
+export const addEntry = ({ id, kind, body }: { id: string; kind: "vitals" | "diagnoses" | "treatment-plans" | "form-submissions" | "addenda"; body: object }) => postJson(`/encounters/${id}/${kind}`, body);

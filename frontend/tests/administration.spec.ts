@@ -8,17 +8,17 @@ const invitationLink = async (email: string): Promise<string> => {
   const folder = path.join(__dirname, "../../.local/mail");
   let link: string | undefined;
   await expect.poll(() => {
-    const file = fs.readdirSync(folder).find((name) => name.includes(email));
+    const file = (fs.existsSync(folder) ? fs.readdirSync(folder) : []).find((name) => name.includes(email));
     link = file && /http\S+reset-password#token=\S+/.exec(fs.readFileSync(path.join(folder, file), "utf8"))?.[0];
     return Boolean(link);
   }).toBe(true);
   return link ?? "";
 };
 
-test.describe("as the clinic owner", () => {
-  test.use({ storageState: stateFor("owner") });
+test.describe("as the group admin", () => {
+  test.use({ storageState: stateFor("admin") });
 
-  test("invites a receptionist who can then sign in, and deactivates them", async ({ page, browser }) => {
+  test("invites a front desk person who can then sign in, and deactivates them", async ({ page, browser }) => {
     test.setTimeout(90_000);
     const lastName = randomWord();
     const email = `${lastName.toLowerCase()}@demo.test`;
@@ -31,9 +31,7 @@ test.describe("as the clinic owner", () => {
     await input(form, "First name").fill("Test");
     await input(form, "Last name").fill(lastName);
     await input(form, "Email").fill(email);
-    // An owner may not create an account stronger than their own.
-    await expect(form.getByLabel("Super Admin")).toHaveCount(0);
-    await form.getByLabel("Receptionist").check();
+    await form.getByLabel("Front desk").check();
     await form.getByLabel("Harbor Central").check();
     await button(form, "Create account").click();
     await expect(form).toBeHidden();
@@ -66,12 +64,11 @@ test.describe("as the clinic owner", () => {
     await input(form, "First name").fill("Test");
     await input(form, "Last name").fill(lastName);
     await input(form, "Email").fill(`${lastName.toLowerCase()}@demo.test`);
-    await form.getByLabel("Doctor", { exact: true }).check();
+    await form.getByLabel("Provider", { exact: true }).check();
     await form.getByLabel("Harbor Garden").check();
     await button(form, "Create account").click();
     await expect(form.getByText("Specialty is required")).toBeVisible();
     await select(form, "Specialty").selectOption("Physiotherapy");
-    await input(form, "Consultation fee (PKR)").fill("1500");
     await button(form, "Create account").click();
     await expect(form).toBeHidden();
     await page.goto("/doctors");
@@ -80,11 +77,11 @@ test.describe("as the clinic owner", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(lastName);
     await button(page, "Edit profile").click();
     const profile = page.getByRole("dialog");
-    await profile.getByLabel(/Consultation fee/).fill("1750");
+    await profile.getByLabel("Qualifications").fill("DPT, demo");
     await profile.locator("button[type=submit]").click();
     await expect(profile).toBeHidden();
     await page.reload();
-    await expect(page.getByText("1,750.00")).toBeVisible();
+    await expect(page.getByText("DPT, demo")).toBeVisible();
   });
 
   test("edits a location and validates opening hours", async ({ page }) => {
@@ -107,7 +104,7 @@ test.describe("as the clinic owner", () => {
     await input(form, "Role name").fill(name);
     await button(form, "Save role").click();
     await expect(form.getByText("Choose at least one permission")).toBeVisible();
-    await form.getByRole("checkbox").first().check();
+    await form.getByRole("checkbox", { name: "View tasks" }).check();
     await button(form, "Save role").click();
     await expect(page.getByText(name)).toBeVisible();
     await button(page, `Delete ${name}`).click();
@@ -121,7 +118,7 @@ test.describe("as reception", () => {
 
   test("hides and blocks areas the role may not use", async ({ page, isMobile }) => {
     await page.goto("/dashboard");
-    await expect(page.getByText("Received this month")).toHaveCount(0);
+    await expect(page.getByText("Visits today")).toHaveCount(0);
     const menu = await openMenu(page, isMobile);
     await expect(menu.getByRole("link", { name: "Patients" })).toBeVisible();
     for (const name of ["Reports", "Settings", "Visits"]) await expect(menu.getByRole("link", { name, exact: true })).toHaveCount(0);

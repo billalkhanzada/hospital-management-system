@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { AppForm } from "@/components/forms/app-form";
@@ -8,26 +9,27 @@ import { forgotSchema, resetSchema } from "../schema";
 import { requestReset, resetPassword } from "../service";
 
 export function ForgotPasswordForm() {
+  const { say } = useText();
   const [isSent, setIsSent] = useState(false);
   if (isSent) {
     return (
       <div role="status">
-        <h1 className="text-2xl font-bold tracking-tight">Check your email</h1>
-        <p className="mt-2 mb-6 text-ink-soft">If the address belongs to an active account, a reset link is on its way. It works for one hour.</p>
+        <h1 className="text-2xl font-bold tracking-tight">{say("Check your email")}</h1>
+        <p className="mt-2 mb-6 text-ink-soft">{say("If the address belongs to an active account, a reset link is on its way. It works for one hour.")}</p>
         <ButtonLink href="/login" variant="secondary" className="w-full">Back to sign in</ButtonLink>
       </div>
     );
   }
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight">Reset your password</h1>
-      <p className="mt-1 mb-6 text-ink-soft">Enter your email and we will send you a link.</p>
+      <h1 className="text-2xl font-bold tracking-tight">{say("Reset your password")}</h1>
+      <p className="mt-1 mb-6 text-ink-soft">{say("Enter your email and we will send you a link.")}</p>
       <AppForm initialValues={{ email: "" }} schema={forgotSchema} onSubmit={async (values) => { await requestReset(values); setIsSent(true); }}>
         {(form) => (
           <>
             <TextField name="email" label="Email" type="email" autoComplete="username" required />
             <Button type="submit" isLoading={form.isSubmitting} className="w-full">Send reset link</Button>
-            <p className="text-center text-sm"><Link href="/login" className="font-semibold text-brand hover:underline">Back to sign in</Link></p>
+            <p className="text-center text-sm"><Link href="/login" className="font-semibold text-brand hover:underline">{say("Back to sign in")}</Link></p>
           </>
         )}
       </AppForm>
@@ -40,6 +42,7 @@ const readToken = (): string => new URLSearchParams(window.location.hash.slice(1
 const subscribe = (notify: () => void) => { window.addEventListener("hashchange", notify); return () => window.removeEventListener("hashchange", notify); };
 
 export function ResetPasswordForm() {
+  const { say } = useText();
   const token = useSyncExternalStore(subscribe, readToken, () => null);
   const [isDone, setIsDone] = useState(false);
   if (token === null) return null;
@@ -54,7 +57,7 @@ export function ResetPasswordForm() {
   }
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold tracking-tight">Choose a password</h1>
+      <h1 className="mb-6 text-2xl font-bold tracking-tight">{say("Choose a password")}</h1>
       <AppForm initialValues={{ password: "", confirm: "" }} schema={resetSchema} onSubmit={async ({ password }) => { await resetPassword({ token, password }); setIsDone(true); }}>
         {(form) => (
           <>

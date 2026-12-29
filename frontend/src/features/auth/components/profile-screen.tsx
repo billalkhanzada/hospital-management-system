@@ -8,6 +8,7 @@ import { useSave } from "@/hooks/use-save";
 import { useCurrentUser } from "../hooks";
 import { changePasswordSchema, profileSchema } from "../schema";
 import { changePassword, updateProfile } from "../service";
+import { TwoFactorPanel } from "./two-factor-panel";
 
 export function ProfileScreen() {
   const user = useCurrentUser();
@@ -44,6 +45,7 @@ export function ProfileScreen() {
             )}
           </AppForm>
         </Panel>
+        <TwoFactorPanel />
       </div>
     </>
   );

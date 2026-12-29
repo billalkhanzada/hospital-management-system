@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useState } from "react";
@@ -18,6 +19,7 @@ import { ReportTable } from "./report-table";
 const MAX_DAYS = 366;
 
 export function ReportsScreen() {
+  const { say } = useText();
   const { can } = usePermissions();
   const { organization } = useCurrentUser();
   const { locationId, location } = useActiveLocation();
@@ -37,8 +39,8 @@ export function ReportsScreen() {
     <>
       <PageHeader title="Reports" description={location?.name ?? "All my locations"} actions={<Button variant="secondary" disabled={Boolean(problem)} isLoading={download.isPending} onClick={() => download.mutate()}><Download className="size-4" aria-hidden /> Download CSV</Button>} />
       <div className="mb-5 flex flex-wrap items-end gap-3">
-        <label className="text-sm font-semibold">From<input type="date" value={period.from} max={period.to} onChange={(event) => setPeriod({ ...period, from: event.target.value })} className={`${controlClass} mt-1.5 block h-10 w-40 font-normal`} /></label>
-        <label className="text-sm font-semibold">To<input type="date" value={period.to} min={period.from} onChange={(event) => setPeriod({ ...period, to: event.target.value })} className={`${controlClass} mt-1.5 block h-10 w-40 font-normal`} /></label>
+        <label className="text-sm font-semibold">{say("From")}<input type="date" value={period.from} max={period.to} onChange={(event) => setPeriod({ ...period, from: event.target.value })} className={`${controlClass} mt-1.5 block h-10 w-40 font-normal`} /></label>
+        <label className="text-sm font-semibold">{say("To")}<input type="date" value={period.to} min={period.from} onChange={(event) => setPeriod({ ...period, to: event.target.value })} className={`${controlClass} mt-1.5 block h-10 w-40 font-normal`} /></label>
         <div className="flex gap-1">{periods.map(([label, back]) => <Button key={label} variant="quiet" onClick={() => setPeriod({ from: addDays(today, -back), to: today })}>{label}</Button>)}</div>
         <FieldMessage>{problem}</FieldMessage>
       </div>
@@ -46,7 +48,7 @@ export function ReportsScreen() {
         <Panel flush>
           {problem ? <EmptyState title="Choose a valid period" /> : (
             <QueryView query={query} isEmpty={(data) => !data.rows.length} empty={<EmptyState title="Nothing recorded in this period">Try a longer period or another location.</EmptyState>}>
-              {(data) => <ReportTable report={data} measure={report.measure} caption={report.label} currency={organization.currency} />}
+              {(data) => <ReportTable report={data} measure={report.measure} caption={report.label} />}
             </QueryView>
           )}
         </Panel>

@@ -15,19 +15,19 @@ export const PERMISSIONS = {
   "encounters.create": "Start patient visits",
   "encounters.update": "Record clinical information",
   "encounters.sign": "Sign and lock clinical records",
-  "prescriptions.view": "View prescriptions",
-  "prescriptions.create": "Write and cancel prescriptions",
-  "forms.manage": "Edit specialty forms",
+  "forms.manage": "Edit forms, note templates and code lists",
+  "ai.use": "Use the AI writing assistant",
+  "followups.manage": "Manage the waiting list and patient messages",
   "tasks.view": "View tasks",
   "tasks.manage": "Create, assign and update tasks",
-  "billing.view": "View invoices and payments",
-  "billing.create": "Create invoices",
-  "billing.update": "Record payments and void invoices",
-  "billing.discount": "Give invoice discounts",
-  "billing.refund": "Record refunds",
-  "services.manage": "Edit the service price list",
+  "insurance.view": "View a patient's insurance",
+  "insurance.update": "Edit a patient's insurance",
+  "insurance.manage": "Edit the list of insurers",
+  "coding.view": "View visit codes and the billing check",
+  "coding.manage": "Edit visit codes, hold visits and export them for billing",
+  "authorizations.manage": "Manage approvals from insurers",
+  "records.restricted": "Open restricted patient records and mark records as restricted",
   "reports.view": "View activity reports",
-  "reports.financial": "View revenue and payment reports",
   "locations.view": "View clinic locations",
   "locations.manage": "Create and edit locations",
   "locations.all": "Access data from every location",
@@ -44,60 +44,45 @@ export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as PermissionKey[];
 
 const except = (...hidden: PermissionKey[]): PermissionKey[] => ALL_PERMISSIONS.filter((key) => !hidden.includes(key));
 
-// Clinical writing rights. An owner may give these to staff without holding them.
-export const CLINICAL_PERMISSIONS: PermissionKey[] = ["encounters.create", "encounters.update", "encounters.sign", "prescriptions.create"];
+// Clinical rights. A group admin does not have them, but may give them to staff.
+export const CLINICAL_PERMISSIONS: PermissionKey[] = ["encounters.view", "encounters.create", "encounters.update", "encounters.sign", "patients.documents", "ai.use"];
+
+// The role with every other right. It cannot be edited, so a clinic group never locks itself out.
+export const ADMIN_ROLE = "Group admin";
 
 export type DefaultRole = { name: string; description: string; permissions: PermissionKey[] };
 
 export const DEFAULT_ROLES: DefaultRole[] = [
-  { name: "Super Admin", description: "Full access to the organization", permissions: ALL_PERMISSIONS },
+  { name: ADMIN_ROLE, description: "Users, locations, settings and reports. No clinical notes unless granted", permissions: except(...CLINICAL_PERMISSIONS) },
   {
-    name: "Clinic Owner",
-    description: "Runs the clinic group. Reads clinical records but does not write them",
-    permissions: except("encounters.create", "encounters.update", "encounters.sign", "prescriptions.create"),
+    name: "Location manager",
+    description: "Schedule, tasks and reports for assigned locations",
+    permissions: except(...CLINICAL_PERMISSIONS, "locations.all", "locations.manage", "roles.manage", "settings.manage", "forms.manage", "audit.view", "records.restricted"),
   },
   {
-    name: "Clinic Manager",
-    description: "Runs day-to-day work at assigned locations",
-    permissions: except(
-      "locations.all", "roles.manage", "settings.manage", "encounters.view", "encounters.create", "encounters.update",
-      "encounters.sign", "prescriptions.view", "prescriptions.create", "forms.manage", "locations.manage", "audit.view",
-    ),
-  },
-  {
-    name: "Receptionist",
-    description: "Front desk: patients, bookings and check-in",
+    name: "Front desk",
+    description: "Booking, check-in, contact and insurance details",
     permissions: [
-      "patients.view", "patients.create", "patients.update", "appointments.view", "appointments.create",
-      "appointments.update", "appointments.cancel", "doctors.view", "tasks.view", "tasks.manage", "billing.view",
-      "billing.create", "billing.update", "locations.view",
+      "patients.view", "patients.create", "patients.update", "appointments.view", "appointments.create", "appointments.update", "appointments.cancel", "doctors.view",
+      "tasks.view", "tasks.manage", "locations.view", "followups.manage", "insurance.view", "insurance.update", "authorizations.manage",
     ],
   },
   {
-    name: "Doctor",
-    description: "Sees patients and signs clinical records",
+    name: "Provider",
+    description: "Sees patients, writes and signs notes, and orders tests",
     permissions: [
-      "patients.view", "patients.update", "patients.documents", "appointments.view", "appointments.create",
-      "appointments.update", "doctors.view", "encounters.view", "encounters.create", "encounters.update",
-      "encounters.sign", "prescriptions.view", "prescriptions.create", "tasks.view", "tasks.manage", "locations.view",
+      "patients.view", "patients.update", "patients.documents", "appointments.view", "appointments.create", "appointments.update", "doctors.view", "encounters.view", "encounters.create",
+      "encounters.update", "encounters.sign", "tasks.view", "tasks.manage", "locations.view", "ai.use", "followups.manage", "insurance.view", "authorizations.manage",
     ],
   },
   {
-    name: "Nurse / Clinical Assistant",
-    description: "Prepares visits and records vitals",
-    permissions: [
-      "patients.view", "patients.update", "patients.documents", "appointments.view", "appointments.update",
-      "doctors.view", "encounters.view", "encounters.create", "encounters.update", "prescriptions.view", "tasks.view",
-      "tasks.manage", "locations.view",
-    ],
+    name: "Clinical assistant",
+    description: "Vitals, forms and assigned tasks. Cannot sign notes",
+    permissions: ["patients.view", "patients.update", "patients.documents", "appointments.view", "appointments.update", "doctors.view", "encounters.view", "encounters.create", "encounters.update", "tasks.view", "tasks.manage", "locations.view", "insurance.view"],
   },
   {
-    name: "Billing Staff",
-    description: "Invoices, payments and financial reports",
-    permissions: [
-      "patients.view", "appointments.view", "doctors.view", "billing.view", "billing.create", "billing.update",
-      "billing.discount", "billing.refund", "services.manage", "reports.view", "reports.financial", "tasks.view",
-      "tasks.manage", "locations.view",
-    ],
+    name: "Billing staff",
+    description: "Visit codes, insurance and billing checks",
+    permissions: ["patients.view", "appointments.view", "doctors.view", "reports.view", "tasks.view", "tasks.manage", "locations.view", "insurance.view", "insurance.update", "insurance.manage", "coding.view", "coding.manage", "authorizations.manage"],
   },
 ];

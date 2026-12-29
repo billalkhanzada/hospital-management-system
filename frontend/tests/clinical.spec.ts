@@ -51,15 +51,6 @@ test("records a full visit, signs it and keeps it locked", async ({ page, browse
   await button(plan, "Add plan").click();
   await expect(page.getByText("Warm fluids for five days")).toBeVisible();
 
-  await button(page, "Write prescription").click();
-  const prescription = dialog(page, "Write prescription");
-  await input(prescription, "Medicine").fill("Paracetamol");
-  await input(prescription, "Dosage").fill("500 mg");
-  await input(prescription, "Frequency").fill("Twice a day");
-  await input(prescription, "Days").fill("5");
-  await button(prescription, "Save prescription").click();
-  await expect(page.getByText("Paracetamol 500 mg")).toBeVisible();
-
   await button(page, "Fill in general review").click();
   const review = dialog(page, "General review");
   await review.getByRole("combobox").first().selectOption({ index: 1 });
@@ -67,7 +58,7 @@ test("records a full visit, signs it and keeps it locked", async ({ page, browse
   await expectToast(page, "Form saved");
 
   await page.reload();
-  for (const text of ["120/80 mmHg", "Acute pharyngitis", "Warm fluids for five days", "Paracetamol 500 mg"]) await expect(page.getByText(text)).toBeVisible();
+  for (const text of ["120/80 mmHg", "Acute pharyngitis", "Warm fluids for five days"]) await expect(page.getByText(text)).toBeVisible();
   await expect(input(page, "Notes")).toHaveValue("Throat is red. No fever.");
 
   await button(page, "Sign visit").click();
@@ -79,11 +70,7 @@ test("records a full visit, signs it and keeps it locked", async ({ page, browse
   await button(page, "Add addendum").click();
   await expect(page.locator("main li").getByText("Called on day two, feeling better")).toBeVisible();
 
-  await page.goto("/prescriptions");
-  await page.getByRole("searchbox").fill(patient.name);
-  await expect(page.locator("main tbody tr")).toHaveCount(1);
-
-  await desk.goto(page.url().replace("/prescriptions", "/encounters"));
+  await desk.goto(page.url());
   await expect(desk.getByText("You do not have access to this")).toBeVisible();
   await desk.context().close();
 });

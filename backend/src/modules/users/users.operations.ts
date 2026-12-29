@@ -4,7 +4,8 @@ import { conflict, forbidden, invalid, notFound } from "../../common/errors.js";
 import { toPage } from "../../common/pagination.js";
 import { dateOnly } from "../../common/time.js";
 import { inTransaction, prisma, type Db } from "../../database/prisma.js";
-import type { AccountStatus } from "../../generated/prisma/enums.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import type { AccountStatus, TaskStatus } from "../../generated/prisma/enums.js";
 import { sendInvitation } from "../auth/auth.operations.js";
 import { assertCanGrant } from "../roles/roles.operations.js";
 import { toStaffMember } from "./users.mapper.js";
@@ -105,12 +106,22 @@ export const updateUser = async (auth: AuthContext, id: string, input: UpdateUse
   });
 };
 
+// Returns the open tasks of a person who left to the queue of their role.
+const releaseTasks = async (tx: Prisma.TransactionClient, userId: string, roleId?: string): Promise<void> => {
+  const open = { assignedToId: userId, status: { in: ["OPEN", "IN_PROGRESS"] as TaskStatus[] } };
+  await tx.task.updateMany({ where: { ...open, roleId: null }, data: { roleId } });
+  await tx.task.updateMany({ where: open, data: { assignedToId: null, status: "OPEN" } });
+};
+
 // Activates or deactivates an account. Deactivation ends its sessions at once.
 export const setUserStatus = async (auth: AuthContext, id: string, status: AccountStatus): Promise<void> => {
-  await getManageableUser(auth, id);
+  const current = await getManageableUser(auth, id);
   await inTransaction(async (tx) => {
     await tx.user.update({ where: { id }, data: { status, failedLoginCount: 0, lockedUntil: null } });
-    if (status === "INACTIVE") await tx.session.deleteMany({ where: { userId: id } });
+    if (status === "INACTIVE") {
+      await tx.session.deleteMany({ where: { userId: id } });
+      await releaseTasks(tx, id, current.roles[0]?.id);
+    }
     await writeAudit(tx, auth, status === "ACTIVE" ? "user.activated" : "user.deactivated", "User", id);
   });
 };

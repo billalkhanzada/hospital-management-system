@@ -40,6 +40,7 @@ test("validates the sign-in form while typing", async ({ page }) => {
 test("answers a reset request the same way for unknown addresses", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
   await input(page, "Email").fill(`${randomWord().toLowerCase()}@demo.test`);
   await button(page, "Send reset link").click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();

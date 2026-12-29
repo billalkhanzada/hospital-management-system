@@ -8,8 +8,11 @@ export type Permission =
   | "patients.view" | "patients.create" | "patients.update" | "patients.archive" | "patients.documents"
   | "appointments.view" | "appointments.create" | "appointments.update" | "appointments.cancel"
   | "doctors.view" | "doctors.manage" | "schedules.manage"
-  | "encounters.view" | "encounters.create" | "encounters.update" | "encounters.sign" | "prescriptions.view" | "prescriptions.create" | "forms.manage"
+  | "encounters.view" | "encounters.create" | "encounters.update" | "encounters.sign" | "forms.manage"
   | "tasks.view" | "tasks.manage"
-  | "billing.view" | "billing.create" | "billing.update" | "billing.discount" | "billing.refund" | "services.manage"
-  | "reports.view" | "reports.financial" | "locations.view" | "locations.manage" | "locations.all"
-  | "users.view" | "users.manage" | "roles.manage" | "settings.manage" | "audit.view";
+  | "reports.view" | "locations.view" | "locations.manage" | "locations.all"
+  | "users.view" | "users.manage" | "roles.manage" | "settings.manage" | "audit.view"
+  | "ai.use" | "followups.manage" | "insurance.view" | "insurance.update" | "insurance.manage"
+  | "coding.view" | "coding.manage" | "authorizations.manage" | "records.restricted";
+
+export type ModuleKey = "scheduling" | "intake" | "portal" | "tasks" | "records" | "billingCheck" | "authorizations" | "reports" | "followUps";

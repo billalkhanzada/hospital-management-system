@@ -6,6 +6,7 @@ import { env } from "../../config/env.js";
 import { inTransaction, prisma } from "../../database/prisma.js";
 import { queueMail } from "../../queues/queue.js";
 import type { ChangePasswordInput, LoginInput, ProfileInput, ResetPasswordInput } from "./auth.schemas.js";
+import { useSecondFactor } from "./two-factor.operations.js";
 import { createSession } from "./session.operations.js";
 
 const MAX_FAILURES = 5;
@@ -24,6 +25,13 @@ export const login = async (input: LoginInput, ip?: string, userAgent?: string):
   if (!user) throw unauthorized(LOGIN_FAILED);
   if (!matches && !isLocked) await recordFailedLogin(user.id, user.organizationId);
   if (!matches || isLocked || user.status !== "ACTIVE") throw unauthorized(LOGIN_FAILED);
+  if (user.totpEnabledAt) {
+    if (!input.code) throw appError(401, "TWO_FACTOR_REQUIRED", "Enter the code from your authenticator app.");
+    if (!(await useSecondFactor(user, input.code))) {
+      await recordFailedLogin(user.id, user.organizationId);
+      throw appError(401, "TWO_FACTOR_REQUIRED", "The code is not correct. Wait for the next one and try again.");
+    }
+  }
   await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() } });
   await writeAudit(prisma, { organizationId: user.organizationId, userId: user.id }, "auth.login", "User", user.id);
   return createSession(user.id, ip, userAgent);
@@ -52,15 +60,17 @@ export const getCurrentUser = async (auth: AuthContext) => {
     select: {
       id: true, email: true, firstName: true, lastName: true, phone: true,
       roles: { select: { role: { select: { name: true } } } },
-      organization: { select: { name: true, timezone: true, currency: true, brandColor: true, specialties: true, taxRate: true } },
+      totpEnabledAt: true, isPlatformAdmin: true,
+      organization: { select: { labels: true, staffNeedTwoStep: true, slug: true, status: true, phone: true, email: true, address: true, logoStoredName: true, phoneCode: true, name: true, timezone: true, brandColor: true, specialties: true } },
     },
   });
   const locations = await prisma.location.findMany({
     where: { organizationId: auth.organizationId, isActive: true, id: auth.locationIds ? { in: auth.locationIds } : undefined },
     select: { id: true, name: true, code: true, timezone: true }, orderBy: { name: "asc" },
   });
+  const { totpEnabledAt, organization: { logoStoredName, ...organization }, ...account } = user;
   return {
-    ...user, roles: user.roles.map(({ role }) => role.name), locations, doctorId: auth.doctorId,
+    ...account, organization: { ...organization, hasLogo: Boolean(logoStoredName), isReadOnly: auth.isReadOnly }, isTwoFactorOn: Boolean(totpEnabledAt), needsTwoStep: auth.needsTwoStep, roles: user.roles.map(({ role }) => role.name), locations, doctorId: auth.doctorId, modulesOff: auth.modulesOff,
     permissions: [...auth.permissions].sort(), hasAllLocations: auth.locationIds === null,
   };
 };

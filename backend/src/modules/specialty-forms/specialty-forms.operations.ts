@@ -1,3 +1,4 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import { randomUUID } from "node:crypto";
 import type { AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
@@ -5,7 +6,7 @@ import { conflict, notFound } from "../../common/errors.js";
 import { inTransaction, prisma } from "../../database/prisma.js";
 import type { SpecialtyFormInput } from "./specialty-forms.schemas.js";
 
-const select = { id: true, key: true, version: true, name: true, specialty: true, fields: true, isActive: true, createdAt: true } as const;
+const select = { id: true, key: true, version: true, name: true, specialty: true, fields: true, isActive: true, createdAt: true } as const satisfies Prisma.SpecialtyFormSelect;
 
 // Lists the latest version of every form.
 export const listForms = async (auth: AuthContext) => {

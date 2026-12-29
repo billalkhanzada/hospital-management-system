@@ -15,6 +15,7 @@ const book = async (page: Page, name: string, day: string): Promise<string> => {
   await button(page, "Book appointment").click();
   const form = dialog(page, "Book appointment");
   await choosePatient(page, form, name);
+  await select(form, "Visit type").selectOption("Consultation");
   await select(form, "Location").selectOption("Harbor Central");
   await select(form, "Doctor").selectOption({ label: await doctorLabel(form, "Bilal Ahmed") });
   await form.getByLabel("Date").fill(day);
@@ -77,12 +78,13 @@ test("refuses a booking without a patient or time", async ({ page }) => {
 
 test("tells the second person when a time was just taken", async ({ page, browser }) => {
   const first = await registerPatient(page);
-  const other = await (await browser.newContext({ storageState: stateFor("owner") })).newPage();
+  const other = await (await browser.newContext({ storageState: stateFor("admin") })).newPage();
   const day = futureDay();
   const open = async (target: Page): Promise<Locator> => {
     await target.goto(first.url);
     await button(target, "Book appointment").click();
     const form = dialog(target, "Book appointment");
+    await select(form, "Visit type").selectOption("Consultation");
     await select(form, "Location").selectOption("Harbor Central");
     await select(form, "Doctor").selectOption({ label: await doctorLabel(form, "Bilal Ahmed") });
     await form.getByLabel("Date").fill(day);

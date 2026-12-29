@@ -39,6 +39,7 @@ export const availabilitySchema = Yup.object({
   locationId: requiredId("Location"),
   date: requiredDate("Date"),
   duration: Yup.number().integer().min(5).max(480),
+  visitTypeId: optionalId("Visit type"),
   appointmentId: optionalId("Appointment"),
 });
 

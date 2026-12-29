@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { AppForm } from "@/components/forms/app-form";
@@ -22,14 +23,16 @@ export const useMedicalHistory = (patientId: string, enabled: boolean) =>
 
 // Lists active allergies where nobody can miss them.
 export function AllergyNotice({ patientId }: { patientId: string }) {
+  const { say } = useText();
   const { can } = usePermissions();
   const { data } = useMedicalHistory(patientId, can("encounters.view"));
   const allergies = data?.filter((entry) => entry.type === "ALLERGY" && entry.status === "ACTIVE") ?? [];
   if (!allergies.length) return null;
-  return <p role="note" className="mb-5 rounded-control bg-bad-tint px-4 py-2.5 text-bad"><strong>Allergies:</strong> {allergies.map((entry) => entry.title).join(", ")}</p>;
+  return <p role="note" className="mb-5 rounded-control bg-bad-tint px-4 py-2.5 text-bad"><strong>{say("Allergies:")}</strong> {allergies.map((entry) => entry.title).join(", ")}</p>;
 }
 
 export function PatientHistory({ patientId, isArchived }: { patientId: string; isArchived: boolean }) {
+  const { say } = useText();
   const { can } = usePermissions();
   const canEdit = can("encounters.update") && !isArchived;
   const [isAdding, setIsAdding] = useState(false);
@@ -47,7 +50,7 @@ export function PatientHistory({ patientId, isArchived }: { patientId: string; i
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{entry.title}</span><Badge tone={entry.type === "ALLERGY" && entry.status === "ACTIVE" ? "bad" : "neutral"}>{HISTORY_LABELS[entry.type as keyof typeof HISTORY_LABELS]}</Badge>{entry.status === "RESOLVED" && <Badge tone="good">Resolved</Badge>}</p>
                   {entry.detail && <p className="mt-1 whitespace-pre-line text-ink-soft">{entry.detail}</p>}
-                  <p className="mt-0.5 text-sm text-ink-faint">Added {formatDay(entry.createdAt)}</p>
+                  <p className="mt-0.5 text-sm text-ink-faint">{say("Added")}{" "}{formatDay(entry.createdAt)}</p>
                 </div>
                 {canEdit && <Button size="sm" variant="quiet" disabled={setStatus.isPending} onClick={() => toggle(entry)}>{entry.status === "ACTIVE" ? "Mark resolved" : "Mark active"}</Button>}
               </li>
