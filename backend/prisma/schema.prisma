@@ -1844,6 +1844,8 @@ model PatientAccount {
   codeHash       String?                @db.Char(64)
   codeExpiresAt  DateTime?
   codeAttempts   Int                    @default(0)
+  codesSent      Int                    @default(0)
+  codesSince     DateTime?
   lastLoginAt    DateTime?
   createdAt      DateTime               @default(now())
   members        PatientAccountMember[]

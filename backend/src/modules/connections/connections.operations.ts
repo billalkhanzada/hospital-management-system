@@ -18,6 +18,12 @@ export const toKind = (value: string): ConnectionKind => {
 export const listConnections = (auth: AuthContext) =>
   prisma.connection.findMany({ where: { organizationId: auth.organizationId }, select: { kind: true, hint: true, updatedAt: true } });
 
+// Shows the addresses that Twilio and Stripe must call for this clinic.
+export const listAddresses = ({ organizationId }: AuthContext) => {
+  const address = (path: string): string => `${env.PUBLIC_API_URL}/webhooks/${path}/${organizationId}`;
+  return { TWILIO: [{ label: "Incoming messages", url: address("messages") }, { label: "Incoming calls", url: address("calls") }], STRIPE: [{ label: "Payment events", url: address("stripe") }] };
+};
+
 // Loads and decrypts the credentials of one service.
 export const findConnection = async <K extends ConnectionKind>(organizationId: string, kind: K): Promise<Configs[K] | null> => {
   const row = await prisma.connection.findUnique({ where: { organizationId_kind: { organizationId, kind } } });

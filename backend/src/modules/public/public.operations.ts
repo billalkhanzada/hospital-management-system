@@ -80,19 +80,25 @@ export const listSlots = async (clinic: { id: string; timezone: string }, query:
 
 type Visit = { doctorId: string; locationId: string; startsAt: Date; mode: "IN_PERSON" | "VIDEO"; reason?: string | null };
 
-// Books for a patient without a staff member. Only times shown as free are accepted.
-export const bookOnline = async (clinic: { id: string; timezone: string }, patientId: string, visit: Visit, source: "ONLINE" | "PORTAL") => {
-  const auth = systemAuth(clinic.id, clinic.timezone);
-  const open = await prisma.appointment.count({ where: { patientId, status: "SCHEDULED", source: { not: "STAFF" }, startsAt: { gt: new Date() } } });
-  if (open >= MAX_OPEN_BOOKINGS) throw conflict("You already have several online bookings. Please call the clinic to add another.");
+// Accepts only a time that is shown as free, and returns the length of the visit.
+const assertFree = async (clinic: { id: string; timezone: string }, visit: Visit): Promise<number | null> => {
   const location = await prisma.location.findFirst({ where: { id: visit.locationId, organizationId: clinic.id }, select: { timezone: true, slotMinutes: true } });
   if (!location) throw notFound("Location");
   const date = new Intl.DateTimeFormat("en-CA", { timeZone: location.timezone }).format(visit.startsAt);
   const { slots } = await listSlots(clinic, { doctorId: visit.doctorId, locationId: visit.locationId, date });
   if (!slots.some((slot) => slot.getTime() === visit.startsAt.getTime())) throw conflict("This time was just taken. Please choose another one.", { startsAt: "Choose another time" });
+  return location.slotMinutes;
+};
+
+// Books for a patient without a staff member.
+export const bookOnline = async (clinic: { id: string; timezone: string }, patientId: string, visit: Visit, source: "ONLINE" | "PORTAL") => {
+  const auth = systemAuth(clinic.id, clinic.timezone);
+  const open = await prisma.appointment.count({ where: { patientId, status: "SCHEDULED", source: { not: "STAFF" }, startsAt: { gt: new Date() } } });
+  if (open >= MAX_OPEN_BOOKINGS) throw conflict("You already have several online bookings. Please call the clinic to add another.");
+  const minutes = await assertFree(clinic, visit);
   const { slotMinutes } = await prisma.organization.findUniqueOrThrow({ where: { id: clinic.id }, select: { slotMinutes: true } });
   const { doctorId, locationId, startsAt, mode, reason } = visit;
-  return createAppointment(auth, { doctorId, locationId, startsAt, mode, reason, patientId, duration: location.slotMinutes ?? slotMinutes, type: "CONSULTATION" }, source);
+  return createAppointment(auth, { doctorId, locationId, startsAt, mode, reason, patientId, duration: minutes ?? slotMinutes, type: "CONSULTATION" }, source);
 };
 
 type BookingInput = Yup.InferType<typeof bookingSchema>;
@@ -115,6 +121,8 @@ const findOrCreatePatient = (clinic: { id: string }, input: BookingInput): Promi
 export const bookAsVisitor = async (slug: string, input: BookingInput): Promise<void> => {
   const clinic = await findBookableClinic(slug);
   if (!(await prisma.location.count({ where: { id: input.locationId, organizationId: clinic.id, isActive: true } }))) throw notFound("Location");
+  // A time that is already gone must not leave a new patient behind.
+  await assertFree(clinic, input);
   await bookOnline(clinic, await findOrCreatePatient(clinic, input), input, "ONLINE");
 };
 

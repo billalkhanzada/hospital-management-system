@@ -28,6 +28,7 @@ export const transferSchema = Yup.object({ amount: positiveMoney, reference: req
 
 const CODE_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
+const MAX_CODES_PER_HOUR = 5;
 // One number always looks the same, however it was typed.
 const normalize = (value: string): string => (value.includes("@") ? value : value.replace(/\D/g, "").slice(-10));
 const hashCode = (accountId: string, code: string): string => sha256(`${accountId}:${code}`);
@@ -39,8 +40,11 @@ export const sendCode = async (input: Yup.InferType<typeof codeSchema>): Promise
   if (!(await findPatientsByContact(clinic.id, input.contact)).length) return;
   const key = normalize(input.contact);
   const account = await prisma.patientAccount.upsert({ where: { organizationId_contact: { organizationId: clinic.id, contact: key } }, create: { organizationId: clinic.id, contact: key }, update: {} });
+  // A few codes an hour for each person, from any address. This stops guessing and message floods.
+  const isNewHour = !account.codesSince || Date.now() - account.codesSince.getTime() > 3_600_000;
+  if (!isNewHour && account.codesSent >= MAX_CODES_PER_HOUR) return;
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  await prisma.patientAccount.update({ where: { id: account.id }, data: { codeHash: hashCode(account.id, code), codeExpiresAt: new Date(Date.now() + CODE_MINUTES * 60_000), codeAttempts: 0 } });
+  await prisma.patientAccount.update({ where: { id: account.id }, data: { codeHash: hashCode(account.id, code), codeExpiresAt: new Date(Date.now() + CODE_MINUTES * 60_000), codeAttempts: 0, codesSent: isNewHour ? 1 : { increment: 1 }, codesSince: isNewHour ? new Date() : undefined } });
   const text = `${code} is your ${clinic.name} sign-in code. It works for ${CODE_MINUTES} minutes. Never share it with anyone.`;
   if (key.includes("@")) await queueMail({ to: key, subject: "Your sign-in code", text });
   else await queueText({ organizationId: clinic.id, to: input.contact, text });

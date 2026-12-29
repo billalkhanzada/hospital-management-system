@@ -11,6 +11,11 @@ export class ConnectionsController {
     return operations.listConnections(auth);
   }
 
+  @RequirePermission("settings.manage") @Get("addresses")
+  addresses(@Auth() auth: AuthContext) {
+    return operations.listAddresses(auth);
+  }
+
   @RequirePermission("settings.manage") @Put(":kind") @HttpCode(204)
   save(@Auth() auth: AuthContext, @Param("kind") kind: string, @Body() body: unknown) {
     return operations.saveConnection(auth, operations.toKind(kind), body);
