@@ -106,6 +106,8 @@ Open a terminal in the `backend` folder.
      GRANT ALL PRIVILEGES ON clinic.* TO 'clinic'@'%';
      ```
 
+     To create new migrations with `npm run db:migrate`, the user must also be allowed to create databases: use `*.*` instead of `clinic.*`.
+
 4. Create the tables, add demo data and start the API:
 
    ```bash
@@ -216,7 +218,7 @@ API documentation: http://localhost:4100/api/docs (development only).
 
 ## Deployment
 
-The app runs on Laravel Forge with Nginx and PM2. Follow the [deployment guide](docs/deployment-guide.md).
+The app runs on Laravel Forge with Nginx. Follow the [deployment guide](docs/deployment-guide.md).
 
 ## Documentation
 
@@ -231,7 +233,7 @@ The app runs on Laravel Forge with Nginx and PM2. Follow the [deployment guide](
 | [Frontend guide](docs/frontend-guide.md) | Screens, forms and API calls |
 | [Backend guide](docs/backend-guide.md) | Modules, business functions and queries |
 | [Development guide](docs/development-guide.md) | Daily work, adding a feature, migrations and tests |
-| [Deployment guide](docs/deployment-guide.md) | Forge, Nginx, PM2 and backups |
+| [Deployment guide](docs/deployment-guide.md) | Forge, Nginx and backups |
 | [Connections guide](docs/connections-guide.md) | Email, WhatsApp by hand, wallets, AI and lab systems |
 | [Security guide](docs/security-guide.md) | Protections in place, and what the clinic must still do |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |

@@ -9,7 +9,7 @@
 | "Email or password is incorrect" with the right password | The account may be paused after five failures. Wait 15 minutes. An administrator can also deactivate and activate the account |
 | 429 on sign-in | Too many failures from this address. Wait 15 minutes. Behind Nginx, set `TRUST_PROXY=1`, or everyone shares one limit |
 | "Too many requests" in a busy clinic | Everyone there shares one internet address. Set `RATE_LIMIT_FACTOR` to 3 or more and restart the API |
-| No email arrives | In development, look in `.local/mail`. In production, check `SMTP_URL` and `pm2 logs clinic-api` |
+| No email arrives | In development, look in `.local/mail`. In production, check `SMTP_URL` and the log of the API daemon in Forge |
 | "REDIS_URL is required in production" | Set `REDIS_URL` and check with `redis-cli ping` |
 | `db:start` cannot find MySQL | Set `MYSQLD_PATH` to the full path of `mysqld`, or use your own server in `DATABASE_URL` |
 | `db:start` says another program uses port 3307 | A second copy of the project has its database open. Run `npm run db:stop` in that folder, or give this copy [its own ports](../README.md#run-two-copies-at-the-same-time) |

@@ -1,13 +1,13 @@
 # Deployment guide
 
-This guide uses one server from Laravel Forge with Nginx, PM2, MySQL 8 and Redis. The website and API share one domain: Nginx sends `/api` to the API and everything else to the website.
+This guide uses one server from Laravel Forge with Nginx, MySQL 8 and Redis. The website and API share one domain: Nginx sends `/api` to the API and everything else to the website.
 
 This setup was written from the project's configuration. It has not been run on a live server yet. Try it on a staging server first.
 
 ## Server
 
 1. Create an App Server in Forge with MySQL 8 and Redis.
-2. Install Node.js 22.12 or newer, and PM2: `npm install -g pm2`.
+2. Install Node.js 22.12 or newer.
 3. Create a database and a database user in Forge.
 4. Create a site, connect the repository and turn on a Let's Encrypt certificate.
 
@@ -73,6 +73,19 @@ add_header Strict-Transport-Security "max-age=31536000" always;
 
 Close ports 4100, 3100, 3306 and 6379 in the firewall.
 
+## Keep both apps running
+
+Forge can run a command in the background, start it again after a crash and after a reboot. In Forge this is called a daemon or background process. Add two for the user `forge`, after the first build:
+
+| App | Command | Folder |
+| --- | --- | --- |
+| API | `node dist/main.js` | `/home/forge/clinic.example.com/backend` |
+| Website | `npm start -- -H 127.0.0.1` | `/home/forge/clinic.example.com/frontend` |
+
+Set one process for each, and 10 seconds to stop. Keep one API process: request limits are counted in memory, so more processes would weaken them.
+
+Forge gives each one a number. Use the two numbers in the deploy script below.
+
 ## Deploy script
 
 ```bash
@@ -83,13 +96,11 @@ npm ci --prefix backend --include=dev
 npm ci --prefix frontend --include=dev
 npm run build
 npm run db:deploy --prefix backend
-pm2 startOrReload ecosystem.config.cjs
-pm2 save
+sudo supervisorctl restart daemon-API_NUMBER:*
+sudo supervisorctl restart daemon-WEBSITE_NUMBER:*
 ```
 
-Run `pm2 startup` once and follow its output, so both apps start after a reboot.
-
-Keep one API process. Request limits are counted in memory, so more processes would weaken them.
+For the first release, run the script without the two `supervisorctl` lines, because the daemons do not exist yet. Forge shows the exact restart command next to each daemon. Use that if it differs.
 
 ## Create the first clinic
 
@@ -108,7 +119,7 @@ To manage all clinics and plans, give one person the operator role: `npm run pla
 1. `https://clinic.example.com/api/health` answers with status 200.
 2. Sign in, open the calendar and send yourself a password reset email.
 3. In Settings, Integrations, press Test for each connection.
-4. `pm2 logs clinic-api` shows no errors and no warning about `REDIS_URL`.
+4. The log of the API daemon in Forge shows no errors and no warning about `REDIS_URL`.
 
 ## Backups
 
@@ -123,4 +134,4 @@ To manage all clinics and plans, give one person the operator role: `npm run pla
 
 ## Go back to an earlier release
 
-Check out the earlier commit, build and reload PM2. Migrations do not run backwards: write changes that the previous release can still use, or restore the backup.
+Check out the earlier commit, build and restart both daemons. Migrations do not run backwards: write changes that the previous release can still use, or restore the backup.

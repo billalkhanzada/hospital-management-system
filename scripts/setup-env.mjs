@@ -14,7 +14,8 @@ const createEnv = (folder, target, change = (text) => text) => {
   console.log(`Created ${folder}/${target}`);
 };
 
+// Only the lines with values change, never the comments that mention them.
 createEnv("backend", ".env", (text) =>
-  text.replace("CHANGE_ME", secret(16)).replace("CHANGE_KEY", secret(32)).replace("SEED_PASSWORD=", `SEED_PASSWORD=Demo-${secret(6)}`),
+  text.replace(/^(DATABASE_URL=.*)CHANGE_ME/m, `$1${secret(16)}`).replace(/^ENCRYPTION_KEY=.*$/m, `ENCRYPTION_KEY=${secret(32)}`).replace(/^SEED_PASSWORD=.*$/m, `SEED_PASSWORD=Demo-${secret(6)}`),
 );
 createEnv("frontend", ".env.local");

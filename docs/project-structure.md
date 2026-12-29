@@ -11,7 +11,6 @@ project folder
 ├── .local/                Private data of this computer. Not in Git
 ├── package.json           Commands for the whole project
 ├── package-lock.json      Exact package versions for the root
-├── ecosystem.config.cjs   Production: how PM2 starts both apps
 ├── README.md              Set-up and commands
 ├── .editorconfig          Spaces and line endings for editors
 ├── .gitattributes         Line endings in Git
@@ -41,9 +40,8 @@ To start again with an empty database, stop it with `npm run db:stop`, delete `.
 | `scripts/setup-env.mjs` | `npm run setup`. Creates `backend/.env` and `frontend/.env.local` with random secrets. Keeps files that exist |
 | `scripts/dev-db.mjs` | `npm run db:start` and `db:stop`. Runs the private MySQL with its data in `.local/mysql` |
 | `scripts/backup.mjs` | `npm run backup`, `backup:check` and `backup:restore`. Encrypted backups of the database and uploaded files |
-| `ecosystem.config.cjs` | Read by PM2 on the server. Starts `clinic-api` and `clinic-web`, and starts them again after a crash. Not used in development |
 
-These files stay where they are: the commands in `package.json` and PM2 look for them there.
+These files stay where they are, because the commands in `package.json` look for them there.
 
 ## `backend`
 
