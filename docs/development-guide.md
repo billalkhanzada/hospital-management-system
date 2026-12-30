@@ -11,6 +11,7 @@ Follow the set-up in the [README](../README.md) first. Folders are explained in 
 | `NODE_ENV` | `development` or `production` |
 | `PORT` | API port, 4100 |
 | `WEB_ORIGIN` | Address of the website, without a slash at the end |
+| `OWNER_ORIGIN` | Address of the product owner's website, http://localhost:3200 |
 | `DATABASE_URL` | `mysql://user:password@host:port/database` |
 | `REDIS_URL` | Required in production. Empty in development runs jobs in the API process |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | Session length |

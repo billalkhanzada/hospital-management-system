@@ -1,5 +1,5 @@
 "use client";
-import { Check, ChevronDown, LogOut, MapPin, Menu, Paint, UserRound } from "@/components/ui/icons";
+import { Check, ChevronDown, Menu } from "@/components/ui/icons";
 import Link from "next/link";
 import { Dropdown, menuItemClass } from "@/components/ui/dropdown";
 import { useActiveLocation, useCurrentUser, useLogout } from "@/features/auth/hooks";
@@ -12,7 +12,7 @@ import { cn } from "@/utils/cn";
 import { fullName, initials } from "@/utils/format";
 
 type Place = { isAtBottom: boolean };
-const keyClass = "rounded-control bg-surface shadow-key-plain transition-[box-shadow,background-color] hover:bg-canvas active:shadow-pressed";
+const keyClass = "rounded-control transition-colors hover:bg-ink/5";
 
 function LocationSwitcher({ isAtBottom }: Place) {
   const { say } = useText();
@@ -21,8 +21,8 @@ function LocationSwitcher({ isAtBottom }: Place) {
   const choices = locations.length > 1 ? [{ id: null, name: "All my locations" }, ...locations] : locations;
   return (
     <Dropdown
-      label={`Change location, now ${location?.name ?? "all my locations"}`} align="left" isUpward={isAtBottom} triggerClass={`flex h-10 max-w-44 items-center gap-2 px-3 text-sm font-semibold sm:max-w-72 ${keyClass}`}
-      trigger={<><MapPin className="size-5 shrink-0 text-brand" aria-hidden /><span className="truncate">{location?.name ?? say("All my locations")}</span><ChevronDown className="size-3.5 shrink-0 text-ink-faint" aria-hidden /></>}
+      label={`Change location, now ${location?.name ?? "all my locations"}`} align="left" isUpward={isAtBottom} triggerClass={`flex h-10 max-w-44 items-center gap-2 px-3 text-sm font-semibold sm:max-w-72 lg:-ms-3 ${keyClass}`}
+      trigger={<><span className="truncate">{location?.name ?? say("All my locations")}</span><ChevronDown className="size-3.5 shrink-0 text-ink-faint" aria-hidden /></>}
     >
       {(close) => choices.map((choice) => {
         const isChosen = choice.id === (location?.id ?? null);
@@ -41,13 +41,13 @@ function AccountMenu({ isAtBottom }: Place) {
   const user = useCurrentUser();
   const logout = useLogout();
   return (
-    <Dropdown label="Account menu" isUpward={isAtBottom} triggerClass="tile size-10 text-[0.8125rem] font-bold text-on-brand [--tile:var(--color-brand)]" trigger={initials(user)}>
+    <Dropdown label="Account menu" isUpward={isAtBottom} triggerClass="grid size-10 place-items-center rounded-full bg-brand-tint text-[0.8125rem] font-bold text-brand hover:bg-brand/18" trigger={initials(user)}>
       {(close) => (
         <>
           <div className="border-b border-line px-3 pt-1 pb-2.5"><p className="font-semibold">{fullName(user)}</p><p className="text-[0.8125rem] text-ink-soft">{user.roles.join(", ")}</p></div>
-          <Link role="menuitem" href="/profile" onClick={close} className={`${menuItemClass} mt-1`}><UserRound className="size-4.5" aria-hidden /> {say("My profile")}</Link>
-          <Link role="menuitem" href="/preferences" onClick={close} className={menuItemClass}><Paint className="size-4.5" aria-hidden /> {say("Display and sound")}</Link>
-          <button type="button" role="menuitem" disabled={logout.isPending} onClick={() => logout.mutate()} className={menuItemClass}><LogOut className="size-4.5" aria-hidden /> {say("Sign out")}</button>
+          <Link role="menuitem" href="/profile" onClick={close} className={`${menuItemClass} mt-1`}>{say("My profile")}</Link>
+          <Link role="menuitem" href="/preferences" onClick={close} className={menuItemClass}>{say("Display and sound")}</Link>
+          <button type="button" role="menuitem" disabled={logout.isPending} onClick={() => logout.mutate()} className={menuItemClass}>{say("Sign out")}</button>
         </>
       )}
     </Dropdown>

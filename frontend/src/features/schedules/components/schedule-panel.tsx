@@ -1,7 +1,7 @@
 "use client";
 import { useText } from "@/i18n/use-text";
 import { FieldArray, getIn } from "formik";
-import { Plus, X } from "@/components/ui/icons";
+import { X } from "@/components/ui/icons";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
 import { FieldMessage, FormActions, SelectField, TextField } from "@/components/forms/fields";
@@ -57,7 +57,7 @@ export function SchedulePanel({ doctor }: { doctor: DoctorProfile }) {
                   </ul>
                   <FieldMessage>{typeof problem === "string" ? problem : null}</FieldMessage>
                   <FormActions>
-                    <Button variant="secondary" onClick={() => list.push({ locationId: editable[0]?.id ?? "", weekday: "1", from: "09:00", to: "17:00" })}><Plus className="size-4" aria-hidden /> Add shift</Button>
+                    <Button variant="secondary" onClick={() => list.push({ locationId: editable[0]?.id ?? "", weekday: "1", from: "09:00", to: "17:00" })}>Add shift</Button>
                     <Button type="submit" disabled={!form.dirty} isLoading={form.isSubmitting}>Save schedule</Button>
                   </FormActions>
                 </>

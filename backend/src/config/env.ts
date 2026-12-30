@@ -5,6 +5,8 @@ const envSchema = Yup.object({
   NODE_ENV: Yup.string().oneOf(["development", "production", "test"]).default("development"),
   PORT: Yup.number().integer().default(4100),
   WEB_ORIGIN: Yup.string().required(),
+  // The product owner's own website. Clinics never use it.
+  OWNER_ORIGIN: Yup.string().default("http://localhost:3200"),
   DATABASE_URL: Yup.string().required(),
   REDIS_URL: Yup.string().default(""),
   SESSION_IDLE_MINUTES: Yup.number().min(5).default(30),
@@ -12,7 +14,7 @@ const envSchema = Yup.object({
   UPLOAD_DIR: Yup.string().default("uploads"),
   UPLOAD_MAX_MB: Yup.number().min(1).max(50).default(10),
   SMTP_URL: Yup.string().default(""),
-  MAIL_FROM: Yup.string().default("Clinic <no-reply@example.com>"),
+  MAIL_FROM: Yup.string().default("Caremint <no-reply@example.com>"),
   ENCRYPTION_KEY: Yup.string().matches(/^[0-9a-f]{64}$/i, "ENCRYPTION_KEY must be 64 hexadecimal characters").required(),
   SIGNUP_ON: Yup.boolean().default(false),
   OPENROUTER_API_KEY: Yup.string().default(""),
@@ -30,6 +32,7 @@ const loadEnv = () => {
   const isProduction = values.NODE_ENV === "production";
   if (isProduction && !values.REDIS_URL) throw new Error("REDIS_URL is required in production");
   if (isProduction && !values.SMTP_URL) throw new Error("SMTP_URL is required in production");
+  if (isProduction && !process.env.OWNER_ORIGIN) throw new Error("OWNER_ORIGIN is required in production");
   return { ...values, isProduction };
 };
 

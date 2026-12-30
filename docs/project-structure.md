@@ -50,9 +50,9 @@ backend/
 ├── prisma/
 │   ├── schema.prisma             All tables and relations
 │   ├── migrations/               Every database change, in order. Never edit one that was already used
-│   ├── seed.ts                   Demo data. Uses seed-features.ts and seed-workflows.ts
+│   ├── seed.ts                   Demo data. Uses seed-features.ts, seed-workflows.ts and seed-owner.ts
 │   ├── create-organization.ts    Creates a real clinic (npm run org:create)
-│   ├── platform-admin.ts         Makes a person the operator (npm run platform:admin)
+│   ├── create-owner.ts           Creates a product owner account (npm run owner:create)
 │   └── run-jobs.ts               Sends reminders and cleans up once, by hand (npm run jobs:run)
 ├── src/
 │   ├── main.ts                   Starts the API
@@ -94,6 +94,7 @@ frontend/
 ├── src/
 │   ├── app/                  Pages. The folder name is the address
 │   │   ├── (app)/            Pages for signed-in staff
+│   │   ├── (owner)/          Pages of the product owner's website
 │   │   ├── (auth)/           Sign-in, sign-up and password reset
 │   │   ├── c/[slug]/         Public page of a clinic with online booking
 │   │   ├── portal/           Patient portal
@@ -110,7 +111,8 @@ frontend/
 │   ├── constants/            Menu, labels and query names
 │   ├── hooks/                Hooks used by several parts
 │   ├── i18n/                 English and Urdu, and the clinic's own words
-│   ├── lib/                  API client and data cache
+│   ├── proxy.ts              Shows each website only its own pages
+│   ├── lib/                  API client, data cache and which website this is
 │   ├── stores/               Small shared state, such as the chosen location
 │   ├── types/                Types shared by several parts
 │   └── utils/                Dates, money, colors and checks
@@ -119,6 +121,7 @@ frontend/
 ├── .env.local                Address of the API. Not in Git
 ├── .env.example              The same with explanations
 ├── next.config.ts            Next.js settings and security headers
+├── owner-site.mjs           Starts or builds the product owner's website
 ├── playwright.config.ts      Browser test settings
 ├── postcss.config.mjs        Connects Tailwind CSS
 ├── tsconfig.json             TypeScript settings

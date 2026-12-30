@@ -14,13 +14,17 @@ export const requestId = (request: AuthedRequest, response: Response, next: Next
   next();
 };
 
+// Each website names itself in a header and may write only from its own address.
+const SITES: Record<string, string | undefined> = { "clinic-web": env.WEB_ORIGIN, "owner-web": env.OWNER_ORIGIN };
+
 // Blocks cross-site writes: browsers cannot send this header from another origin.
 export const csrfCheck = (request: Request, response: Response, next: NextFunction): void => {
   if (SAFE_METHODS.includes(request.method)) return next();
   // These routes ignore cookies and prove the sender with an API key.
   if (/^\/api\/interop\//.test(request.path)) return next();
   const origin = request.get("origin");
-  const trusted = request.get("x-requested-with") === "clinic-web" && (!origin || origin === env.WEB_ORIGIN);
+  const home = SITES[request.get("x-requested-with") ?? ""];
+  const trusted = home !== undefined && (!origin || origin === home);
   if (trusted) return next();
   response.status(403).json({ code: "CSRF_REJECTED", message: "This request was blocked for your security." });
 };

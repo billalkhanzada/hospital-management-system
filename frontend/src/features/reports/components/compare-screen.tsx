@@ -1,6 +1,5 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Download } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { FieldMessage } from "@/components/forms/fields";
@@ -43,7 +42,7 @@ export function CompareScreen() {
   const dateClass = `${controlClass} mt-1.5 block h-10 font-normal sm:w-40`;
   return (
     <>
-      <PageHeader title="Compare locations" description="Open a number to see the list behind it." actions={<Button variant="secondary" disabled={Boolean(problem)} isLoading={download.isPending} onClick={() => download.mutate()}><Download className="size-4" aria-hidden /> Download CSV</Button>} />
+      <PageHeader title="Compare locations" description="Open a number to see the list behind it." actions={<Button variant="secondary" disabled={Boolean(problem)} isLoading={download.isPending} onClick={() => download.mutate()}>Download CSV</Button>} />
       <div className="mb-5 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
         <label className={label}>{say("From")}<input type="date" value={filters.from} onChange={(event) => change({ from: event.target.value })} className={dateClass} /></label>
         <label className={label}>{say("To")}<input type="date" value={filters.to} onChange={(event) => change({ to: event.target.value })} className={dateClass} /></label>

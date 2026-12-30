@@ -124,7 +124,7 @@ test("creates, comments on and completes a task", async ({ page }) => {
   await expect(form.getByText("Title is required")).toBeVisible();
   await input(form, "Title").fill(title);
   await select(form, "Priority").selectOption("Urgent");
-  await select(form, "Location").selectOption("Harbor Central");
+  await select(form, "Branch").selectOption("Harbor Clifton");
   await button(form, "Create task").click();
   await expectToast(page, "Task created");
   await expect(form).toBeHidden();

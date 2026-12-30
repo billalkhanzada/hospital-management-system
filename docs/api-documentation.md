@@ -236,10 +236,17 @@ This table was generated from the controllers.
 | POST | `/api/patients/:id/estimates` | `billing.create` |
 | PATCH | `/api/estimates/:id` | `billing.create` |
 | POST | `/api/estimates/:id/invoice` | `billing.create` |
-| GET | `/api/platform/clinics` | Platform operator |
-| PATCH | `/api/platform/clinics/:id` | Platform operator |
-| GET | `/api/platform/plans` | Platform operator |
-| PUT | `/api/platform/plans` | Platform operator |
+| GET | `/api/platform/clinics` | Product owner, only from the owner's website |
+| POST | `/api/platform/clinics` | Product owner, only from the owner's website |
+| GET | `/api/platform/clinics/:id` | Product owner, only from the owner's website |
+| PUT | `/api/platform/clinics/:id` | Product owner, only from the owner's website |
+| PATCH | `/api/platform/clinics/:id` | Product owner, only from the owner's website |
+| POST | `/api/platform/clinics/:id/welcome` | Product owner, only from the owner's website |
+| POST | `/api/platform/email-check` | Product owner, only from the owner's website |
+| GET | `/api/platform/mail` | Product owner, only from the owner's website |
+| POST | `/api/platform/mail/test` | Product owner, only from the owner's website |
+| GET | `/api/platform/plans` | Product owner, only from the owner's website |
+| PUT | `/api/platform/plans` | Product owner, only from the owner's website |
 | GET | `/api/subscription` | `settings.manage` |
 | POST | `/api/portal/code` | Public |
 | POST | `/api/portal/login` | Public |

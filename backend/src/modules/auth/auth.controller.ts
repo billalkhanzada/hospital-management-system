@@ -7,21 +7,21 @@ import { yupPipe } from "../../validators/yup.pipe.js";
 import * as operations from "./auth.operations.js";
 import * as twoFactor from "./two-factor.operations.js";
 import * as schemas from "./auth.schemas.js";
-import { clearSessionCookie, setSessionCookie } from "./session.operations.js";
+import { clearSessionCookie, setSessionCookie, siteOf } from "./session.operations.js";
 
 @ApiTags("Authentication")
 @Controller("auth")
 export class AuthController {
   @Public() @Post("login") @HttpCode(204) @YupBody(schemas.loginSchema)
   async login(@Body(yupPipe(schemas.loginSchema)) body: schemas.LoginInput, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    const session = await operations.login(body, request.ip, request.get("user-agent"));
-    setSessionCookie(response, session.token, session.expiresAt);
+    const session = await operations.login(body, siteOf(request), request.ip, request.get("user-agent"));
+    setSessionCookie(response, siteOf(request), session.token, session.expiresAt);
   }
 
   @SignedIn() @Post("logout") @HttpCode(204)
-  async logout(@Auth() auth: AuthContext, @Res({ passthrough: true }) response: Response) {
+  async logout(@Auth() auth: AuthContext, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     await operations.logout(auth);
-    clearSessionCookie(response);
+    clearSessionCookie(response, siteOf(request));
   }
 
   @SignedIn() @Get("me")
@@ -60,8 +60,8 @@ export class AuthController {
   }
 
   @Public() @Post("forgot-password") @HttpCode(204) @YupBody(schemas.forgotPasswordSchema)
-  forgotPassword(@Body(yupPipe(schemas.forgotPasswordSchema)) body: { email: string }) {
-    return operations.requestPasswordReset(body.email);
+  forgotPassword(@Body(yupPipe(schemas.forgotPasswordSchema)) body: { email: string }, @Req() request: Request) {
+    return operations.requestPasswordReset(body.email, siteOf(request));
   }
 
   @Public() @Post("reset-password") @HttpCode(204) @YupBody(schemas.resetPasswordSchema)

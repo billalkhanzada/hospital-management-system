@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Letterhead } from "@/components/print/letterhead";
+import { Letterhead, PaperFooter } from "@/components/print/letterhead";
 import { PrintButton } from "@/components/print/print-button";
 import { PageHeader } from "@/components/ui/panel";
 import { EmptyState, QueryView } from "@/components/ui/states";
@@ -27,7 +27,7 @@ export function LetterPaper({ patientId, id }: { patientId: string; id: string }
           if (!letter || !patient) return null;
           return (
             <article className="print-sheet max-w-3xl rounded-panel border border-line bg-surface p-6 sm:p-10">
-              <Letterhead />
+              <Letterhead branchId={patient.locationId} />
               <p className="text-end">{formatDay(letter.createdAt)}</p>
               {letter.recipient && <p className="mt-4 whitespace-pre-line">{say("To")}: {letter.recipient}</p>}
               <h2 className="mt-6 text-xl font-bold">{say(LETTER_LABELS[letter.type])}</h2>
@@ -35,6 +35,7 @@ export function LetterPaper({ patientId, id }: { patientId: string; id: string }
               <p dir="auto" className="mt-6 whitespace-pre-line">{letter.body}</p>
               {letter.restFrom && <p className="mt-6 font-semibold">{say("Rest advised from")} {formatDay(letter.restFrom)}{letter.restTo && ` ${say("to")} ${formatDay(letter.restTo)}`}</p>}
               <Signature name={fullName(letter.doctor.user)} qualifications={letter.doctor.qualifications} license={letter.doctor.licenseNumber} />
+              <PaperFooter />
             </article>
           );
         }}

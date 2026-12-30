@@ -20,7 +20,7 @@ const loadContext = async (organizationId: string, timezone: string): Promise<Co
   const select = { id: true, firstName: true, lastName: true, email: true } as const;
   const [users, patients, location] = await Promise.all([
     prisma.user.findMany({ where: { organizationId, email: { endsWith: "@demo.test" } }, select }), prisma.patient.findMany({ where: { organizationId, email: { startsWith: "patient", endsWith: "@demo.test" } }, select }),
-    prisma.location.findFirstOrThrow({ where: { organizationId, code: "CENTRAL" }, select: { id: true } }),
+    prisma.location.findFirstOrThrow({ where: { organizationId, code: "CLIFTON" }, select: { id: true } }),
   ]);
   const find = (list: (Person & { email: string | null })[], email: string): Person => {
     const found = list.find((item) => item.email === `${email}@demo.test`);

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Facts, PageHeader, Panel } from "@/components/ui/panel";
 import { KEYS } from "@/constants/query-keys";
 import { useSave } from "@/hooks/use-save";
+import { IS_OWNER_SITE } from "@/lib/site";
 import { useCurrentUser } from "../hooks";
 import { changePasswordSchema, profileSchema } from "../schema";
 import { changePassword, updateProfile } from "../service";
@@ -28,7 +29,7 @@ export function ProfileScreen() {
               </>
             )}
           </AppForm>
-          <Facts className="mt-5 border-t border-line pt-5" items={[["Email", user.email], ["Role", user.roles.join(", ")], ["Locations", user.hasAllLocations ? "All locations" : user.locations.map((item) => item.name).join(", ")]]} />
+          <Facts className="mt-5 border-t border-line pt-5" items={[["Email", user.email], ...(IS_OWNER_SITE ? [] : [["Role", user.roles.join(", ")] as [string, string], ["Locations", user.hasAllLocations ? "All locations" : user.locations.map((item) => item.name).join(", ")] as [string, string]])]} />
         </Panel>
         <Panel title="Password">
           <AppForm

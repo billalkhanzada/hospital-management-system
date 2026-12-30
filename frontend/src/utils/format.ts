@@ -12,6 +12,7 @@ const format = (value: string | Date, options: Intl.DateTimeFormatOptions, timeZ
 export const formatDay = (value?: string | null): string => (value ? format(value.slice(0, 10), { day: "numeric", month: "short", year: "numeric" }) : "");
 export const formatWeekday = (day: string): string => format(day, { weekday: "short", day: "numeric", month: "short" });
 export const formatLongDay = (day: string): string => format(day, { weekday: "long", day: "numeric", month: "long" });
+export const formatMonth = (month: string): string => format(`${month}-01`, { month: "long", year: "numeric" });
 export const formatTime = (value: string, timeZone: string): string => format(value, { hour: "numeric", minute: "2-digit", hour12: true }, timeZone);
 export const formatDateTime = (value: string, timeZone: string): string => format(value, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }, timeZone);
 

@@ -3,6 +3,7 @@ import { Atkinson_Hyperlegible, IBM_Plex_Sans, Lexend, Noto_Naskh_Arabic, Schibs
 import type { ReactNode } from "react";
 import { Providers } from "@/components/layout/providers";
 import { FIRST_PAINT } from "@/features/preferences/options";
+import { IS_OWNER_SITE } from "@/lib/site";
 import "./globals.css";
 
 const appFont = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-app", display: "swap" });
@@ -14,8 +15,9 @@ const hyperlegible = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400",
 const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend", display: "swap", preload: false });
 const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-plex", display: "swap", preload: false });
 
-export const metadata: Metadata = { appleWebApp: { capable: true, title: "Tendwell" }, icons: { icon: "/icon.svg", apple: "/app-icon-192.png" }, title: { default: "Tendwell", template: "%s | Tendwell" }, description: "Clinic management for every location", robots: { index: false, follow: false } };
-export const viewport: Viewport = { themeColor: "#0f2f3f" };
+const PRODUCT = IS_OWNER_SITE ? "Caremint Owner" : "Caremint";
+export const metadata: Metadata = { appleWebApp: { capable: true, title: PRODUCT }, icons: { icon: "/icon.svg", apple: "/app-icon-192.png" }, title: { default: PRODUCT, template: `%s | ${PRODUCT}` }, description: "Clinic management for every branch", robots: { index: false, follow: false } };
+export const viewport: Viewport = { themeColor: "#f7f9fa" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -20,9 +20,11 @@
     "db:seed": "npm run db:seed --prefix backend",
     "dev:api": "npm run dev --prefix backend",
     "dev:web": "npm run dev --prefix frontend",
-    "dev": "concurrently -k -n api,web -c cyan,green \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
-    "build": "npm run build --prefix backend && npm run build --prefix frontend",
+    "dev:owner": "npm run owner:dev --prefix frontend",
+    "dev": "concurrently -k -n api,web,owner -c cyan,green,magenta \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\" \"npm run owner:dev --prefix frontend\"",
+    "build": "npm run build --prefix backend && npm run build --prefix frontend && npm run owner:build --prefix frontend",
     "typecheck": "npm run typecheck --prefix backend && npm run typecheck --prefix frontend",
+    "owner:create": "npm run owner:create --prefix backend --",
     "lint": "npm run lint --prefix backend && npm run lint --prefix frontend",
     "test:browser": "npm run test:browser --prefix frontend"
   },

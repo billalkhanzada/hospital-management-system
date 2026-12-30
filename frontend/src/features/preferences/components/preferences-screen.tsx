@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Check, Play } from "@/components/ui/icons";
+import { Check } from "@/components/ui/icons";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { useText } from "@/i18n/use-text";
@@ -65,18 +65,18 @@ function AccentChoice() {
   const { accent } = usePreferences();
   const { organization } = useCurrentUser();
   const isCustom = accent !== null && !ACCENTS.some(({ hex }) => hex === accent);
-  const swatch = "relative grid size-10 cursor-pointer place-items-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-brand tile";
+  const swatch = "relative grid size-10 cursor-pointer place-items-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-brand";
   return (
     <fieldset>
       <legend className="mb-2.5 text-sm font-semibold">{say("Main color")}</legend>
       <div className="flex flex-wrap items-center gap-3">
         {[{ hex: null, label: "Color of the clinic" }, ...ACCENTS].map(({ hex, label }) => (
-          <label key={label} title={say(label)} style={{ "--tile": hex ?? organization.brandColor } as React.CSSProperties} className={cn(swatch, accent === hex && "outline-[2.5px] outline-offset-3 outline-ink")}>
+          <label key={label} title={say(label)} style={{ background: hex ?? organization.brandColor }} className={cn(swatch, accent === hex && "outline-[2.5px] outline-offset-3 outline-ink")}>
             <input type="radio" name="accent" aria-label={say(label)} checked={accent === hex} onChange={() => save({ accent: hex })} className="sr-only" />
             {accent === hex && <Check className="size-4 text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.7)]" aria-hidden />}
           </label>
         ))}
-        <label style={{ "--tile": accent ?? undefined } as React.CSSProperties} className={cn("relative flex h-10 cursor-pointer items-center rounded-full px-4 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-brand", isCustom ? "tile text-white outline-[2.5px] outline-offset-3 outline-ink [text-shadow:0_1px_1px_rgb(0_0_0/0.7)]" : "bg-surface shadow-key-plain hover:bg-canvas")}>
+        <label style={isCustom ? { background: accent } : undefined} className={cn("relative flex h-10 cursor-pointer items-center rounded-full px-4 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-brand", isCustom ? "text-white outline-[2.5px] outline-offset-3 outline-ink [text-shadow:0_1px_1px_rgb(0_0_0/0.7)]" : "bg-surface ring-1 ring-ink/12 ring-inset hover:bg-canvas")}>
           {say("Own color")}
           <input type="color" aria-label={say("Own color")} value={accent ?? organization.brandColor} onChange={(event) => save({ accent: event.target.value })} className="absolute inset-0 size-full cursor-pointer opacity-0" />
         </label>
@@ -93,7 +93,7 @@ function FontChoice() {
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm font-semibold">{say("Font")}</legend>
-      <div className="divide-y divide-line overflow-hidden rounded-[12px] shadow-key-plain">
+      <div className="divide-y divide-line overflow-hidden rounded-[12px] shadow-panel">
         {FONTS.map((item) => (
           <label key={item.value} className={cn("flex cursor-pointer items-center gap-4 px-4 py-2.5 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-brand", font === item.value ? "bg-brand-tint" : "hover:bg-canvas")}>
             <input type="radio" name="font" checked={font === item.value} onChange={() => save({ font: item.value })} className="sr-only" />
@@ -120,7 +120,7 @@ function SoundChoice() {
           {say("Volume")}
           <input type="range" min={10} max={100} step={10} value={volume} disabled={sound === "off"} onChange={(event) => save({ volume: Number(event.target.value) })} onPointerUp={() => play()} className="mt-2 block h-6 w-full accent-brand disabled:opacity-50" />
         </label>
-        <Button variant="secondary" size="sm" disabled={sound === "off"} onClick={() => play()}><Play className="size-3.5" aria-hidden /> Play</Button>
+        <Button variant="secondary" size="sm" disabled={sound === "off"} onClick={() => play()}>Play</Button>
       </div>
     </div>
   );

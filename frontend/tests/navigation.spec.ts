@@ -84,9 +84,9 @@ test("detail pages fit the screen and survive back and refresh", async ({ page }
 
 test("switching location filters lists and stays after refresh", async ({ page }) => {
   await page.goto("/encounters");
-  const locationCells = page.locator("main tbody tr").filter({ hasText: "Harbor Central" });
+  const locationCells = page.locator("main tbody tr").filter({ hasText: "Harbor Clifton" });
   await expect(locationCells.first()).toBeVisible();
-  await page.getByRole("button", { name: /Change location/ }).click();
+  await page.getByRole("button", { name: /Change (location|branch)/ }).click();
   await page.getByRole("menuitemradio", { name: "Harbor North" }).click();
   await expect(locationCells).toHaveCount(0);
   await expect(page.locator("main tbody tr").filter({ hasText: "Harbor North" }).first()).toBeVisible();

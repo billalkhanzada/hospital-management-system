@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-Browser ──► Next.js website (3100)
+Browser ──► Next.js website (3100 for clinics, 3200 for the product owner)
    │
    └──────► NestJS API (4100) ──► MySQL 8
                    │

@@ -19,7 +19,7 @@ const PATTERNS: [RegExp, string][] = [
 export const translate = (language: Language, text: string, labels: Labels | null = null): string => {
   const core = text.trim();
   // Only texts of the app itself get the clinic's words, never something a person typed.
-  if (language === "EN") return labels && Object.hasOwn(URDU, core) ? applyLabels(text, labels) : text;
+  if (language === "EN") return Object.hasOwn(URDU, core) ? applyLabels(text, labels) : text;
   const found = URDU[core];
   if (found) return text.replace(core, () => found);
   const pattern = PATTERNS.find(([match]) => match.test(core));
@@ -34,6 +34,6 @@ export const useText = () => {
   const labels = useUiStore((state) => state.labels);
   const formTexts = useContext(FormTexts);
   const say = (text: string): string => formTexts?.[text.trim()] ?? (formTexts && / is required$/.test(text) ? formTexts[REQUIRED_TEXT] : undefined) ?? translate(language, text, labels);
-  const show = (content: ReactNode): ReactNode => (language === "EN" && !labels && !formTexts ? content : typeof content === "string" ? say(content) : Array.isArray(content) ? Children.map(content, (part: ReactNode) => (typeof part === "string" ? say(part) : part)) : content);
+  const show = (content: ReactNode): ReactNode => (typeof content === "string" ? say(content) : Array.isArray(content) ? Children.map(content, (part: ReactNode) => (typeof part === "string" ? say(part) : part)) : content);
   return { language, say, show };
 };

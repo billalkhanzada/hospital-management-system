@@ -17,6 +17,8 @@ export type AuthContext = {
   roleIds: string[];
   modulesOff: ModuleKey[];
   isPlatformAdmin: boolean;
+  // True until the person replaces the password from the welcome email.
+  needsNewPassword: boolean;
   // True until the person sets up the two-step sign-in their clinic asks for.
   needsTwoStep: boolean;
   // True when the trial or subscription ended. Data stays readable.
@@ -40,7 +42,7 @@ export const Auth = createParamDecorator((_: unknown, context: ExecutionContext)
 
 // Acts for a clinic when nobody from its team is signed in, such as an online booking.
 export const systemAuth = (organizationId: string, timezone: string): AuthContext => ({
-  userId: "", userName: "Online", sessionId: "", organizationId, timezone, permissions: new Set(), locationIds: null, doctorId: null, roleIds: [], modulesOff: [], isPlatformAdmin: false, needsTwoStep: false, isReadOnly: false,
+  userId: "", userName: "Online", sessionId: "", organizationId, timezone, permissions: new Set(), locationIds: null, doctorId: null, roleIds: [], modulesOff: [], isPlatformAdmin: false, needsNewPassword: false, needsTwoStep: false, isReadOnly: false,
 });
 
 export const can = (auth: AuthContext, key: PermissionKey): boolean => auth.permissions.has(key);

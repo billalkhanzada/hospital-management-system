@@ -31,6 +31,6 @@ export const useUiStore = create<UiState>()(
       setLanguage: (language) => set({ language }),
       setPortalClinic: (portalClinic) => set({ portalClinic }),
     }),
-    { name: "tendwell-ui", partialize: ({ isSidebarCollapsed, locationId, language, portalClinic }) => ({ isSidebarCollapsed, locationId, language, portalClinic }) },
+    { name: "caremint-ui", partialize: ({ isSidebarCollapsed, locationId, language, portalClinic }) => ({ isSidebarCollapsed, locationId, language, portalClinic }) },
   ),
 );

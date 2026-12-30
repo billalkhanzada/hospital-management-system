@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { FieldArray } from "formik";
-import { Plus, X } from "@/components/ui/icons";
+import { X } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -158,7 +158,7 @@ function EstimatesPanel({ patientId, canChange }: PartProps) {
                         {form.values.items.length > 1 && <Button variant="quiet" size="icon" className="sm:mt-6.5" aria-label={`Remove service ${index + 1}`} onClick={() => list.remove(index)}><X className="size-4" aria-hidden /></Button>}
                       </div>
                     ))}
-                    <Button variant="secondary" size="sm" onClick={() => list.push(emptyLine())}><Plus className="size-4" aria-hidden /> Add another service</Button>
+                    <Button variant="secondary" size="sm" onClick={() => list.push(emptyLine())}>Add another service</Button>
                   </>
                 )}
               </FieldArray>

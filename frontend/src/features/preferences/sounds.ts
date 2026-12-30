@@ -29,7 +29,7 @@ export const playSound = async (name: SoundName, volume: number): Promise<void> 
   }
 };
 
-const LAST_KEY = "tendwell-last-sound";
+const LAST_KEY = "caremint-last-sound";
 
 // Plays once even when the app is open in several tabs.
 export const announce = (name: SoundName, volume: number): void => {

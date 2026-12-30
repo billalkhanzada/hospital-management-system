@@ -1,11 +1,12 @@
 import axios, { AxiosError } from "axios";
+import { IS_OWNER_SITE } from "./site";
 
 export type ApiError = { status: number; code: string; message: string; fields?: Record<string, string> };
 
 export const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL, withCredentials: true, timeout: 20_000,
   // The API accepts writes only with this header. Other websites cannot send it.
-  headers: { "X-Requested-With": "clinic-web" },
+  headers: { "X-Requested-With": IS_OWNER_SITE ? "owner-web" : "clinic-web" },
 });
 
 // Converts any failure into one shape with a readable message.
@@ -29,8 +30,8 @@ api.interceptors.response.use(undefined, (error: unknown) => {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/login?expired=1&next=${next}`);
   }
-  // The clinic just asked for two-step sign-in. A reload shows the setup page.
-  if (toApiError(error).code === "TWO_STEP_NEEDED") window.location.reload();
+  // The person must set up two-step sign-in or choose a password first. A reload shows that page.
+  if (toApiError(error).code === "TWO_STEP_NEEDED" || toApiError(error).code === "NEW_PASSWORD_NEEDED") window.location.reload();
   return Promise.reject(error);
 });
 

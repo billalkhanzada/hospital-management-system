@@ -1,6 +1,5 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
 import * as Yup from "yup";
@@ -37,7 +36,7 @@ function Detail({ order }: { order: LabOrder }) {
         title={order.orderNumber} description={<span className="flex flex-wrap items-center gap-3">{formatDay(order.createdAt)} <Badge tone={LAB_TONES[order.status]}>{LAB_LABELS[order.status]}</Badge></span>}
         actions={
           <>
-            <Button variant="quiet" onClick={() => window.print()}><Printer className="size-4" aria-hidden /> Print</Button>
+            <Button variant="quiet" onClick={() => window.print()}>Print</Button>
             {canManage && isOpen && <Button variant="quiet" onClick={() => setDialog("cancel")}>Cancel order</Button>}
             {canManage && order.status === "ORDERED" && <Button variant="secondary" isLoading={setStatus.isPending} onClick={() => setStatus.mutate({ id: order.id, status: "COLLECTED" })}>Sample taken</Button>}
             {canManage && order.status !== "CANCELLED" && !order.reviewedAt && <Button variant={isOpen ? "primary" : "secondary"} onClick={() => setDialog("results")}>Enter results</Button>}

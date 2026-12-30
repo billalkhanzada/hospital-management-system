@@ -56,7 +56,7 @@ export const registerPatient = async (page: Page): Promise<{ name: string; url: 
   await form.getByLabel("Date of birth").fill(new Date(Date.UTC(1950 + Math.floor(Math.random() * 50), 0, 1 + Math.floor(Math.random() * 365))).toISOString().slice(0, 10));
   await select(form, "Gender").selectOption("Female");
   await input(form, "Phone").fill(phone);
-  await select(form, "Home location").selectOption("Harbor Central");
+  await select(form, "Home branch").selectOption("Harbor Clifton");
   await button(form, "Register patient").click();
   await expect(page.getByRole("heading", { level: 1, name: `Test ${lastName}` })).toBeVisible();
   return { name: `Test ${lastName}`, url: page.url(), phone };

@@ -31,7 +31,7 @@ There is no automatic connection. The clinic writes its account details in Setti
 
 ## Clinic subscriptions
 
-The platform operator agrees the payment with the clinic outside the app, then starts, changes or ends its plan on the Platform page.
+The product owner agrees the payment with the clinic outside the app, then starts, changes or ends its plan on the clinic's page of the product owner's website.
 
 ## OpenRouter
 

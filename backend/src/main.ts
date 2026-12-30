@@ -18,7 +18,7 @@ const addSecurity = (app: NestExpressApplication): void => {
   app.set("trust proxy", env.TRUST_PROXY);
   app.use(requestId);
   app.use(helmet());
-  app.enableCors({ origin: env.WEB_ORIGIN, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], exposedHeaders: ["X-Request-Id"] });
+  app.enableCors({ origin: [env.WEB_ORIGIN, env.OWNER_ORIGIN], credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], exposedHeaders: ["X-Request-Id"] });
   app.use(apiLimiter);
   app.use(["/api/auth/login", "/api/portal/login"], authLimiter);
   app.use("/api/public", publicLimiter);

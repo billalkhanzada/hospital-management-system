@@ -1,11 +1,11 @@
 import { lookup } from "node:dns/promises";
-import { BlockList } from "node:net";
 import { Logger } from "@nestjs/common";
 import * as Yup from "yup";
 import type { AuthContext } from "../../common/auth-context.js";
 import { writeAudit } from "../../common/audit.js";
 import { sha256 } from "../../common/crypto.js";
 import { conflict, notFound } from "../../common/errors.js";
+import { isPrivateAddress } from "../../common/network.js";
 import { pageFields, toPage, toSkipTake } from "../../common/pagination.js";
 import { decrypt } from "../../common/secrets.js";
 import { env } from "../../config/env.js";
@@ -25,15 +25,11 @@ const TYPES = ["Patient", "Appointment", "Encounter"] as const;
 type ResourceType = (typeof TYPES)[number];
 type Connection = Prisma.IntegrationModel;
 
-const privateNetworks = new BlockList();
-for (const [address, bits] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.168.0.0", 16], ["224.0.0.0", 3]] as const) privateNetworks.addSubnet(address, bits);
-for (const [address, bits] of [["::", 127], ["fc00::", 7], ["fe80::", 10], ["::ffff:0:0", 96]] as const) privateNetworks.addSubnet(address, bits, "ipv6");
-
 // Stops an address in the settings from reaching the server's own network.
 const assertPublicAddress = async (address: string): Promise<void> => {
   if (!env.isProduction) return;
   const found = await lookup(new URL(address).hostname.replace(/^\[|\]$/g, ""), { all: true });
-  if (found.some((item) => privateNetworks.check(item.address, item.family === 6 ? "ipv6" : "ipv4"))) throw new Error("This address is inside a private network.");
+  if (found.some((item) => isPrivateAddress(item.address))) throw new Error("This address is inside a private network.");
 };
 
 // Finds records that changed since the last look. Restricted records are never sent.

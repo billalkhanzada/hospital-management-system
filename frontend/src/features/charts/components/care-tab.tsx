@@ -1,6 +1,6 @@
 "use client";
 import { FieldArray } from "formik";
-import { Plus, X } from "@/components/ui/icons";
+import { X } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
 import * as Yup from "yup";
@@ -89,7 +89,7 @@ function ExercisePlansPanel({ patientId, canEdit }: PartProps) {
                         {form.values.items.length > 1 && <Button variant="quiet" size="sm" className="mt-3" onClick={() => list.remove(index)}><X className="size-4" aria-hidden /> {say("Remove exercise")} {index + 1}</Button>}
                       </fieldset>
                     ))}
-                    <Button variant="secondary" size="sm" onClick={() => list.push(emptyExercise())}><Plus className="size-4" aria-hidden /> Add another exercise</Button>
+                    <Button variant="secondary" size="sm" onClick={() => list.push(emptyExercise())}>Add another exercise</Button>
                   </>
                 )}
               </FieldArray>

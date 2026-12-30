@@ -1,25 +1,39 @@
 "use client";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { useField } from "formik";
+import { useField, useFormikContext } from "formik";
+import { useEffect } from "react";
 import { FieldMessage } from "@/components/forms/fields";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { KEYS } from "@/constants/query-keys";
 import { fetchAvailability } from "@/features/doctors/service";
 import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
-import { formatTime } from "@/utils/format";
+import { clock, formatTime, localMinutes } from "@/utils/format";
 
-type SlotPickerProps = { doctorId: string; locationId: string; date: string; duration: string; visitTypeId?: string; appointmentId?: string };
+type SlotPickerProps = { doctorId: string; locationId: string; date: string; duration: string; visitTypeId?: string; appointmentId?: string; wantedTime?: number };
 
 // Shows the free times the server reports for a doctor and day.
-export function SlotPicker({ doctorId, locationId, date, duration, visitTypeId, appointmentId }: SlotPickerProps) {
+export function SlotPicker({ doctorId, locationId, date, duration, visitTypeId, appointmentId, wantedTime }: SlotPickerProps) {
   const isReady = Boolean(doctorId && locationId && /^\d{4}-\d{2}-\d{2}$/.test(date));
   const params = { locationId, date, duration, visitTypeId, appointmentId };
   const query = useQuery({
     queryKey: [KEYS.appointments, "slots", doctorId, params], queryFn: ({ signal }) => fetchAvailability(doctorId, params, signal),
     enabled: isReady, placeholderData: undefined, staleTime: 0,
   });
-  return <SlotChoices query={query} isReady={isReady} />;
+  const { setFieldValue } = useFormikContext();
+  const [{ value }] = useField<string>("startsAt");
+  const free = query.data;
+  const { say } = useText();
+  // The time that was clicked in the calendar, or the next free one within half an hour.
+  const wanted = wantedTime === undefined ? undefined : free?.slots.find((item) => { const minutes = localMinutes(item, free.timezone); return minutes >= wantedTime && minutes < wantedTime + 30; });
+  useEffect(() => { if (wanted && !value) void setFieldValue("startsAt", wanted); }, [wanted, value, setFieldValue]);
+  const isTaken = wantedTime !== undefined && Boolean(free?.slots.length) && !wanted && !value;
+  return (
+    <>
+      <SlotChoices query={query} isReady={isReady} />
+      {isTaken && <p role="status" className="rounded-control bg-warn-tint px-3 py-2.5 text-sm text-warn">{clock(wantedTime)}: {say("the doctor is not free then. Choose another time.")}</p>}
+    </>
+  );
 }
 
 type FreeTimes = { slots: string[]; timezone: string; isWorkingDay: boolean };
@@ -30,7 +44,7 @@ export function SlotChoices({ query, isReady }: { query: UseQueryResult<FreeTime
   const [field, meta, helpers] = useField<string>("startsAt");
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold">{say("Time")} <span className="text-bad" aria-hidden>*</span></legend>
+      <legend className="mb-1.5 text-sm font-semibold">{say("Time")} <span className="text-bad" aria-hidden>*</span>{field.value && query.data && <span className="ms-2 font-normal text-ink-soft">{formatTime(field.value, query.data.timezone)}</span>}</legend>
       {!isReady && <p className="text-sm text-ink-faint">{say("Choose a doctor and date to see free times.")}</p>}
       {isReady && query.isPending && <div role="status" aria-label={say("Loading times")}><Skeleton className="h-20" /></div>}
       {isReady && query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}

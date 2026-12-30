@@ -38,7 +38,7 @@ const createCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, "0"
 // Codes for phone numbers come from staff, who send them by WhatsApp.
 export const sendCode = async (input: Yup.InferType<typeof codeSchema>): Promise<void> => {
   if (!input.contact.includes("@")) return;
-  const clinic = await prisma.organization.findUnique({ where: { slug: input.clinic }, select: { id: true, name: true, status: true } });
+  const clinic = await prisma.organization.findUnique({ where: { slug: input.clinic }, select: { id: true, name: true, status: true, brandColor: true, logoStoredName: true } });
   if (!clinic || clinic.status === "SUSPENDED") return;
   if (!(await findPatientsByContact(clinic.id, input.contact)).length) return;
   const key = normalize(input.contact);
@@ -48,8 +48,7 @@ export const sendCode = async (input: Yup.InferType<typeof codeSchema>): Promise
   if (!isNewHour && account.codesSent >= MAX_CODES_PER_HOUR) return;
   const code = createCode();
   await prisma.patientAccount.update({ where: { id: account.id }, data: { codeHash: hashCode(account.id, code), codeExpiresAt: new Date(Date.now() + CODE_MINUTES * 60_000), codeAttempts: 0, codesSent: isNewHour ? 1 : { increment: 1 }, codesSince: isNewHour ? new Date() : undefined } });
-  const text = `${code} is your ${clinic.name} sign-in code. It works for ${CODE_MINUTES} minutes. Never share it with anyone.`;
-  await queueMail({ to: key, subject: "Your sign-in code", text });
+  await queueMail({ to: key, subject: "Your sign-in code", lines: [`${code} is your ${clinic.name} sign-in code. It works for ${CODE_MINUTES} minutes. Never share it with anyone.`], brand: clinic });
 };
 
 // Creates a code for the patient's phone number. It is shown to staff once.

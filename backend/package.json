@@ -15,7 +15,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "org:create": "tsx prisma/create-organization.ts",
-    "platform:admin": "tsx prisma/platform-admin.ts",
+    "owner:create": "tsx prisma/create-owner.ts",
     "jobs:run": "tsx prisma/run-jobs.ts"
   },
   "dependencies": {

@@ -25,7 +25,7 @@ export function NotificationBell({ className }: { className?: string }) {
     <Link href="/notifications" aria-label={count ? `Notifications, ${count} unread` : "Notifications"} className={cn("relative grid size-10 place-items-center", className)}>
       {/* A new number gives the bell one short swing. */}
       <m.span key={count} initial={count > 0 ? { rotate: -18 } : false} animate={{ rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 8 }} className="origin-top"><Bell className="size-5.5" aria-hidden /></m.span>
-      {count > 0 && <span aria-hidden className="absolute -top-1.5 -end-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-now px-1 text-[0.6875rem] font-bold text-on-now shadow-key">{count > 99 ? "99+" : count}</span>}
+      {count > 0 && <span aria-hidden className="absolute -top-0.5 -end-1 grid h-5 min-w-5 place-items-center rounded-full bg-now px-1 text-[0.6875rem] font-bold text-on-now">{count > 99 ? "99+" : count}</span>}
     </Link>
   );
 }

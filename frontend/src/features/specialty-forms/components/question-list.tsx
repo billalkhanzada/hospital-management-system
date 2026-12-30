@@ -1,6 +1,6 @@
 "use client";
 import { FieldArray } from "formik";
-import { Plus, X } from "@/components/ui/icons";
+import { X } from "@/components/ui/icons";
 import { CheckboxField, SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
 import { toOptions } from "@/constants/labels";
@@ -33,7 +33,7 @@ export function QuestionList({ questions, minimum = 1, isForPatients = false }: 
               <div className="mt-3 flex items-center justify-between"><CheckboxField name={`fields.${index}.required`} label="Required" />{questions.length > minimum && <Button variant="quiet" size="sm" onClick={() => list.remove(index)}><X className="size-4" aria-hidden /> {say("Remove question")} {index + 1}</Button>}</div>
             </fieldset>
           ))}
-          <Button variant="secondary" size="sm" onClick={() => list.push(newQuestion())}><Plus className="size-4" aria-hidden /> Add question</Button>
+          <Button variant="secondary" size="sm" onClick={() => list.push(newQuestion())}>Add question</Button>
         </>
       )}
     </FieldArray>

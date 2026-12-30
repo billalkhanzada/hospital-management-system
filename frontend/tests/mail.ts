@@ -6,7 +6,7 @@ const BOX = path.join(__dirname, "../../.local/mail");
 
 const read = (address: string, pattern: RegExp, since: number): string | undefined => {
   if (!fs.existsSync(BOX)) return undefined;
-  const files = fs.readdirSync(BOX).filter((name) => name.includes(address.toLowerCase()) && Number.parseInt(name, 10) >= since).sort().reverse();
+  const files = fs.readdirSync(BOX).filter((name) => name.endsWith(".txt") && name.includes(address.toLowerCase()) && Number.parseInt(name, 10) >= since).sort().reverse();
   return files.map((name) => pattern.exec(fs.readFileSync(path.join(BOX, name), "utf8"))?.[1]).find(Boolean);
 };
 

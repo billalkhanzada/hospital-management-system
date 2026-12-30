@@ -28,7 +28,7 @@ test("keeps typed data when saving fails", async ({ page }) => {
   await form.getByLabel("Date of birth").fill("1980-01-01");
   await select(form, "Gender").selectOption("Male");
   await input(form, "Phone").fill("+92 300 5550199");
-  await select(form, "Home location").selectOption("Harbor Central");
+  await select(form, "Home branch").selectOption("Harbor Clifton");
   await page.route(PATIENTS, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
   await button(form, "Register patient").click();
   await expect(form.getByRole("alert").filter({ hasText: "cannot be reached" })).toBeVisible();

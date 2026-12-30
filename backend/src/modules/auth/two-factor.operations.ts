@@ -62,7 +62,7 @@ export const startTwoFactor = async (auth: AuthContext) => {
   if (user.totpEnabledAt) throw conflict("Two-step sign-in is already on.");
   const secret = toBase32(randomBytes(20));
   await prisma.user.update({ where: { id: auth.userId }, data: { totpSecret: encrypt(secret), totpLastStep: null } });
-  const address = `otpauth://totp/${encodeURIComponent(`Tendwell:${user.email}`)}?secret=${secret}&issuer=Tendwell`;
+  const address = `otpauth://totp/${encodeURIComponent(`Caremint:${user.email}`)}?secret=${secret}&issuer=Caremint`;
   return { secret, image: await QRCode.toDataURL(address, { margin: 1, width: 220 }) };
 };
 

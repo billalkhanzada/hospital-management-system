@@ -16,7 +16,7 @@ const book = async (page: Page, name: string, day: string): Promise<string> => {
   const form = dialog(page, "Book appointment");
   await choosePatient(page, form, name);
   await select(form, "Visit type").selectOption("Consultation");
-  await select(form, "Location").selectOption("Harbor Central");
+  await select(form, "Branch").selectOption("Harbor Clifton");
   await select(form, "Doctor").selectOption({ label: await doctorLabel(form, "Bilal Ahmed") });
   await form.getByLabel("Date").fill(day);
   const time = await pickTime(form);
@@ -85,7 +85,7 @@ test("tells the second person when a time was just taken", async ({ page, browse
     await button(target, "Book appointment").click();
     const form = dialog(target, "Book appointment");
     await select(form, "Visit type").selectOption("Consultation");
-    await select(form, "Location").selectOption("Harbor Central");
+    await select(form, "Branch").selectOption("Harbor Clifton");
     await select(form, "Doctor").selectOption({ label: await doctorLabel(form, "Bilal Ahmed") });
     await form.getByLabel("Date").fill(day);
     await form.locator("label:has(input[name=startsAt])").first().click();
@@ -107,4 +107,50 @@ test("shows the day, week, queue and list views", async ({ page }) => {
     await expect(page.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tabpanel").getByRole("alert")).toHaveCount(0);
   }
+});
+
+test("opens the booking form from a free place in the day", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones show the day as a list");
+  await page.goto("/appointments");
+  await button(page, "Next day").click();
+  const doctor = page.getByRole("tabpanel").getByText("Dr. Mehreen Shah").and(page.locator("p"));
+  await expect(doctor).toBeVisible();
+  const area = await page.getByRole("tabpanel").locator(".overflow-auto").boundingBox();
+  const heading = await doctor.boundingBox();
+  if (!area || !heading) throw new Error("The calendar is not on the page");
+  // Moves down the column until the calendar offers a free time.
+  const offer = page.getByText(/^Book \d/);
+  for (let down = 270; down < area.height && !(await offer.isVisible()); down += 40) await page.mouse.move(heading.x + 60, area.y + down);
+  const time = ((await offer.textContent()) ?? "").replace("Book ", "");
+  await page.mouse.down();
+  await page.mouse.up();
+  const form = dialog(page, "Book appointment");
+  await expect(select(form, "Doctor").locator("option:checked")).toHaveText("Dr. Mehreen Shah");
+  await expect(form.getByRole("radio", { name: time })).toBeChecked();
+
+  // The clinic day starts before this doctor does.
+  await button(form, "Go back").click();
+  await page.mouse.move(heading.x + 60, area.y + 80);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(form.getByText("9:00 am: the doctor is not free then. Choose another time.")).toBeVisible();
+});
+
+test("jumps with the small month and hides a status", async ({ page, isMobile }) => {
+  await page.goto("/appointments");
+  const calendar = page.getByRole("complementary", { name: "Calendar" });
+  const scheduled = calendar.getByRole("button", { name: /^Scheduled/ });
+  const cards = page.getByRole("tabpanel").getByRole("button", { name: /, Scheduled$/ });
+  await page.getByRole("tab", { name: "Week" }).click();
+  await expect(cards.first()).toBeVisible();
+  await scheduled.click();
+  await expect(scheduled).toHaveAttribute("aria-pressed", "false");
+  await expect(cards).toHaveCount(0);
+  if (isMobile) return;
+  await page.getByRole("tab", { name: "Day" }).click();
+  await button(calendar, "Next month").click();
+  const day = calendar.locator("section button[aria-pressed]").nth(15);
+  const name = (await day.getAttribute("aria-label")) ?? "";
+  await day.click();
+  await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
 });

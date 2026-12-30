@@ -14,7 +14,7 @@ test("a visit goes from booking to the billing file without typing anything twic
   await button(page, "New room").click();
   const roomForm = dialog(page, "New room");
   await input(roomForm, "Name").fill(`Room ${word}`);
-  await select(roomForm, "Location").selectOption("Harbor Central");
+  await select(roomForm, "Branch").selectOption("Harbor Clifton");
   await button(roomForm, "Save room").click();
   await expectToast(page, "Room saved");
   await button(page, "New visit type").click();
@@ -36,7 +36,7 @@ test("a visit goes from booking to the billing file without typing anything twic
   const booking = dialog(page, "Book appointment");
   await choosePatient(page, booking, patient.name);
   await select(booking, "Visit type").selectOption(typeName);
-  await select(booking, "Location").selectOption("Harbor Central");
+  await select(booking, "Branch").selectOption("Harbor Clifton");
   const doctorOption = select(booking, "Doctor").locator("option", { hasText: "Bilal Ahmed" });
   await expect(doctorOption).toHaveCount(1);
   await select(booking, "Doctor").selectOption((await doctorOption.getAttribute("value")) ?? "");
@@ -85,7 +85,7 @@ test("a visit goes from booking to the billing file without typing anything twic
   const approval = dialog(desk, "New approval request");
   await choosePatient(desk, approval, patient.name);
   await input(approval, "Service").fill(typeName);
-  await select(approval, "Location").selectOption("Harbor Central");
+  await select(approval, "Branch").selectOption("Harbor Clifton");
   await select(approval, "Status").selectOption("Approved");
   await button(approval, "Save approval").click();
   await expect(approval.getByText("Enter the number from the insurer")).toBeVisible();
@@ -219,7 +219,7 @@ test("a referral is followed until its result is reviewed", async ({ browser }) 
   const form = dialog(doctor, "New order or referral");
   const title = `Heart clinic ${randomWord()}`;
   await input(form, "What is ordered").fill(title);
-  await select(form, "Location").selectOption("Harbor Central");
+  await select(form, "Branch").selectOption("Harbor Clifton");
   await button(form, "Save order").click();
   await expectToast(doctor, "Order saved");
   await doctor.goto("/encounters/orders");

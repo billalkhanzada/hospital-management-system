@@ -1,11 +1,9 @@
 "use client";
 import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Plus } from "@/components/ui/icons";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { controlClass } from "@/components/ui/control";
 import { Pagination } from "@/components/ui/pagination";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
@@ -17,14 +15,14 @@ import { useActiveLocation, usePermissions } from "@/features/auth/hooks";
 import { useDoctorOptions } from "@/features/doctors/hooks";
 import { useRoomOptions } from "@/features/visit-types/hooks";
 import { useNow } from "@/hooks/use-now";
-import { addDays, formatLongDay, formatWeekday, fullName, localDay, startOfWeek } from "@/utils/format";
+import { fullName, localDay } from "@/utils/format";
 import { fetchAppointments } from "../service";
 import { STATUS_LABELS } from "../types";
 import { AppointmentDialog } from "./appointment-dialog";
 import { AppointmentTable } from "./appointment-table";
 import { BookingDialog } from "./booking-form";
-import { DayRail } from "./day-rail";
-import { WeekCalendar } from "./week-calendar";
+import { CalendarView, type Scope } from "./calendar-view";
+import type { Opening } from "./day-calendar";
 
 type View = "day" | "week" | "queue" | "asked" | "all";
 const VIEWS: { id: View; label: string }[] = [{ id: "day", label: "Day" }, { id: "week", label: "Week" }, { id: "queue", label: "Waiting queue" }, { id: "asked", label: "Wants another time" }, { id: "all", label: "All appointments" }];
@@ -37,80 +35,38 @@ export function AppointmentsScreen() {
   const [day, setDay] = useState(today);
   const [doctorId, setDoctorId] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [isBooking, setIsBooking] = useState(false);
+  // "new" opens an empty form. A place in the calendar fills in the doctor and the time.
+  const [booking, setBooking] = useState<Opening | "new" | null>(null);
   const [roomId, setRoomId] = useState("");
   const doctors = useDoctorOptions(locationId);
   const rooms = useRoomOptions(locationId);
   const scope = { locationId, doctorId, roomId };
-  const step = view === "week" ? 7 : 1;
+  const filters = (
+    <div className="flex gap-2 max-sm:w-full">
+      <Select aria-label="Doctor" value={doctorId} onChange={(event) => setDoctorId(event.target.value)} options={doctors} placeholder="All doctors" className="min-w-0 grow sm:w-52" />
+      {rooms.length > 0 && <Select aria-label="Room" value={roomId} onChange={(event) => setRoomId(event.target.value)} options={rooms} placeholder="All rooms" className="min-w-0 grow sm:w-40" />}
+    </div>
+  );
 
   return (
     <>
-      <PageHeader title="Appointments" actions={can("appointments.create") && <Button onClick={() => setIsBooking(true)}><Plus className="size-4" aria-hidden /> Book appointment</Button>} />
+      <PageHeader title="Appointments" actions={can("appointments.create") && <Button onClick={() => setBooking("new")}>Book appointment</Button>} />
       <Tabs label="Calendar view" tabs={VIEWS} active={view} onChange={setView}>
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {(view === "day" || view === "week") && (
-            <div className="flex items-center gap-1">
-              <Button variant="secondary" size="icon" aria-label={view === "week" ? "Previous week" : "Previous day"} onClick={() => setDay(addDays(day, -step))}><ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden /></Button>
-              <input type="date" aria-label="Date" value={day} onChange={(event) => { if (event.target.value) setDay(event.target.value); }} className={`${controlClass} h-10 w-40`} />
-              <Button variant="secondary" size="icon" aria-label={view === "week" ? "Next week" : "Next day"} onClick={() => setDay(addDays(day, step))}><ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden /></Button>
-              <Button variant="quiet" disabled={day === today} onClick={() => setDay(today)}>Today</Button>
-            </div>
-          )}
-          <Select aria-label="Doctor" value={doctorId} onChange={(event) => setDoctorId(event.target.value)} options={doctors} placeholder="All doctors" className="w-full sm:w-56" />
-          {rooms.length > 0 && <Select aria-label="Room" value={roomId} onChange={(event) => setRoomId(event.target.value)} options={rooms} placeholder="All rooms" className="w-full sm:w-44" />}
-        </div>
-        {view === "day" && <DayView day={day} scope={scope} onOpen={setOpenId} />}
-        {view === "week" && <WeekView day={day} today={today} scope={scope} onOpen={setOpenId} onPickDay={(next) => { setDay(next); setView("day"); }} />}
+        {view === "day" || view === "week" ? <CalendarView view={view} day={day} today={today} scope={scope} filters={filters} onDay={setDay} onPickDay={(next) => { setDay(next); setView("day"); }} onOpen={setOpenId} onBook={can("appointments.create") ? (opening) => setBooking(opening ?? "new") : undefined} /> : <div className="mb-4">{filters}</div>}
         {view === "queue" && <QueueView today={today} scope={scope} onOpen={setOpenId} />}
         {view === "asked" && <AskedView scope={scope} onOpen={setOpenId} />}
         {view === "all" && <AllView scope={scope} onOpen={setOpenId} />}
       </Tabs>
       {openId && <AppointmentDialog id={openId} onClose={() => setOpenId(null)} />}
-      {isBooking && <BookingDialog day={view === "day" ? day : undefined} onClose={() => setIsBooking(false)} />}
+      {booking && <BookingDialog day={view === "day" ? day : undefined} opening={booking === "new" ? undefined : booking} onClose={() => setBooking(null)} />}
     </>
   );
 }
 
-type Scope = { locationId: string | null; doctorId: string; roomId: string };
 type ViewProps = { scope: Scope; onOpen: (id: string) => void };
 
 const useAppointments = (params: object, options: { refetchInterval?: number } = {}) =>
   useQuery({ queryKey: [KEYS.appointments, params], queryFn: ({ signal }) => fetchAppointments(params, signal), ...options });
-
-function DayView({ day, scope, onOpen }: ViewProps & { day: string }) {
-  const query = useAppointments({ ...scope, from: day, to: day, pageSize: 500 });
-  return (
-    <Panel title={formatLongDay(day)} flush>
-      <QueryView query={query} isEmpty={(data) => !data.items.length} empty={<EmptyState title="No appointments on this day">Choose another date, or book the first one.</EmptyState>}>
-        {(data) => (
-          <>
-            <div className="border-b border-line p-4 sm:p-5"><DayRail day={day} appointments={data.items.filter((item) => item.status !== "CANCELLED")} onOpen={onOpen} /></div>
-            <AppointmentTable rows={data.items} onOpen={onOpen} />
-          </>
-        )}
-      </QueryView>
-    </Panel>
-  );
-}
-
-function WeekView({ day, today, scope, onOpen, onPickDay }: ViewProps & { day: string; today: string; onPickDay: (day: string) => void }) {
-  const { say } = useText();
-  const weekStart = startOfWeek(day);
-  const query = useAppointments({ ...scope, from: weekStart, to: addDays(weekStart, 6), status: "SCHEDULED,CHECKED_IN,IN_PROGRESS,COMPLETED,NO_SHOW", pageSize: 500 });
-  return (
-    <Panel title={`${formatWeekday(weekStart)} to ${formatWeekday(addDays(weekStart, 6))}`} flush>
-      <QueryView query={query}>
-        {(data) => (
-          <>
-            {data.total > data.items.length && <p className="bg-warn-tint px-5 py-2 text-sm text-warn">{say("Showing the first")}{" "}{data.items.length}{" "}{say("of")}{" "}{data.total}{say(". Choose a location or doctor to see the rest.")}</p>}
-            <WeekCalendar appointments={data.items} weekStart={weekStart} today={today} onOpen={onOpen} onPickDay={onPickDay} />
-          </>
-        )}
-      </QueryView>
-    </Panel>
-  );
-}
 
 // Lists people who have arrived, longest wait first.
 function QueueView({ today, scope, onOpen }: ViewProps & { today: string }) {

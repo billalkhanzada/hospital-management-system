@@ -6,17 +6,17 @@ import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
 
 const VARIANTS = {
-  primary: "bg-brand text-on-brand shadow-key hover:brightness-110 active:shadow-pressed",
-  secondary: "bg-surface text-ink shadow-key-plain hover:bg-canvas active:shadow-pressed",
+  primary: "bg-brand text-on-brand hover:bg-brand/88",
+  secondary: "bg-surface text-ink ring-1 ring-ink/12 ring-inset hover:bg-canvas",
   quiet: "text-ink-soft hover:bg-ink/5 hover:text-ink",
-  danger: "bg-bad text-on-bad shadow-key hover:brightness-110 active:shadow-pressed",
+  danger: "bg-bad text-on-bad hover:bg-bad/88",
 } as const;
 const SIZES = { md: "h-10 px-4 text-sm", sm: "h-8 px-3 text-[0.8125rem] pointer-coarse:h-10", icon: "size-10" } as const;
 
 type Look = { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES };
 
 const classesFor = ({ variant = "primary", size = "md" }: Look, extra?: string): string =>
-  cn("inline-flex shrink-0 items-center justify-center gap-2 rounded-control font-semibold whitespace-nowrap transition-[background-color,box-shadow,filter,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-55", VARIANTS[variant], SIZES[size], extra);
+  cn("inline-flex shrink-0 items-center justify-center gap-2 rounded-control font-semibold whitespace-nowrap transition-colors duration-150 disabled:pointer-events-none disabled:opacity-55", VARIANTS[variant], SIZES[size], extra);
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & Look & { isLoading?: boolean };
 

@@ -8,6 +8,7 @@ import type { AppointmentStatus, PaymentMethod, Specialty } from "../src/generat
 import { calculateTotals, settle, toLine } from "../src/modules/billing/invoice-math.js";
 import { createOrganization } from "../src/modules/platform/create-organization.js";
 import { addFeatures } from "./seed-features.js";
+import { addOwner } from "./seed-owner.js";
 import { addWorkflows } from "./seed-workflows.js";
 
 const SLUG = "demo-harbor-clinics";
@@ -32,17 +33,17 @@ const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.lengt
 const day = today(TIMEZONE);
 const at = (offset: number, minutes: number): Date => toUtc(addDays(day, offset), minutes, TIMEZONE);
 
-const { organization, roles } = await createOrganization({ name: "Harbor Clinics (Demo)", slug: SLUG, timezone: TIMEZONE, currency: "PKR", taxRate: TAX_RATE, staffNeedTwoStep: false, privateMessages: false });
+const { organization, roles } = await createOrganization({ name: "Harbor Clinics (Demo)", slug: SLUG, phone: "+92 21 0000 0000", whatsapp: "+92 300 0000000", email: "hello@demo.test", address: "Office 4, 12 Example Road", city: "Karachi", licenseNumber: "DEMO-LIC-001", taxNumber: "DEMO-NTN-001", timezone: TIMEZONE, currency: "PKR", taxRate: TAX_RATE, staffNeedTwoStep: false, privateMessages: false });
 const organizationId = organization.id;
 
-// ---------- Locations ----------
+// ---------- Branches. All are equal, none is a head office ----------
 const createLocation = (name: string, code: string, address: string, weekdays: number[], opensAt: number, closesAt: number) =>
   prisma.location.create({
-    data: { organizationId, name, code, address, city: "Karachi", phone: "+92 21 0000 0000", timezone: TIMEZONE, hours: { create: weekdays.map((weekday) => ({ weekday, opensAt, closesAt })) } },
+    data: { organizationId, name, code, address, city: "Karachi", phone: "+92 21 0000 0000", whatsapp: "+92 300 0000000", email: `${code.toLowerCase()}@demo.test`, timezone: TIMEZONE, hours: { create: weekdays.map((weekday) => ({ weekday, opensAt, closesAt })) } },
   });
 const everyDay = [0, 1, 2, 3, 4, 5, 6];
 const weekdaysOnly = [1, 2, 3, 4, 5, 6];
-const central = await createLocation("Harbor Central", "CENTRAL", "12 Example Road", everyDay, 540, 1260);
+const clifton = await createLocation("Harbor Clifton", "CLIFTON", "12 Example Road", everyDay, 540, 1260);
 const north = await createLocation("Harbor North", "NORTH", "48 Sample Avenue", weekdaysOnly, 540, 1080);
 const garden = await createLocation("Harbor Garden", "GARDEN", "7 Placeholder Street", weekdaysOnly, 600, 1140);
 
@@ -55,13 +56,13 @@ const createUser = (email: string, firstName: string, lastName: string, role: st
       locations: { create: locationIds.map((locationId) => ({ locationId })) }, staffProfile: { create: { jobTitle, joinedOn: new Date("2024-01-15T00:00:00Z") } },
     },
   });
-const all = [central.id, north.id, garden.id];
-const admin = await createUser("admin", "Ayesha", "Siddiqui", "Super Admin", "System administrator", all);
+const all = [clifton.id, north.id, garden.id];
+await createUser("admin", "Ayesha", "Siddiqui", "Super Admin", "System administrator", all);
 await createUser("owner", "Kamran", "Yousuf", "Clinic Owner", "Founder", all);
-await createUser("manager", "Nadia", "Rahim", "Clinic Manager", "Branch manager", [central.id, north.id]);
-const receptionist = await createUser("reception", "Hina", "Aslam", "Receptionist", "Front desk", [central.id]);
+await createUser("manager", "Nadia", "Rahim", "Clinic Manager", "Branch manager", [clifton.id, north.id]);
+const receptionist = await createUser("reception", "Hina", "Aslam", "Receptionist", "Front desk", [clifton.id]);
 await createUser("northdesk", "Usman", "Tariq", "Receptionist", "Front desk", [north.id]);
-const nurse = await createUser("nurse", "Sana", "Iqbal", "Nurse / Clinical Assistant", "Nurse", [central.id]);
+const nurse = await createUser("nurse", "Sana", "Iqbal", "Nurse / Clinical Assistant", "Nurse", [clifton.id]);
 const cashier = await createUser("billing", "Farhan", "Malik", "Billing Staff", "Accounts officer", all);
 
 type Shift = { locationId: string; weekdays: number[]; startsAt: number; endsAt: number };
@@ -75,8 +76,8 @@ const createDoctor = async (email: string, firstName: string, lastName: string, 
   });
 };
 const doctors = [
-  { record: await createDoctor("doctor", "Bilal", "Ahmed", "GENERAL", "MBBS, FCPS", "2500.00", [{ locationId: central.id, weekdays: everyDay, startsAt: 540, endsAt: 1020 }]), locationId: central.id, weekdays: everyDay, from: 540, slots: 16 },
-  { record: await createDoctor("dentist", "Mehreen", "Shah", "DENTAL", "BDS, FCPS", "3000.00", [{ locationId: central.id, weekdays: everyDay, startsAt: 600, endsAt: 1140 }]), locationId: central.id, weekdays: everyDay, from: 600, slots: 18 },
+  { record: await createDoctor("doctor", "Bilal", "Ahmed", "GENERAL", "MBBS, FCPS", "2500.00", [{ locationId: clifton.id, weekdays: everyDay, startsAt: 540, endsAt: 1020 }]), locationId: clifton.id, weekdays: everyDay, from: 540, slots: 16 },
+  { record: await createDoctor("dentist", "Mehreen", "Shah", "DENTAL", "BDS, FCPS", "3000.00", [{ locationId: clifton.id, weekdays: everyDay, startsAt: 600, endsAt: 1140 }]), locationId: clifton.id, weekdays: everyDay, from: 600, slots: 18 },
   { record: await createDoctor("skin", "Omar", "Farooq", "DERMATOLOGY", "MBBS, Diploma in Dermatology", "3500.00", [{ locationId: north.id, weekdays: weekdaysOnly, startsAt: 540, endsAt: 1020 }]), locationId: north.id, weekdays: weekdaysOnly, from: 540, slots: 16 },
   { record: await createDoctor("physio", "Zara", "Hussain", "PHYSIOTHERAPY", "DPT", "2000.00", [{ locationId: garden.id, weekdays: weekdaysOnly, startsAt: 600, endsAt: 1080 }]), locationId: garden.id, weekdays: weekdaysOnly, from: 600, slots: 16 },
 ];
@@ -99,7 +100,7 @@ for (let index = 0; index < 48; index += 1) {
   const born = `${1950 + Math.floor(random() * 65)}-${String(1 + Math.floor(random() * 12)).padStart(2, "0")}-${String(1 + Math.floor(random() * 28)).padStart(2, "0")}`;
   patients.push(await prisma.patient.create({
     data: {
-      organizationId, locationId: ([central, central, north, garden][index % 4] as typeof central).id, patientNumber: `P-${String(index + 1).padStart(6, "0")}`,
+      organizationId, locationId: ([clifton, clifton, north, garden][index % 4] as typeof clifton).id, patientNumber: `P-${String(index + 1).padStart(6, "0")}`,
       identityKey: sha256([firstName, lastName, born, phone.replace(/\D/g, "")].join("|").toLowerCase()), firstName, lastName, phone, dateOfBirth: new Date(`${born}T00:00:00Z`),
       gender: isWoman ? "FEMALE" : "MALE", email: `patient${index + 1}@demo.test`, city: "Karachi", bloodGroup: pick(["A+", "B+", "O+", "AB+", "O-"]),
       emergencyName: `${pick(men)} ${lastName}`, emergencyPhone: "+92 300 0000000", emergencyRelation: "Family", createdAt: at(-Math.floor(random() * 60), 600 + index),
@@ -170,14 +171,16 @@ for (let offset = -30; offset <= 10; offset += 1) {
   }
 }
 // ---------- Everything beside the visits ----------
-await addFeatures({ organizationId, locations: { central, north, garden }, patients, doctors: doctors.map((doctor) => doctor.record), userId: nurse.id, adminId: admin.id });
+await addFeatures({ organizationId, locations: { clifton, north, garden }, patients, doctors: doctors.map((doctor) => doctor.record), userId: nurse.id });
 await prisma.numberSequence.createMany({ data: [{ organizationId, key: "lab", value: 2 }, { organizationId, key: "estimate", value: 1 }, { organizationId, key: "patient", value: patients.length }, { organizationId, key: "invoice", value: invoiceCount }] });
 
 // ---------- Tasks ----------
 const taskRows = [["Call patient about test results", "HIGH", 0], ["Order dental gloves", "NORMAL", 2], ["Confirm tomorrow's bookings", "URGENT", 0], ["Update insurance details", "LOW", 5]] as const;
 for (const [title, priority, dueIn] of taskRows) {
-  await prisma.task.create({ data: { organizationId, locationId: central.id, title, priority, dueAt: at(dueIn, 1020), assignedToId: pick([receptionist.id, nurse.id]), createdById: receptionist.id, patientId: title.includes("patient") ? patients[0]?.id : null } });
+  await prisma.task.create({ data: { organizationId, locationId: clifton.id, title, priority, dueAt: at(dueIn, 1020), assignedToId: pick([receptionist.id, nurse.id]), createdById: receptionist.id, patientId: title.includes("patient") ? patients[0]?.id : null } });
 }
 await addWorkflows(organizationId, TIMEZONE);
-console.log(`Demo data created: ${patients.length} patients, ${invoiceCount} invoices. Sign in as admin@demo.test with SEED_PASSWORD from backend/.env`);
+await addOwner(passwordHash, TIMEZONE);
+console.log(`Demo data created: ${patients.length} patients, ${invoiceCount} invoices. The password of every account is SEED_PASSWORD in backend/.env.`);
+console.log(`Clinic: ${env.WEB_ORIGIN} as admin@demo.test. Product owner: ${env.OWNER_ORIGIN} as caremint@demo.test`);
 await prisma.$disconnect();

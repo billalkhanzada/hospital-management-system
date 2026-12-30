@@ -1,6 +1,7 @@
 import { DEFAULT_ROLES, PERMISSIONS } from "../../common/permissions.js";
 import { inTransaction } from "../../database/prisma.js";
-import type { OrganizationStatus, Specialty } from "../../generated/prisma/enums.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import type { Specialty } from "../../generated/prisma/enums.js";
 import type { FormField, SavesTo } from "../specialty-forms/specialty-forms.schemas.js";
 
 const field = (key: string, label: string, type: FormField["type"], options: string[] = [], required = false, savesTo?: SavesTo): FormField => ({ key, label, type, options, required, savesTo });
@@ -70,10 +71,11 @@ const starterContent = () => ({
   formTemplates: { create: [{ kind: "INTAKE" as const, name: "New patient form", fields: STARTER_INTAKE }, { kind: "CONSENT" as const, name: "Treatment consent", body: CONSENT, fields: [] }] },
 });
 
-type NewOrganization = { name: string; slug: string; timezone: string; currency: string; taxRate?: string; status?: OrganizationStatus; trialEndsAt?: Date; staffNeedTwoStep?: boolean; privateMessages?: boolean };
+type NewOrganization = Pick<Prisma.OrganizationUncheckedCreateInput, "name" | "slug" | "timezone" | "currency" | "taxRate" | "status" | "planKey" | "trialEndsAt" | "staffNeedTwoStep" | "privateMessages" | "phone" | "whatsapp" | "email" | "address" | "city" | "website" | "licenseNumber" | "taxNumber" | "brandColor" | "phoneCode" | "logoStoredName" | "isPlatform">;
+type FirstAdmin = Pick<Prisma.UserUncheckedCreateInput, "email" | "firstName" | "lastName" | "phone" | "passwordHash" | "mustChangePassword" | "firstPasswordUntil">;
 
-// Creates a clinic with the built-in roles and starter specialty forms.
-export const createOrganization = (input: NewOrganization) =>
+// Creates a clinic with the built-in roles, starter lists and, when given, its first admin.
+export const createOrganization = (input: NewOrganization, admin?: FirstAdmin) =>
   inTransaction(async (tx) => {
     for (const [key, description] of Object.entries(PERMISSIONS)) {
       const data = { module: key.split(".")[0] ?? key, description };
@@ -89,5 +91,6 @@ export const createOrganization = (input: NewOrganization) =>
     }
     const steps = STARTER_STEPS.map(([title, role, dueMinutes, completesOn], position) => ({ position, title, roleId: roles[role] as string, dueMinutes, completesOn }));
     for (const [name, minutes] of STARTER_VISITS) await tx.visitType.create({ data: { organizationId: organization.id, name, minutes, steps: { create: steps } } });
-    return { organization, roles };
+    const user = admin ? await tx.user.create({ data: { ...admin, organizationId: organization.id, roles: { create: { roleId: roles["Super Admin"] as string } } } }) : null;
+    return { organization, roles, user };
   });

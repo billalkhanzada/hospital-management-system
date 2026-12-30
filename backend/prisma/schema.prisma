@@ -148,6 +148,12 @@ model Organization {
   phone                  String?           @db.VarChar(30)
   email                  String?           @db.VarChar(190)
   address                String?           @db.VarChar(255)
+  city                   String?           @db.VarChar(80)
+  whatsapp               String?           @db.VarChar(30)
+  website                String?           @db.VarChar(255)
+  licenseNumber          String?           @db.VarChar(60)
+  // The company that sells the product. It has no patients.
+  isPlatform             Boolean           @default(false)
   timezone               String            @default("UTC") @db.VarChar(64)
   currency               String            @default("USD") @db.Char(3)
   brandColor             String            @default("#12506b") @db.Char(7)
@@ -244,6 +250,7 @@ model Location {
   name           String          @db.VarChar(120)
   code           String          @db.VarChar(12)
   phone          String?         @db.VarChar(30)
+  whatsapp       String?         @db.VarChar(30)
   email          String?         @db.VarChar(190)
   address        String?         @db.VarChar(255)
   city           String?         @db.VarChar(80)
@@ -300,6 +307,9 @@ model User {
   organizationId   String        @db.Char(36)
   email            String        @unique @db.VarChar(190)
   passwordHash     String?       @db.VarChar(255)
+  // Set while the person still uses the password from the welcome email.
+  mustChangePassword Boolean     @default(false)
+  firstPasswordUntil DateTime?
   firstName        String        @db.VarChar(80)
   lastName         String        @db.VarChar(80)
   phone            String?       @db.VarChar(30)

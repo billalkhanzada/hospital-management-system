@@ -1,6 +1,5 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -39,7 +38,7 @@ export function PatientsScreen() {
   const { filters, setFilter, setPage } = useFilters({ search: "", gender: "", archived: "" });
   const params = { ...filters, locationId };
   const query = useQuery({ queryKey: [KEYS.patients, params], queryFn: ({ signal }) => fetchPatients(params, signal) });
-  const addButton = can("patients.create") && <Button onClick={() => setIsAdding(true)}><Plus className="size-4" aria-hidden /> Register patient</Button>;
+  const addButton = can("patients.create") && <Button onClick={() => setIsAdding(true)}>Register patient</Button>;
   return (
     <>
       <PageHeader title="Patients" actions={<>{can("audit.view") && <Button variant="quiet" isLoading={download.isPending} onClick={() => download.mutate(undefined)}>Download list</Button>}{can("patients.create") && <Button variant="secondary" onClick={() => setIsImporting(true)}>Add from file</Button>}{addButton}</>} />

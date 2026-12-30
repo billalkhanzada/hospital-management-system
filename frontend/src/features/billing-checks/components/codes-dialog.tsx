@@ -1,6 +1,6 @@
 "use client";
 import { FieldArray } from "formik";
-import { Plus, Trash2 } from "@/components/ui/icons";
+import { Trash2 } from "@/components/ui/icons";
 import * as Yup from "yup";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { SelectField, TextField } from "@/components/forms/fields";
@@ -45,7 +45,7 @@ export function CodesDialog({ id, diagnoses, procedures, save, onClose }: CodesD
                       {!item.id && <Button variant="quiet" size="icon" className="sm:mt-6.5" aria-label="Remove diagnosis" onClick={() => list.remove(index)}><Trash2 className="size-4" aria-hidden /></Button>}
                     </div>
                   ))}
-                  <Button variant="secondary" size="sm" onClick={() => list.push({ id: "", code: "", description: "" })}><Plus className="size-4" aria-hidden /> Add diagnosis</Button>
+                  <Button variant="secondary" size="sm" onClick={() => list.push({ id: "", code: "", description: "" })}>Add diagnosis</Button>
                 </div>
               )}
             </FieldArray>
@@ -62,7 +62,7 @@ export function CodesDialog({ id, diagnoses, procedures, save, onClose }: CodesD
                     </div>
                   ))}
                   {procedureCodes.length > 0 && <ProcedurePicker options={procedureCodes} onPick={(row) => { const empty = values.procedures.findIndex((item) => !item.code && !item.name); const next = { code: row.code, name: row.name, units: "1" }; if (empty >= 0) list.replace(empty, next); else list.push(next); }} />}
-                  <Button variant="secondary" size="sm" onClick={() => list.push({ code: "", name: "", units: "1" })}><Plus className="size-4" aria-hidden /> Add procedure</Button>
+                  <Button variant="secondary" size="sm" onClick={() => list.push({ code: "", name: "", units: "1" })}>Add procedure</Button>
                 </div>
               )}
             </FieldArray>

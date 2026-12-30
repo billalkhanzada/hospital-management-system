@@ -1,6 +1,5 @@
 "use client";
 import { FieldArray } from "formik";
-import { Plus } from "@/components/ui/icons";
 import * as Yup from "yup";
 import { CheckboxField, SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/form-dialog";
@@ -54,7 +53,7 @@ export function CatalogDialog({ kind, item, onClose }: { kind: CatalogKind; item
               {(list) => (
                 <>
                   {form.values.items.map((medicine, index) => <MedicineFields key={medicine.key} index={index} canRemove={form.values.items.length > 1} onRemove={() => list.remove(index)} />)}
-                  <Button variant="secondary" size="sm" onClick={() => list.push(emptyMedicine())}><Plus className="size-4" aria-hidden /> Add another medicine</Button>
+                  <Button variant="secondary" size="sm" onClick={() => list.push(emptyMedicine())}>Add another medicine</Button>
                 </>
               )}
             </FieldArray>

@@ -1,6 +1,5 @@
 "use client";
 import { FieldArray } from "formik";
-import { Plus } from "@/components/ui/icons";
 import { useState } from "react";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
@@ -42,7 +41,7 @@ export function PrescriptionDialog({ encounterId, onClose }: { encounterId: stri
               {(list) => (
                 <>
                   {form.values.items.map((item, index) => <MedicineFields key={item.key} index={index} canRemove={form.values.items.length > 1} onRemove={() => list.remove(index)} />)}
-                  <Button variant="secondary" size="sm" onClick={() => list.push(emptyMedicine())}><Plus className="size-4" aria-hidden /> Add another medicine</Button>
+                  <Button variant="secondary" size="sm" onClick={() => list.push(emptyMedicine())}>Add another medicine</Button>
                 </>
               )}
             </FieldArray>

@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Letterhead } from "@/components/print/letterhead";
+import { Letterhead, PaperFooter } from "@/components/print/letterhead";
 import { PrintButton } from "@/components/print/print-button";
 import { PageHeader } from "@/components/ui/panel";
 import { EmptyState, QueryView } from "@/components/ui/states";
@@ -24,7 +24,7 @@ export function PrescriptionPaper({ encounterId, id }: { encounterId: string; id
           const { doctor } = prescription;
           return (
             <article className="print-sheet max-w-3xl rounded-panel border border-line bg-surface p-6 sm:p-10">
-              <Letterhead />
+              <Letterhead branchId={visit.location.id} />
               {prescription.status === "CANCELLED" && <p className="mb-4 font-bold text-bad">{say("Cancelled")}</p>}
               <p className="flex flex-wrap justify-between gap-x-8 gap-y-1"><span><strong>{fullName(visit.patient)}</strong>, {ageFrom(visit.patient.dateOfBirth)} {say("years")}, {visit.patient.patientNumber}</span><span>{formatDay(prescription.createdAt)}</span></p>
               <ol className="mt-6 space-y-5">
@@ -34,6 +34,7 @@ export function PrescriptionPaper({ encounterId, id }: { encounterId: string; id
               </ol>
               {prescription.notes && <p dir="auto" className="mt-6 border-t border-line pt-4 whitespace-pre-line">{prescription.notes}</p>}
               <Signature name={fullName(doctor)} qualifications={doctor.qualifications} license={doctor.licenseNumber} />
+              <PaperFooter />
             </article>
           );
         }}

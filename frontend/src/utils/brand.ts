@@ -20,16 +20,18 @@ const adjust = (color: Rgb, isDark: boolean): Rgb => {
   return result;
 };
 
+// A pale, clear version of a color for soft backgrounds. Brightening it first keeps it from looking gray.
+const paleOf = (color: Rgb): string => { const strength = 235 / Math.max(60, ...color); return write(mix(color.map((part) => Math.min(255, part * strength)) as Rgb, [255, 255, 255], 0.87)); };
+
 // Chooses dark or white button text so any brand color stays readable.
 const readableOn = (color: Rgb): string => (brightness(color) > 0.29 ? "#14222b" : "#ffffff");
 
 // Colors everything inside an element with the clinic's own color.
-export const brandStyle = (hex: string): CSSProperties => ({ "--color-brand": hex, "--color-on-brand": readableOn(read(hex)), "--color-brand-tint": write(mix(read(hex), [255, 255, 255], 0.88)) }) as CSSProperties;
+export const brandStyle = (hex: string): CSSProperties => ({ "--color-brand": hex, "--color-on-brand": readableOn(read(hex)), "--color-brand-tint": paleOf(read(hex)) }) as CSSProperties;
 
 // The same for the signed-in area, where the theme and the color of the menu can change too.
 export const themeColors = (hex: string, isDark: boolean, isMenuColored: boolean): Record<string, string> => {
   const brand = adjust(read(hex), isDark);
   const menu: Record<string, string> = isMenuColored ? { "--color-menu": write(mix(adjust(read(hex), false), [8, 20, 28], 0.35)) } : {};
-  const lead = adjust(read(hex), false);
-  return { "--color-lead": write(lead), "--color-on-lead": readableOn(lead), "--color-brand": write(brand), "--color-on-brand": readableOn(brand), "--color-brand-tint": write(mix(brand, isDark ? [21, 35, 43] : [255, 255, 255], isDark ? 0.8 : 0.88)), ...menu };
+  return { "--color-brand": write(brand), "--color-on-brand": readableOn(brand), "--color-brand-tint": isDark ? write(mix(brand, [21, 35, 43], 0.8)) : paleOf(brand), ...menu };
 };

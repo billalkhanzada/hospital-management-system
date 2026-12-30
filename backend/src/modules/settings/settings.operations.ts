@@ -12,7 +12,7 @@ import { detectType } from "../patients/documents.operations.js";
 import type { AUDIT_GROUPS, AuditQuery, IntegrationInput, SettingsInput } from "./settings.schemas.js";
 
 export const getSettings = (auth: AuthContext) =>
-  prisma.organization.findUniqueOrThrow({ where: { id: auth.organizationId }, omit: { id: true, createdAt: true, updatedAt: true, logoStoredName: true } });
+  prisma.organization.findUniqueOrThrow({ where: { id: auth.organizationId }, omit: { id: true, isPlatform: true, createdAt: true, updatedAt: true, logoStoredName: true } });
 
 export const updateSettings = (auth: AuthContext, input: SettingsInput): Promise<void> =>
   inTransaction(async (tx) => {
@@ -21,15 +21,26 @@ export const updateSettings = (auth: AuthContext, input: SettingsInput): Promise
     await writeAudit(tx, auth, "settings.updated", "Organization", auth.organizationId);
   });
 
-// Stores a new clinic logo and removes the old file.
-export const saveLogo = async (auth: AuthContext, file: { buffer: Buffer } | undefined): Promise<void> => {
+// Checks that a file is a picture and stores it under a random name.
+export const storeLogo = async (file: { buffer: Buffer } | undefined): Promise<string> => {
   const type = file && detectType(file.buffer);
   if (!type || type.extension === "pdf") throw invalid("Choose a PNG or JPG picture up to 1 MB.", { file: "Choose a PNG or JPG picture up to 1 MB" });
-  const logoStoredName = `${randomUUID()}.${type.extension}`;
-  await writeStored(logoStoredName, file.buffer);
-  const previous = await prisma.organization.findUniqueOrThrow({ where: { id: auth.organizationId }, select: { logoStoredName: true } });
-  await prisma.organization.update({ where: { id: auth.organizationId }, data: { logoStoredName } });
+  const name = `${randomUUID()}.${type.extension}`;
+  await writeStored(name, file.buffer);
+  return name;
+};
+
+// Points the clinic to its new logo and removes the old file.
+export const replaceLogo = async (organizationId: string, logoStoredName: string): Promise<void> => {
+  const previous = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { logoStoredName: true } });
+  await prisma.organization.update({ where: { id: organizationId }, data: { logoStoredName } });
   if (previous.logoStoredName) await removeStored(previous.logoStoredName);
+};
+
+// Saves the logo that a clinic chose in its settings.
+export const saveLogo = async (auth: AuthContext, file: { buffer: Buffer } | undefined): Promise<void> => {
+  const logoStoredName = await storeLogo(file);
+  await replaceLogo(auth.organizationId, logoStoredName);
   await writeAudit(prisma, auth, "settings.logo_changed", "Organization", auth.organizationId);
 };
 

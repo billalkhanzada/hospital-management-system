@@ -11,6 +11,8 @@ const contentPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Both websites can run at the same time, so each has its own build folder.
+  distDir: process.env.NEXT_PUBLIC_SITE === "owner" ? ".next-owner" : ".next",
   turbopack: { root: import.meta.dirname },
   headers: async () => [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] }, {
     source: "/:path*",

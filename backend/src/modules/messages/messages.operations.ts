@@ -48,10 +48,10 @@ export const messagePatient = async (organizationId: string, patient: Recipient,
 
 // Sends one stored email.
 export const deliverMessage = async (id: string): Promise<void> => {
-  const message = await prisma.message.findFirst({ where: { id, channel: "EMAIL", status: { in: ["QUEUED", "FAILED"] } }, include: { organization: { select: { emailSender: true, replyTo: true } } } });
+  const message = await prisma.message.findFirst({ where: { id, channel: "EMAIL", status: { in: ["QUEUED", "FAILED"] } }, include: { organization: { select: { emailSender: true, replyTo: true, name: true, brandColor: true, logoStoredName: true, phone: true, address: true, city: true } } } });
   if (!message) return;
   try {
-    await sendMail({ to: message.recipient, subject: message.subject, text: message.body, senderName: message.organization.emailSender, replyTo: message.organization.replyTo });
+    await sendMail({ to: message.recipient, subject: message.subject, lines: message.body.split(/\n{2,}/), brand: message.organization, senderName: message.organization.emailSender, replyTo: message.organization.replyTo });
     await prisma.message.update({ where: { id }, data: { status: "SENT", sentAt: new Date(), error: null } });
   } catch (error) {
     await prisma.message.update({ where: { id }, data: { status: "FAILED", error: (error instanceof Error ? error.message : "Unknown error").slice(0, 255) } });

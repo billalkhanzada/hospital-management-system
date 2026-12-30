@@ -21,7 +21,7 @@
 | "The free AI limit is used up" | Free models have daily limits. Try again later or choose another `:free` model |
 | No portal code arrives | The contact must match the patient's record, and only five codes an hour are sent. Codes are emailed only to email addresses. For a phone number, staff create one on the patient's page. In development look in `.local/mail` |
 | The app cannot start: `ENCRYPTION_KEY` | Add 64 hexadecimal characters: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| Port 3100 or 4100 is in use | Stop the earlier process. When changing `PORT`, also change `NEXT_PUBLIC_API_URL` |
+| Port 3100, 3200 or 4100 is in use | Stop the earlier process. When changing `PORT`, also change `NEXT_PUBLIC_API_URL` |
 | Types are wrong after a schema change | Run `npm run generate --prefix backend` |
 | No free times when booking | The doctor has no schedule at that location and day, has time off, or the location is closed |
 | A visit cannot be exported for billing | Open it under Billing, Billing check. Every reason is listed there and can be sent as a task |

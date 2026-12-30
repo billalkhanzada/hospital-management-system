@@ -19,6 +19,7 @@ Create `backend/.env` on the server:
 NODE_ENV=production
 PORT=4100
 WEB_ORIGIN=https://clinic.example.com
+OWNER_ORIGIN=https://owner.example.com
 DATABASE_URL=mysql://USER:PASSWORD@127.0.0.1:3306/DATABASE
 REDIS_URL=redis://127.0.0.1:6379
 SMTP_URL=smtps://USER:PASSWORD@mail.example.com:465
@@ -71,7 +72,9 @@ location / {
 add_header Strict-Transport-Security "max-age=31536000" always;
 ```
 
-Close ports 4100, 3100, 3306 and 6379 in the firewall.
+For the product owner's website, add a second site in Forge, such as `owner.example.com`, on the same main domain. It needs only the `location /` block, with port 3200. `npm run build` also builds it. Run it as one more daemon: `npm run owner:start` in the `frontend` folder.
+
+Close ports 4100, 3100, 3200, 3306 and 6379 in the firewall.
 
 ## Keep both apps running
 
@@ -104,15 +107,19 @@ For the first release, run the script without the two `supervisorctl` lines, bec
 
 ## Create the first clinic
 
-Do not run the demo seed. Create the clinic and its first administrator:
+Do not run the demo seed. Create your own account for the product owner's website:
+
+```bash
+npm run owner:create -- --email owner@example.com --first Sara --last Khan
+```
+
+You receive an email to choose a password. Then sign in and add each clinic there. The server can also create a clinic without that website:
 
 ```bash
 npm run org:create --prefix backend -- --name "My Clinic" --email owner@example.com --first Sara --last Khan --timezone Asia/Karachi --currency PKR
 ```
 
-The administrator receives an email to choose a password. Then add locations, staff, services and settings in the app.
-
-To manage all clinics and plans, give one person the operator role: `npm run platform:admin --prefix backend -- --email owner@example.com`.
+The administrator receives an email to choose a password. Then add branches, staff, services and settings in the app.
 
 ## Check a release
 

@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
+import { ColorField } from "@/components/forms/color-field";
 import { CheckboxField, CheckboxGroup, FormActions, SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Panel } from "@/components/ui/panel";
@@ -20,7 +21,7 @@ import { fetchSettings, saveSettings, type Settings } from "../service";
 const ownWord = (other: string) => Yup.string().trim().max(30, "Use 30 characters or fewer").when(other, { is: (value: string | undefined) => Boolean(value?.trim()), then: (word) => word.required("Fill in both words") });
 
 const settingsSchema = Yup.object({
-  name: required("Clinic name", 150), phone, email, address: optional("Address", 255), timezone: chosen("Timezone"), currency: chosen("Currency"), brandColor: Yup.string().matches(/^#[0-9a-fA-F]{6}$/, "Use a color such as #12506b").required("Brand color is required"),
+  name: required("Clinic name", 150), phone, email, address: optional("Address", 255), city: optional("City", 80), whatsapp: phone, website: link, licenseNumber: optional("Licence number", 60), timezone: chosen("Timezone"), currency: chosen("Currency"), brandColor: Yup.string().matches(/^#[0-9a-fA-F]{6}$/, "Use a color such as #12506b").required("Brand color is required"),
   reminderHours: Yup.number().transform((value: number, original: unknown) => (original === "" ? undefined : value)).typeError("Enter hours").integer("Enter whole hours").min(1, "At least 1 hour").max(168, "At most 168 hours").required("Reminder time is required"),
   taxRate: Yup.string().matches(/^\d{1,2}(\.\d{1,2})?$/, "Enter a rate from 0 to 99.99").required("Tax rate is required"), specialties: Yup.array().min(1, "Choose at least one specialty"),
   bookingNotice: optional("Booking notice", 500), about: optional("About the clinic", 5000), reviewUrl: link, phoneCode: Yup.string().trim().matches(/^[1-9]\d{0,2}$/, "Use a code such as 92").required("Country code is required"), transferDetails: optional("Mobile wallet details", 500), taxNumber: optional("NTN", 40), salesTaxNumber: optional("STRN", 40), emailSender: optional("Sender name", 80), replyTo: email,
@@ -28,7 +29,7 @@ const settingsSchema = Yup.object({
   labels: Yup.object(Object.fromEntries(LABEL_KEYS.map((key) => [key, Yup.object().shape({ one: ownWord("many"), many: ownWord("one") }, [["one", "many"]])]))),
 });
 
-const OPTIONAL_TEXTS = ["bookingNotice", "about", "reviewUrl", "transferDetails", "taxNumber", "salesTaxNumber", "emailSender", "replyTo"] as const;
+const OPTIONAL_TEXTS = ["city", "whatsapp", "website", "licenseNumber", "bookingNotice", "about", "reviewUrl", "transferDetails", "taxNumber", "salesTaxNumber", "emailSender", "replyTo"] as const;
 
 export function SettingsScreen() {
   const query = useQuery({ queryKey: [KEYS.settings], queryFn: fetchSettings, refetchOnWindowFocus: false });
@@ -46,7 +47,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
         <>
           <Panel title="Clinic and branding">
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField name="name" label="Clinic name" required /><TextField name="brandColor" label="Brand color" required hint="Used for buttons and links" /><TextField name="phone" label="Phone" type="tel" /><TextField name="email" label="Email" type="email" /><TextField name="address" label="Address" /><TextField name="phoneCode" label="Country code" inputMode="numeric" required hint="Added to local phone numbers for WhatsApp, such as 92" />
+              <TextField name="name" label="Clinic name" required /><TextField name="licenseNumber" label="Licence number" hint="Printed on papers" /><TextField name="phone" label="Phone" type="tel" /><TextField name="email" label="Email" type="email" /><TextField name="address" label="Address" /><TextField name="city" label="City" /><TextField name="whatsapp" label="WhatsApp number" type="tel" /><TextField name="website" label="Website" type="url" placeholder="https://" /><ColorField name="brandColor" label="Brand color" hint="All branches use this color for buttons, links and papers" /><TextField name="phoneCode" label="Country code" inputMode="numeric" required hint="Added to local phone numbers for WhatsApp, such as 92" />
               <SelectField name="timezone" label="Timezone" required options={TIMEZONES} hint="Used for reports across locations" /><SelectField name="currency" label="Currency" required options={CURRENCIES} hint="Changes the label only. Amounts are not converted." />
               <TextField name="emailSender" label="Email sender name" hint="Patients see this name on emails" /><TextField name="replyTo" label="Answers go to" type="email" hint="Used when a patient replies to an email" />
             </div>

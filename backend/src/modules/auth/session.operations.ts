@@ -1,22 +1,30 @@
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import type { AuthContext } from "../../common/auth-context.js";
 import { createToken, sha256 } from "../../common/crypto.js";
 import { readModulesOff } from "../../common/modules.js";
 import { env } from "../../config/env.js";
 import { prisma } from "../../database/prisma.js";
 
-export const SESSION_COOKIE = "clinic_session";
+// A browser shares cookies between ports, so each website has its own.
+export type Site = "clinic" | "owner";
+const COOKIES: Record<Site, string> = { clinic: "clinic_session", owner: "owner_session" };
+
+export const siteOf = (request: Request): Site => (request.get("x-requested-with") === "owner-web" ? "owner" : "clinic");
+export const readSessionCookie = (request: Request): string | null => {
+  const token: unknown = request.cookies?.[COOKIES[siteOf(request)]];
+  return typeof token === "string" ? token : null;
+};
 const IDLE_MS = env.SESSION_IDLE_MINUTES * 60_000;
 const MAX_MS = env.SESSION_MAX_HOURS * 3_600_000;
 
 const cookieOptions = { httpOnly: true, secure: env.isProduction, sameSite: "lax", path: "/api" } as const;
 
-export const setSessionCookie = (response: Response, token: string, expires: Date): void => {
-  response.cookie(SESSION_COOKIE, token, { ...cookieOptions, expires });
+export const setSessionCookie = (response: Response, site: Site, token: string, expires: Date): void => {
+  response.cookie(COOKIES[site], token, { ...cookieOptions, expires });
 };
 
-export const clearSessionCookie = (response: Response): void => {
-  response.clearCookie(SESSION_COOKIE, cookieOptions);
+export const clearSessionCookie = (response: Response, site: Site): void => {
+  response.clearCookie(COOKIES[site], cookieOptions);
 };
 
 // Creates a session and returns the raw token, which is never stored.
@@ -43,7 +51,7 @@ export const resolveSession = async (token: string): Promise<ResolvedSession | n
       user: {
         select: {
           id: true, firstName: true, lastName: true, organizationId: true, status: true,
-          isPlatformAdmin: true, totpEnabledAt: true, organization: { select: { staffNeedTwoStep: true, timezone: true, status: true, trialEndsAt: true, modulesOff: true } }, doctor: { select: { id: true } },
+          isPlatformAdmin: true, mustChangePassword: true, totpEnabledAt: true, organization: { select: { staffNeedTwoStep: true, timezone: true, status: true, trialEndsAt: true, modulesOff: true } }, doctor: { select: { id: true } },
           locations: { select: { locationId: true } },
           roles: { select: { roleId: true, role: { select: { permissions: { select: { permissionKey: true } } } } } },
         },
@@ -59,7 +67,7 @@ export const resolveSession = async (token: string): Promise<ResolvedSession | n
     userId: user.id, userName: `${user.firstName} ${user.lastName}`, sessionId: session.id,
     organizationId: user.organizationId, timezone: user.organization.timezone, permissions,
     locationIds: permissions.has("locations.all") ? null : user.locations.map((item) => item.locationId),
-    doctorId: user.doctor?.id ?? null, roleIds: user.roles.map((item) => item.roleId), modulesOff: readModulesOff(user.organization.modulesOff), isPlatformAdmin: user.isPlatformAdmin, needsTwoStep: user.organization.staffNeedTwoStep && !user.totpEnabledAt, isReadOnly: isClosed(user.organization),
+    doctorId: user.doctor?.id ?? null, roleIds: user.roles.map((item) => item.roleId), modulesOff: readModulesOff(user.organization.modulesOff), isPlatformAdmin: user.isPlatformAdmin, needsNewPassword: user.mustChangePassword, needsTwoStep: user.organization.staffNeedTwoStep && !user.totpEnabledAt, isReadOnly: isClosed(user.organization),
   };
   // Written at most once a minute to avoid an update on every request.
   if (now - session.lastSeenAt.getTime() < 60_000) return { auth, renewedUntil: null };

@@ -3,9 +3,9 @@
 import { parseArgs } from "node:util";
 import * as Yup from "yup";
 import { isTimezone } from "../src/common/time.js";
-import { prisma } from "../src/database/prisma.js";
 import { sendInvitation } from "../src/modules/auth/auth.operations.js";
 import { requiredEmail, requiredText } from "../src/validators/fields.js";
+import { findFreeSlug } from "../src/modules/platform/clinics.operations.js";
 import { createOrganization } from "../src/modules/platform/create-organization.js";
 
 const schema = Yup.object({
@@ -17,12 +17,8 @@ const option = { type: "string" } as const;
 const { values } = parseArgs({ options: { name: option, email: option, first: option, last: option, timezone: option, currency: option } });
 const input = await schema.validate(values, { abortEarly: false });
 
-const slug = `${input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60)}-${Date.now().toString(36)}`;
-const { organization, roles } = await createOrganization({ name: input.name, slug, timezone: input.timezone, currency: input.currency });
-const user = await prisma.user.create({
-  data: { organizationId: organization.id, email: input.email, firstName: input.first, lastName: input.last, roles: { create: { roleId: roles["Super Admin"] as string } } },
-});
-await sendInvitation(user, organization.name);
+const { organization, user } = await createOrganization({ name: input.name, slug: await findFreeSlug(input.name), timezone: input.timezone, currency: input.currency }, { email: input.email, firstName: input.first, lastName: input.last });
+if (user) await sendInvitation(user, organization);
 console.log(`Created ${organization.name}. An invitation was queued for ${input.email}.`);
 // Gives an in-process email time to finish before exit.
 setTimeout(() => process.exit(0), 3000);

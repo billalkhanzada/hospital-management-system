@@ -1,5 +1,5 @@
 // Keeps app files and one offline page. It never stores patient data or answers from the API.
-const CACHE = "tendwell-1";
+const CACHE = "caremint-1";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (event) => { event.waitUntil(caches.open(CACHE).then((cache) => cache.add(OFFLINE)).then(() => self.skipWaiting())); });

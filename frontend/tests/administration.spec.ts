@@ -8,7 +8,7 @@ const invitationLink = async (email: string): Promise<string> => {
   const folder = path.join(__dirname, "../../.local/mail");
   let link: string | undefined;
   await expect.poll(() => {
-    const file = fs.readdirSync(folder).find((name) => name.includes(email));
+    const file = fs.readdirSync(folder).find((name) => name.endsWith(".txt") && name.includes(email));
     link = file && /http\S+reset-password#token=\S+/.exec(fs.readFileSync(path.join(folder, file), "utf8"))?.[0];
     return Boolean(link);
   }).toBe(true);
@@ -34,7 +34,7 @@ test.describe("as the clinic owner", () => {
     // An owner may not create an account stronger than their own.
     await expect(form.getByLabel("Super Admin")).toHaveCount(0);
     await form.getByLabel("Receptionist").check();
-    await form.getByLabel("Harbor Central").check();
+    await form.getByLabel("Harbor Clifton").check();
     await button(form, "Create account").click();
     await expect(form).toBeHidden();
 
@@ -90,13 +90,13 @@ test.describe("as the clinic owner", () => {
   test("edits a location and validates opening hours", async ({ page }) => {
     await page.goto("/locations");
     await button(page, "Edit Harbor Garden").click();
-    const form = dialog(page, "Edit location");
+    const form = dialog(page, "Edit branch");
     await form.getByLabel("Closes").first().fill("06:00");
-    await button(form, "Save location").click();
+    await button(form, "Save branch").click();
     await expect(form.getByText("Must be after opening")).toBeVisible();
     await form.getByLabel("Closes").first().fill("19:00");
-    await button(form, "Save location").click();
-    await expectToast(page, "Location saved");
+    await button(form, "Save branch").click();
+    await expectToast(page, "Branch saved");
   });
 
   test("creates and deletes a custom role", async ({ page }) => {

@@ -16,14 +16,15 @@ import { formatDay, localDay } from "@/utils/format";
 import { bookingSchema, REPEAT_OPTIONS, rescheduleSchema, toDurations } from "../schema";
 import { bookAppointment, rescheduleAppointment } from "../service";
 import type { Appointment } from "../types";
+import type { Opening } from "./day-calendar";
 import { NextOpenings } from "./next-openings";
 import { SlotPicker } from "./slot-picker";
 
 type TimingValues = { visitTypeId: string; roomId: string; doctorId: string; locationId: string; date: string; duration: string; startsAt: string };
-type TimingProps = { values: TimingValues; setFieldValue: (name: string, value: string) => unknown; timezone: string; appointmentId?: string };
+type TimingProps = { values: TimingValues; setFieldValue: (name: string, value: string) => unknown; timezone: string; appointmentId?: string; wantedTime?: number };
 
 // Location, doctor, date and time. Changing one clears the chosen time.
-function TimingFields({ values, setFieldValue, timezone, appointmentId }: TimingProps) {
+function TimingFields({ values, setFieldValue, timezone, appointmentId, wantedTime }: TimingProps) {
   const { locations } = useActiveLocation();
   const doctors = useDoctorOptions(values.locationId, Boolean(values.locationId));
   const rooms = useRoomOptions(values.locationId);
@@ -39,18 +40,18 @@ function TimingFields({ values, setFieldValue, timezone, appointmentId }: Timing
         <SelectField name="duration" label="Length" required options={toDurations(values.duration)} onPick={clearTime} />
         {rooms.length > 0 && <SelectField name="roomId" label="Room" placeholder={type?.needsRoom ? "Any free room" : "No room"} options={rooms} />}
       </div>
-      <SlotPicker doctorId={values.doctorId} locationId={values.locationId} date={values.date} duration={values.duration} visitTypeId={values.visitTypeId} appointmentId={appointmentId} />
+      <SlotPicker doctorId={values.doctorId} locationId={values.locationId} date={values.date} duration={values.duration} visitTypeId={values.visitTypeId} appointmentId={appointmentId} wantedTime={wantedTime} />
     </>
   );
 }
 
 const REFRESH = [KEYS.appointments, KEYS.dashboard, KEYS.notifications];
 
-export function BookingDialog({ patient, day, onClose }: { patient?: PatientRef; day?: string; onClose: () => void }) {
+export function BookingDialog({ patient, day, opening, onClose }: { patient?: PatientRef; day?: string; opening?: Opening; onClose: () => void }) {
   const { locationId, timezone } = useActiveLocation();
   const book = useSave({ save: bookAppointment, refresh: REFRESH, success: "Appointment booked", showError: false });
   const today = localDay(new Date(), timezone);
-  const initialValues = { patientId: patient?.id ?? "", visitTypeId: "", roomId: "", locationId: locationId ?? "", doctorId: "", date: day && day > today ? day : today, duration: "30", startsAt: "", reason: "", everyWeeks: "", times: "6" };
+  const initialValues = { patientId: patient?.id ?? "", visitTypeId: "", roomId: "", locationId: opening?.locationId ?? locationId ?? "", doctorId: opening?.doctorId ?? "", date: day && day > today ? day : today, duration: "30", startsAt: "", reason: "", everyWeeks: "", times: "6" };
   const { data: types = [] } = useVisitTypes();
   const [showOpenings, setShowOpenings] = useState(false);
   return (
@@ -74,7 +75,7 @@ export function BookingDialog({ patient, day, onClose }: { patient?: PatientRef;
                 onPick={({ startsAt, doctor, location }) => { void form.setValues({ ...form.values, locationId: location.id, doctorId: doctor.id, date: localDay(startsAt, location.timezone), startsAt, roomId: "" }); setShowOpenings(false); }}
               />
             )}
-            <TimingFields values={form.values} setFieldValue={form.setFieldValue} timezone={timezone} />
+            <TimingFields values={form.values} setFieldValue={form.setFieldValue} timezone={timezone} wantedTime={opening?.minutes} />
             <div className="grid gap-4 sm:grid-cols-2">
               <SelectField name="everyWeeks" label="Repeat" options={REPEAT_OPTIONS} />
               {form.values.everyWeeks && <SelectField name="times" label="Number of visits" options={Array.from({ length: 25 }, (_, index) => ({ value: String(index + 2), label: String(index + 2) }))} />}

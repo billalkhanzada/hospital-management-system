@@ -3,7 +3,7 @@ import type { Labels } from "@/i18n/labels";
 import type { ModuleKey, Page, Specialty } from "@/types/api";
 
 export type Settings = {
-  name: string; phone: string | null; email: string | null; address: string | null; timezone: string; currency: string; brandColor: string; slotMinutes: number; reminderHours: number; taxRate: string; specialties: Specialty[];
+  name: string; phone: string | null; email: string | null; address: string | null; city: string | null; whatsapp: string | null; website: string | null; licenseNumber: string | null; timezone: string; currency: string; brandColor: string; slotMinutes: number; reminderHours: number; taxRate: string; specialties: Specialty[];
   appointmentRemindersOn: boolean; taskRemindersOn: boolean; paymentNotificationsOn: boolean; onlineBookingOn: boolean; feedbackOn: boolean; recallsOn: boolean;
   bookingNotice: string | null; about: string | null; reviewUrl: string | null; phoneCode: string; transferDetails: string | null; taxNumber: string | null; salesTaxNumber: string | null; emailSender: string | null; replyTo: string | null;
   slug: string; staffNeedTwoStep: boolean; privateMessages: boolean; labels: Labels | null;

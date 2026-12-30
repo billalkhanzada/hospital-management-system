@@ -14,6 +14,7 @@ export const locationSchema = Yup.object({
   name: requiredText("Name", 120),
   code: Yup.string().trim().uppercase().matches(/^[A-Z0-9-]{2,12}$/, "Use 2 to 12 letters, numbers or dashes").required("Code is required"),
   phone: optionalPhone,
+  whatsapp: optionalPhone,
   email: optionalEmail,
   address: optionalText("Address", 255),
   city: optionalText("City", 80),

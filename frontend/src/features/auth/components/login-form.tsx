@@ -8,11 +8,12 @@ import { TextField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
 import { useText } from "@/i18n/use-text";
 import { toApiError } from "@/lib/api";
+import { HOME, IS_OWNER_SITE } from "@/lib/site";
 import { loginSchema } from "../schema";
 import { login } from "../service";
 
 // Allows only paths inside this app after sign-in.
-const safePath = (next: string | null): string => (next && /^\/(?![/\\])/.test(next) ? next : "/dashboard");
+const safePath = (next: string | null): string => (next && /^\/(?![/\\])/.test(next) ? next : HOME);
 
 export function LoginForm() {
   const params = useSearchParams();
@@ -33,7 +34,7 @@ export function LoginForm() {
   return (
     <>
       <h1 className="text-2xl font-bold tracking-tight">{say("Sign in")}</h1>
-      <p className="mt-1 mb-6 text-ink-soft">{say(params.get("expired") ? "Your session ended. Sign in to continue." : "Use your clinic account.")}</p>
+      <p className="mt-1 mb-6 text-ink-soft">{say(params.get("expired") ? "Your session ended. Sign in to continue." : IS_OWNER_SITE ? "Use your product owner account." : "Use your clinic account.")}</p>
       <AppForm initialValues={{ email: "", password: "", code: "" }} schema={loginSchema} onSubmit={signIn}>
         {(form) => (
           <>
@@ -42,7 +43,7 @@ export function LoginForm() {
             {needsCode && <TextField name="code" label="Code from your app" autoComplete="one-time-code" hint="Or one of your recovery codes" />}
             <Button type="submit" isLoading={form.isSubmitting} className="w-full">Sign in</Button>
             <p className="text-center text-sm"><Link href="/forgot-password" className="font-semibold text-brand hover:underline">{say("Forgot password?")}</Link></p>
-            <p className="border-t border-line pt-4 text-center text-sm text-ink-soft">{say("New clinic?")} <Link href="/signup" className="font-semibold text-brand hover:underline">{say("Start a free trial")}</Link></p>
+            {!IS_OWNER_SITE && <p className="border-t border-line pt-4 text-center text-sm text-ink-soft">{say("New clinic?")} <Link href="/signup" className="font-semibold text-brand hover:underline">{say("Start a free trial")}</Link></p>}
           </>
         )}
       </AppForm>

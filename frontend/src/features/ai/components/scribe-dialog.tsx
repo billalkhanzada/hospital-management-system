@@ -1,5 +1,4 @@
 "use client";
-import { Mic, Square } from "@/components/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/control";
@@ -36,7 +35,7 @@ export function ScribeDialog({ encounterId, onDraft, onClose }: ScribeDialogProp
       <label className="mt-4 flex items-start gap-3 text-sm font-semibold"><input type="checkbox" checked={hasConsent} onChange={(event) => setHasConsent(event.target.checked)} className="mt-0.5 size-4.5 accent-brand" />{say("The patient agreed to this")}</label>
       <div className="mt-4 flex flex-wrap gap-2">
         <Select aria-label="Spoken language" value={language} disabled={isListening} onChange={(event) => setLanguage(event.target.value)} options={[{ value: "ur-PK", label: "Urdu" }, { value: "en-GB", label: "English" }]} className="w-36" />
-        {isListening ? <Button variant="secondary" onClick={() => recognition.current?.stop()}><Square className="size-4" aria-hidden /> Stop listening</Button> : <Button variant="secondary" disabled={!hasConsent} onClick={start}><Mic className="size-4" aria-hidden /> Start listening</Button>}
+        {isListening ? <Button variant="secondary" onClick={() => recognition.current?.stop()}>Stop listening</Button> : <Button variant="secondary" disabled={!hasConsent} onClick={start}>Start listening</Button>}
         {isListening && <span role="status" className="self-center text-sm font-semibold">{say("Listening")}</span>}
       </div>
       {problem && <p role="alert" className="mt-2 text-sm text-bad">{say(problem)}</p>}

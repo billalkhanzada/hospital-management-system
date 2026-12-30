@@ -1,65 +1,34 @@
 "use client";
+import { useText } from "@/i18n/use-text";
 import { cn } from "@/utils/cn";
-import { addDays, clock, formatTime, formatWeekday, fullName, localDay, localMinutes } from "@/utils/format";
-import { STATUS_LABELS, type Appointment, type AppointmentStatus } from "../types";
+import { addDays, formatWeekday, localDay } from "@/utils/format";
+import type { Appointment } from "../types";
+import { AppointmentList } from "./appointment-card";
 
-const HOUR_HEIGHT = 56;
-const COLORS: Record<AppointmentStatus, string> = {
-  SCHEDULED: "border-brand bg-brand-tint", CHECKED_IN: "border-now bg-warn-tint", IN_PROGRESS: "border-brand bg-brand text-on-brand", COMPLETED: "border-past bg-canvas text-ink-soft", NO_SHOW: "border-bad bg-bad-tint", CANCELLED: "border-line-strong bg-canvas line-through",
-};
+const MOST = 12;
+type WeekCalendarProps = { appointments: Appointment[]; weekStart: string; today: string; showDoctor: boolean; onOpen: (id: string) => void; onPickDay: (day: string) => void };
 
-type Placed = { item: Appointment; start: number; end: number; lane: number; lanes: number };
-
-// Puts overlapping appointments side by side.
-const placeInLanes = (items: Appointment[]): Placed[] => {
-  const sorted = items
-    .map((item) => ({ item, start: localMinutes(item.startsAt, item.location.timezone), end: localMinutes(item.startsAt, item.location.timezone) + (Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 60_000 }))
-    .sort((a, b) => a.start - b.start);
-  const placed: Placed[] = [];
-  let group: Placed[] = [];
-  let groupEnd = 0;
-  const closeGroup = (): void => { const lanes = Math.max(0, ...group.map((entry) => entry.lane)) + 1; group.forEach((entry) => { entry.lanes = lanes; }); };
-  for (const entry of sorted) {
-    if (entry.start >= groupEnd) { closeGroup(); group = []; }
-    let lane = 0;
-    while (group.some((other) => other.lane === lane && other.end > entry.start)) lane += 1;
-    const next = { ...entry, lane, lanes: 1 };
-    group.push(next);
-    placed.push(next);
-    groupEnd = Math.max(groupEnd, entry.end);
-  }
-  closeGroup();
-  return placed;
-};
-
-type WeekCalendarProps = { appointments: Appointment[]; weekStart: string; today: string; onOpen: (id: string) => void; onPickDay: (day: string) => void };
-
-export function WeekCalendar({ appointments, weekStart, today, onOpen, onPickDay }: WeekCalendarProps) {
-  const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
-  const from = Math.floor(Math.min(540, ...appointments.map((item) => localMinutes(item.startsAt, item.location.timezone))) / 60);
-  const to = Math.ceil(Math.max(1080, ...appointments.map((item) => localMinutes(item.startsAt, item.location.timezone) + 60)) / 60);
-  const hours = Array.from({ length: to - from }, (_, index) => from + index);
+// Seven days side by side, each with its appointments in order of time. On a phone the days follow each other.
+export function WeekCalendar({ appointments, weekStart, today, showDoctor, onOpen, onPickDay }: WeekCalendarProps) {
+  const { say } = useText();
   return (
-    <div className="max-h-[70dvh] overflow-auto">
-      <div className="grid min-w-[60rem] grid-cols-[4rem_repeat(7,minmax(0,1fr))]">
-        <div className="sticky top-0 z-10 border-b border-line bg-surface" />
-        {days.map((day) => (
-          <button key={day} type="button" onClick={() => onPickDay(day)} className={cn("sticky top-0 z-10 border-b border-s border-line bg-surface py-2.5 text-sm font-semibold hover:bg-canvas", day === today && "text-brand shadow-[inset_0_-2px_0_var(--color-now)]")}>{formatWeekday(day)}</button>
-        ))}
-        <div>{hours.map((hour) => <div key={hour} style={{ height: HOUR_HEIGHT }} className="pt-1 pe-2 text-end text-xs text-ink-faint">{clock(hour * 60).replace(":00", "")}</div>)}</div>
-        {days.map((day) => (
-          <div key={day} className="relative border-s border-line">
-            {hours.map((hour) => <div key={hour} style={{ height: HOUR_HEIGHT }} className="border-b border-line/70" />)}
-            {placeInLanes(appointments.filter((item) => localDay(item.startsAt, item.location.timezone) === day)).map(({ item, start, end, lane, lanes }) => (
-              <button
-                key={item.id} type="button" onClick={() => onOpen(item.id)}
-                aria-label={`${formatWeekday(day)} ${formatTime(item.startsAt, item.location.timezone)}, ${fullName(item.patient)} with Dr. ${fullName(item.doctor)}, ${STATUS_LABELS[item.status]}`}
-                style={{ top: ((start - from * 60) / 60) * HOUR_HEIGHT + 1, height: Math.max(20, ((end - start) / 60) * HOUR_HEIGHT - 2), insetInlineStart: `calc(${(lane / lanes) * 100}% + 1px)`, width: `calc(${100 / lanes}% - 3px)` }}
-                className={cn("absolute truncate rounded border-s-3 px-1.5 py-0.5 text-start text-xs leading-tight font-medium hover:brightness-95 focus-visible:z-10", COLORS[item.status])}
-              >{fullName(item.patient)}</button>
-            ))}
-          </div>
-        ))}
+    <div className="overflow-x-auto">
+      <div className="grid divide-line max-md:divide-y md:min-w-[48rem] md:grid-cols-7 md:divide-x rtl:md:divide-x-reverse">
+        {Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)).map((day) => {
+          const items = appointments.filter((item) => localDay(item.startsAt, item.location.timezone) === day).toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
+          const [weekday, ...date] = formatWeekday(day).split(" ");
+          return (
+            <section key={day} className="min-w-0 p-2 md:min-h-96">
+              <button type="button" onClick={() => onPickDay(day)} aria-label={formatWeekday(day)} className="mb-2 flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-ink/5">
+                <span><span className="block text-xs text-ink-soft">{weekday?.replace(",", "")}</span><span className={cn("block text-sm font-bold whitespace-nowrap", day === today && "text-brand")}>{day === today ? say("Today") : date.join(" ")}</span></span>
+                {items.length > 0 && <span className="text-xs text-ink-faint tabular-nums">{items.length}</span>}
+              </button>
+              <AppointmentList items={items.slice(0, MOST)} showDoctor={showDoctor} onOpen={onOpen} />
+              {items.length > MOST && <button type="button" onClick={() => onPickDay(day)} className="mt-1.5 w-full rounded-lg py-1.5 text-xs font-semibold text-brand hover:bg-brand-tint">{items.length - MOST} {say("more")}</button>}
+              {!items.length && <p className="px-2 text-xs text-ink-faint">{say("Nothing booked")}</p>}
+            </section>
+          );
+        })}
       </div>
     </div>
   );

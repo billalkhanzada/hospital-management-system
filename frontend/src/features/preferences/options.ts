@@ -9,17 +9,17 @@ export type Preferences = {
 };
 export type SoundName = "chime" | "drop" | "wood" | "bell";
 
-export const DEFAULTS: Preferences = { theme: "light", menu: "start", menuColor: "deep", header: "top", accent: null, font: "grotesk", size: "normal", motion: "full", sound: "chime", volume: 60 };
+export const DEFAULTS: Preferences = { theme: "light", menu: "start", menuColor: "light", header: "top", accent: null, font: "grotesk", size: "normal", motion: "full", sound: "chime", volume: 60 };
 
 type Choices<K extends keyof Preferences> = (Option & { value: Preferences[K] })[];
 export const THEMES: Choices<"theme"> = [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "auto", label: "Same as device" }];
-export const MENU_COLORS: Choices<"menuColor"> = [{ value: "deep", label: "Night blue" }, { value: "brand", label: "Main color" }, { value: "light", label: "Light" }];
+export const MENU_COLORS: Choices<"menuColor"> = [{ value: "light", label: "Light" }, { value: "deep", label: "Night blue" }, { value: "brand", label: "Main color" }];
 export const HEADERS: Choices<"header"> = [{ value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }];
 export const SIZES: Choices<"size"> = [{ value: "small", label: "Small" }, { value: "normal", label: "Normal" }, { value: "large", label: "Large" }, { value: "huge", label: "Very large" }];
 export const MOTIONS: Choices<"motion"> = [{ value: "full", label: "Smooth" }, { value: "calm", label: "None" }];
 export const SOUNDS: Choices<"sound"> = [{ value: "off", label: "No sound" }, { value: "chime", label: "Chime" }, { value: "drop", label: "Water drop" }, { value: "wood", label: "Wood" }, { value: "bell", label: "Desk bell" }];
 export const FONTS: (Option & { value: Preferences["font"]; note: string })[] = [
-  { value: "grotesk", label: "Schibsted Grotesk", note: "The Tendwell look" }, { value: "hyperlegible", label: "Atkinson Hyperlegible", note: "Letters are easy to tell apart" }, { value: "lexend", label: "Lexend", note: "Wide and calm to read" },
+  { value: "grotesk", label: "Schibsted Grotesk", note: "The Caremint look" }, { value: "hyperlegible", label: "Atkinson Hyperlegible", note: "Letters are easy to tell apart" }, { value: "lexend", label: "Lexend", note: "Wide and calm to read" },
   { value: "plex", label: "IBM Plex Sans", note: "Narrow, more text fits" }, { value: "system", label: "Device font", note: "The font of this computer or phone" },
 ];
 export const ACCENTS: { hex: string; label: string }[] = [
@@ -27,7 +27,7 @@ export const ACCENTS: { hex: string; label: string }[] = [
 ];
 const TEXT_SCALE: Record<Preferences["size"], string> = { small: "93.75%", normal: "100%", large: "112.5%", huge: "125%" };
 
-export const DISPLAY_KEY = "tendwell-display";
+export const DISPLAY_KEY = "caremint-display";
 
 // Puts the choices on the page. The small script in the root layout does the same before the first paint.
 export const paintPreferences = ({ theme, font, size, motion, menuColor }: Pick<Preferences, "theme" | "font" | "size" | "motion" | "menuColor">, isDark: boolean, colors: Record<string, string>): (() => void) => {

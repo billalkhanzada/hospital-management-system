@@ -2,7 +2,7 @@
 import { useText } from "@/i18n/use-text";
 import { useQuery } from "@tanstack/react-query";
 import { FieldArray } from "formik";
-import { Plus, X } from "@/components/ui/icons";
+import { X } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import * as Yup from "yup";
 import { AppForm } from "@/components/forms/app-form";
@@ -67,7 +67,7 @@ export function InvoiceFormDialog({ appointment, onClose }: { appointment?: Appo
                       <TextField name={`items.${index}.quantity`} label="Quantity" inputMode="numeric" /><Button variant="quiet" size="icon" className="mt-7" aria-label={`Remove service ${index + 1}`} onClick={() => list.remove(index)}><X className="size-4" aria-hidden /></Button>
                     </div>
                   ))}
-                  <Button variant="secondary" size="sm" onClick={() => list.push({ serviceId: "", quantity: "1" })}><Plus className="size-4" aria-hidden /> Add service</Button>
+                  <Button variant="secondary" size="sm" onClick={() => list.push({ serviceId: "", quantity: "1" })}>Add service</Button>
                 </div>
               )}
             </FieldArray>

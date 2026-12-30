@@ -16,7 +16,7 @@ import { saveLocation } from "../service";
 import type { Location } from "../types";
 
 const locationSchema = Yup.object({
-  name: required("Name", 120), code: Yup.string().trim().matches(/^[A-Za-z0-9-]{2,12}$/, "Use 2 to 12 letters, numbers or dashes").required("Code is required"), phone, email, address: optional("Address", 255), city: optional("City", 80), timezone: chosen("Timezone"),
+  name: required("Name", 120), code: Yup.string().trim().matches(/^[A-Za-z0-9-]{2,12}$/, "Use 2 to 12 letters, numbers or dashes").required("Code is required"), phone, whatsapp: phone, email, address: optional("Address", 255), city: optional("City", 80), timezone: chosen("Timezone"),
   days: Yup.array().of(Yup.object({ isOpen: Yup.boolean(), opens: Yup.string(), closes: Yup.string().test("order", "Must be after opening", (value, context) => !context.parent.isOpen || Boolean(value && value > (context.parent.opens ?? ""))) })),
 });
 
@@ -28,7 +28,7 @@ export function LocationFormDialog({ location, onClose }: { location?: Location;
     const hours = location?.hours.find((item) => item.weekday === weekday);
     return { weekday, isOpen: location ? Boolean(hours) : weekday !== 0, opens: minutesToTime(hours?.opensAt ?? 540), closes: minutesToTime(hours?.closesAt ?? 1080) };
   });
-  const initialValues = { name: location?.name ?? "", code: location?.code ?? "", phone: location?.phone ?? "", email: location?.email ?? "", address: location?.address ?? "", city: location?.city ?? "", timezone: location?.timezone ?? organization.timezone, slotMinutes: location?.slotMinutes ? String(location.slotMinutes) : "", days };
+  const initialValues = { name: location?.name ?? "", code: location?.code ?? "", phone: location?.phone ?? "", whatsapp: location?.whatsapp ?? "", email: location?.email ?? "", address: location?.address ?? "", city: location?.city ?? "", timezone: location?.timezone ?? organization.timezone, slotMinutes: location?.slotMinutes ? String(location.slotMinutes) : "", days };
   const submit = async ({ days: week, slotMinutes, ...details }: typeof initialValues): Promise<void> => {
     await save.mutateAsync({ id: location?.id, ...details, slotMinutes: slotMinutes ? Number(slotMinutes) : null, hours: week.filter((day) => day.isOpen).map((day) => ({ weekday: day.weekday, opensAt: timeToMinutes(day.opens), closesAt: timeToMinutes(day.closes) })) });
     onClose();
@@ -38,8 +38,9 @@ export function LocationFormDialog({ location, onClose }: { location?: Location;
       <AppForm initialValues={initialValues} schema={locationSchema} onSubmit={submit}>
         {(form) => (
           <>
+            <p className="text-ink-soft">{say("Branches share the clinic's name, logo and brand color. Add what is different here.")}</p>
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField name="name" label="Name" required /><TextField name="code" label="Short code" required placeholder="NORTH" /><TextField name="phone" label="Phone" type="tel" /><TextField name="email" label="Email" type="email" /><TextField name="address" label="Address" /><TextField name="city" label="City" />
+              <TextField name="name" label="Name" required /><TextField name="code" label="Short code" required placeholder="NORTH" /><TextField name="phone" label="Phone" type="tel" /><TextField name="whatsapp" label="WhatsApp number" type="tel" /><TextField name="email" label="Email" type="email" /><TextField name="address" label="Address" /><TextField name="city" label="City" />
               <SelectField name="timezone" label="Timezone" required options={TIMEZONES} /><SelectField name="slotMinutes" label="Appointment times every" placeholder="Use clinic setting" options={SLOT_LENGTHS} />
             </div>
             <fieldset className="border-t border-line pt-5">

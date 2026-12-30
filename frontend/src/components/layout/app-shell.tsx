@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { PageEnter, SPRING } from "@/components/ui/motion";
 import { ErrorState, Skeleton } from "@/components/ui/states";
+import { NewPasswordGate } from "@/features/auth/components/new-password-gate";
 import { TwoStepGate } from "@/features/auth/components/two-step-gate";
 import { useAuth } from "@/features/auth/hooks";
 import { usePaintedPreferences, usePreferences } from "@/features/preferences/hooks";
@@ -35,11 +36,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!user) {
     return (
       <div role="status" aria-label="Loading" className="flex min-h-dvh">
-        <div className="m-3 hidden w-60 rounded-panel bg-menu lg:block" />
+        <div className="hidden w-61 border-e border-menu-line bg-menu lg:block" />
         <div className="grow space-y-5 p-6 pt-20"><Skeleton className="h-8 w-56" /><Skeleton className="h-40" /><Skeleton className="h-64" /></div>
       </div>
     );
   }
+  if (user.needsNewPassword) return <NewPasswordGate />;
   if (user.needsTwoStep) return <TwoStepGate />;
   const isMenuAtSide = menu === "start" || menu === "end";
   return (

@@ -1,6 +1,6 @@
 "use client";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { CloudOff, Inbox, Lock, TriangleAlert } from "@/components/ui/icons";
+import { CloudOff, Lock, TriangleAlert } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import { useText } from "@/i18n/use-text";
 import { toApiError } from "@/lib/api";
@@ -17,7 +17,6 @@ export function EmptyState({ title, children, action }: { title: string; childre
   const { say, show } = useText();
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
-      <span className="tile mb-4 size-14 text-on-brand [--tile:var(--color-brand)]"><Inbox className="size-8" aria-hidden /></span>
       <p className="font-semibold">{say(title)}</p>
       {children && <p className="mt-1 max-w-sm text-sm text-ink-soft">{show(children)}</p>}
       {action && <div className="mt-4">{action}</div>}
@@ -33,7 +32,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   const title = status === 403 ? "You do not have access to this" : status === 404 ? "This record was not found" : status === 0 ? "No connection to the clinic server" : "This could not be loaded";
   return (
     <div role="alert" className="flex flex-col items-center px-6 py-12 text-center">
-      <span className="tile mb-4 size-14 text-on-bad [--tile:var(--color-bad)]"><Icon className="size-8" aria-hidden /></span>
+      <Icon className="mb-3 size-7 text-bad" aria-hidden />
       <p className="font-semibold">{say(title)}</p>
       <p className="mt-1 max-w-sm text-sm text-ink-soft">{say(message)}</p>
       {onRetry && status !== 403 && status !== 404 && <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>Try again</Button>}

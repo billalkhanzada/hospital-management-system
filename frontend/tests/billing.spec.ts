@@ -14,7 +14,7 @@ test("creates an invoice, takes payment, refunds and blocks overpayment", async 
   await button(form, "Create invoice").click();
   await expect(form.getByText("Patient is required")).toBeVisible();
   await choosePatient(page, form, patient.name);
-  await select(form, "Location").selectOption("Harbor Central");
+  await select(form, "Branch").selectOption("Harbor Clifton");
   await button(form, "Add service").click();
   const service = select(form, "Service");
   await service.selectOption({ label: (await service.locator("option", { hasText: "X-ray" }).textContent()) ?? "" });
@@ -58,7 +58,7 @@ test("voids an unpaid invoice with a reason", async ({ page, browser }) => {
   await button(page, "New invoice").click();
   const form = dialog(page, "New invoice");
   await choosePatient(page, form, patient.name);
-  await select(form, "Location").selectOption("Harbor Central");
+  await select(form, "Branch").selectOption("Harbor Clifton");
   await button(form, "Create invoice").click();
   await expect(form.getByText("Choose a consultation or add a service")).toBeVisible();
   await button(form, "Add service").click();

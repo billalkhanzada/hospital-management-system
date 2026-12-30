@@ -1,7 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { FieldArray } from "formik";
-import { ArrowUp, Plus, Trash2 } from "@/components/ui/icons";
 import * as Yup from "yup";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { CheckboxField, CheckboxGroup, SelectField, TextField } from "@/components/forms/fields";
@@ -54,13 +53,13 @@ export function VisitTypeDialog({ type, onClose }: { type?: VisitType; onClose: 
                           <TextField name={`steps.${index}.dueMinutes`} label="Time limit in minutes" required inputMode="numeric" /><SelectField name={`steps.${index}.completesOn`} label="Finished" options={FINISH_OPTIONS} />
                         </div>
                         <div className="mt-2 flex justify-end gap-1">
-                          <Button variant="quiet" size="sm" disabled={index === 0} onClick={() => list.swap(index, index - 1)}><ArrowUp className="size-4" aria-hidden /> Move up</Button>
-                          <Button variant="quiet" size="sm" onClick={() => list.remove(index)}><Trash2 className="size-4" aria-hidden /> Remove step</Button>
+                          <Button variant="quiet" size="sm" disabled={index === 0} onClick={() => list.swap(index, index - 1)}>Move up</Button>
+                          <Button variant="quiet" size="sm" onClick={() => list.remove(index)}>Remove step</Button>
                         </div>
                       </li>
                     ))}
                   </ol>
-                  {values.steps.length < 20 && <Button variant="secondary" size="sm" className="mt-3" onClick={() => list.push(emptyStep)}><Plus className="size-4" aria-hidden /> Add step</Button>}
+                  {values.steps.length < 20 && <Button variant="secondary" size="sm" className="mt-3" onClick={() => list.push(emptyStep)}>Add step</Button>}
                 </>
               )}
             </FieldArray>

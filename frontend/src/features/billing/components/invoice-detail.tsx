@@ -1,9 +1,8 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "@/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
-import { Letterhead } from "@/components/print/letterhead";
+import { Letterhead, PaperFooter } from "@/components/print/letterhead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -42,7 +41,7 @@ function Detail({ invoice }: { invoice: Invoice }) {
         title={invoice.invoiceNumber} description={<span className="flex items-center gap-3">{formatDay(invoice.createdAt)} <Badge tone={INVOICE_TONES[invoice.status]}>{INVOICE_LABELS[invoice.status]}</Badge></span>}
         actions={
           <>
-            <Button variant="quiet" onClick={() => window.print()}><Printer className="size-4" aria-hidden /> Print</Button>
+            <Button variant="quiet" onClick={() => window.print()}>Print</Button>
             {!isVoid && <Button variant="secondary" onClick={() => setDialog("WHATSAPP")}>Send on WhatsApp</Button>}
             {can("billing.update") && !isVoid && !hasPaid && <Button variant="secondary" onClick={() => setDialog("VOID")}>Void</Button>}
             {can("billing.refund") && !isVoid && hasPaid && <Button variant="secondary" onClick={() => setDialog("REFUND")}>Refund</Button>}
@@ -53,16 +52,15 @@ function Detail({ invoice }: { invoice: Invoice }) {
       {isVoid && <p className="mb-5 rounded-control bg-warn-tint px-4 py-2.5 text-warn">{say("Voided:")}{" "}{invoice.voidReason}</p>}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel className="print-sheet">
-          <Letterhead showTax />
+          <Letterhead branchId={invoice.location.id} showTax />
           <h2 className="mb-4 text-lg font-bold">{say(organization.salesTaxNumber ? "Tax invoice" : "Invoice")} <span className="font-normal text-ink-soft">{invoice.invoiceNumber}, {formatDay(invoice.createdAt)}</span></h2>
           <div className="mb-6 grid gap-5 sm:grid-cols-2">
-            <div><p className="text-sm text-ink-faint">{say("From")}</p><p className="font-bold">{organization.name}</p><p className="text-ink-soft">{[invoice.location.name, invoice.location.address, invoice.location.phone].filter(Boolean).join(", ")}</p></div>
             <div><p className="text-sm text-ink-faint">{say("Billed to")}</p><Link href={`/patients/${invoice.patient.id}`} className="font-bold hover:underline">{fullName(invoice.patient)}</Link><p className="text-ink-soft">{invoice.patient.patientNumber}, {invoice.patient.phone}</p>{invoice.dueOn && <p className="text-ink-soft">{say("Due")}{" "}{formatDay(invoice.dueOn)}</p>}</div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <caption className="sr-only">{say("Invoice items")}</caption>
-              <thead className="border-b border-line text-start text-ink-soft"><tr><th scope="col" className="py-2 font-semibold">{say("Item")}</th><th scope="col" className="py-2 ps-3 text-end font-semibold">{say("Quantity")}</th><th scope="col" className="py-2 ps-3 text-end font-semibold">{say("Price")}</th><th scope="col" className="py-2 ps-3 text-end font-semibold">{say("Total")}</th></tr></thead>
+              <thead className="border-b border-line text-start text-ink-soft"><tr><th scope="col" className="py-2 text-start font-semibold">{say("Item")}</th><th scope="col" className="py-2 ps-3 text-end font-semibold">{say("Quantity")}</th><th scope="col" className="py-2 ps-3 text-end font-semibold">{say("Price")}</th><th scope="col" className="py-2 ps-3 text-end font-semibold">{say("Total")}</th></tr></thead>
               <tbody className="divide-y divide-line">{invoice.items.map((item) => <tr key={item.id}><td className="py-3">{item.description}</td><td className="py-3 ps-3 text-end">{item.quantity}</td><td className="py-3 ps-3 text-end whitespace-nowrap">{show(item.unitPrice)}</td><td className="py-3 ps-3 text-end whitespace-nowrap">{show(item.total)}</td></tr>)}</tbody>
             </table>
           </div>
@@ -73,6 +71,7 @@ function Detail({ invoice }: { invoice: Invoice }) {
             <div className="flex justify-between gap-4 border-t border-line pt-2 text-base font-bold"><dt>{say("Balance")}</dt><dd data-testid="invoice-balance">{show(invoice.balance)}</dd></div>
           </dl>
           {invoice.notes && <p className="mt-5 border-t border-line pt-4 whitespace-pre-line text-ink-soft">{invoice.notes}</p>}
+          <PaperFooter />
         </Panel>
         <div className="space-y-5">
         <Panel title="Payments">

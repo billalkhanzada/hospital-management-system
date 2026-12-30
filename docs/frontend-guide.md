@@ -69,12 +69,18 @@ Render `Modal` and `ConfirmDialog` only while they are open. Both trap focus, cl
 - Colors, corner sizes and motion are tokens in `src/app/globals.css`. Use names such as `bg-brand` and `text-ink-soft`, not hex values.
 - A clinic can change the brand color in settings. A person can choose another one for their own screen.
 - Every color token has a dark value in `html[data-theme="dark"]`. Check new screens in both themes.
-- Import icons from `src/components/ui/icons.tsx` only. It sets the weight of each icon. For a raised icon, put it in an element with the `tile` class and set `--tile` to a color.
-- Depth comes from the shadow tokens: `shadow-panel` for panels, `shadow-key` and `shadow-key-plain` for buttons, `shadow-float` for things above the page, `shadow-well` for sunken areas.
+- The design is flat and light. `shadow-panel` draws the thin line around a panel, and only things above the page, such as menus and dialogs, use `shadow-float`.
+- Import icons from `src/components/ui/icons.tsx` only. Use an icon where it replaces words (close, next, remove) or helps to find a place (main menu, messages). A button that already says what it does gets no icon.
 - Movement uses CSS first. Use `motion/react-m` when something changes place or leaves the page. `LazyMotion` runs in strict mode, so `motion.div` is not allowed.
 - The marigold `now` color marks only the current moment and unread items.
 - `DataTable` becomes a labelled list on phones. Give each column a clear `label`.
 - Test at phone width. No page may scroll sideways.
+
+## Appointment calendar
+
+The files are in `src/features/appointments`. `calendar-view.tsx` loads the data and draws the bar, the small month and the statuses. `day-calendar.tsx` has one column per doctor, and phones get a list instead. `week-calendar.tsx` shows seven days as lists. `look.ts` has the color of each status, and `layout.ts` works out hours and overlaps.
+
+A click on a free half hour opens the booking form with the doctor, day and time filled in.
 
 ## Display and sound
 

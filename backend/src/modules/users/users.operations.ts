@@ -76,12 +76,12 @@ export const createUser = async (auth: AuthContext, input: CreateUserInput) => {
         staffProfile: { create: { jobTitle, qualifications, joinedOn: dateOnly(joinedOn) } },
         doctor: doctor ? { create: { ...doctor, organizationId: auth.organizationId } } : undefined,
       },
-      select: { id: true, email: true, firstName: true, organization: { select: { name: true } }, doctor: { select: { id: true } } },
+      select: { id: true, email: true, firstName: true, organization: { select: { name: true, brandColor: true, logoStoredName: true, phone: true, address: true, city: true } }, doctor: { select: { id: true } } },
     });
     await writeAudit(tx, auth, "user.created", "User", created.id, { roleIds, locationIds });
     return created;
   });
-  await sendInvitation(user, user.organization.name);
+  await sendInvitation(user, user.organization);
   return { id: user.id, doctorId: user.doctor?.id ?? null };
 };
 

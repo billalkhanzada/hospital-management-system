@@ -139,14 +139,14 @@ test.describe("as billing staff", () => {
     await button(page, "Take advance").click();
     const advance = dialog(page, "Take an advance payment");
     await input(advance, "Amount (PKR)").fill("1000");
-    if (!(await select(advance, "Location").inputValue())) await select(advance, "Location").selectOption("Harbor Central");
+    if (!(await select(advance, "Branch").inputValue())) await select(advance, "Branch").selectOption("Harbor Clifton");
     await button(advance, "Record").click();
     await expect(page.getByTestId("credit-balance")).toContainText("1,000.00");
 
     await button(page, "New estimate").click();
     const estimate = dialog(page, "New estimate");
     await input(estimate, "Title").fill("Crown on 36");
-    if (!(await select(estimate, "Location").inputValue())) await select(estimate, "Location").selectOption("Harbor Central");
+    if (!(await select(estimate, "Branch").inputValue())) await select(estimate, "Branch").selectOption("Harbor Clifton");
     await select(estimate, "Service 1").selectOption({ index: 1 });
     await button(estimate, "Save estimate").click();
     await page.getByRole("button", { name: /^Patient accepts/ }).click();
@@ -176,7 +176,7 @@ test.describe("as the clinic owner", () => {
     const form = dialog(page, "Add expense");
     await input(form, "Description").fill(text);
     await select(form, "Category").selectOption({ index: 1 });
-    if (!(await select(form, "Location").inputValue())) await select(form, "Location").selectOption("Harbor Central");
+    if (!(await select(form, "Branch").inputValue())) await select(form, "Branch").selectOption("Harbor Clifton");
     await input(form, "Amount (PKR)").fill("1500");
     await button(form, "Add expense").click();
     await button(page, `Void ${text}`).click();
@@ -190,7 +190,7 @@ test.describe("as the clinic owner", () => {
     await button(page, "Receive stock").click();
     const form = dialog(page, "Receive stock");
     await select(form, "Item").selectOption({ index: 1 });
-    if (!(await select(form, "Location").inputValue())) await select(form, "Location").selectOption("Harbor Central");
+    if (!(await select(form, "Branch").inputValue())) await select(form, "Branch").selectOption("Harbor Clifton");
     await input(form, "Lot number").fill(lot);
     await form.getByLabel("Expiry date").fill("2028-01-31");
     await input(form, "Quantity").fill("10");
@@ -229,7 +229,7 @@ test.describe("as the clinic owner", () => {
     await page.goto("/patients");
     await button(page, "Add from file").click();
     const form = dialog(page, "Add records from a file");
-    await select(form, "Home location").selectOption("Harbor Central");
+    await select(form, "Home branch").selectOption("Harbor Clifton");
     const file = (text: string) => ({ name: "patients.csv", mimeType: "text/csv", buffer: Buffer.from(`firstName,lastName,dateOfBirth,gender,phone\n${text}`) });
     await form.locator('input[type="file"]').setInputFiles(file(`Test,${last},not a date,FEMALE,03001234567`));
     await button(form, "Check file").click();

@@ -27,7 +27,7 @@ test("a visitor books online, then cancels from the emailed link", async ({ page
   await button(page, "Book this visit").click();
   await expect(page.getByText("First name is required")).toBeVisible();
   await button(page, "Book Dr. Bilal Ahmed").click();
-  if (!(await select(page, "Location").inputValue())) await select(page, "Location").selectOption({ index: 1 });
+  if (!(await select(page, "Branch").inputValue())) await select(page, "Branch").selectOption({ index: 1 });
   await chooseTime(page);
   await input(page, "First name").fill("Test");
   await input(page, "Last name").fill(randomWord());

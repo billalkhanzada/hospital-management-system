@@ -14,8 +14,8 @@ export function SectionNav() {
   const links = navigationFor(user).find((item) => [item, ...(item.children ?? [])].some(({ href }) => path === href || path.startsWith(`${href}/`)))?.children ?? [];
   if (links.length < 2) return null;
   return (
-    <nav aria-label="Section" className="no-print mb-6 hidden w-fit max-w-full flex-wrap gap-1 rounded-[0.8rem] bg-ink/5 p-1 shadow-well lg:flex">
-      {links.map((link) => <Link key={link.href} href={link.href} aria-current={path === link.href ? "page" : undefined} className={cn("rounded-control px-3.5 py-1.5 text-sm font-semibold", path === link.href ? "bg-surface shadow-key-plain" : "text-ink-soft hover:text-ink")}>{say(link.label)}</Link>)}
+    <nav aria-label="Section" className="no-print mb-6 hidden w-fit max-w-full flex-wrap gap-1 rounded-[0.8rem] bg-ink/5 p-1 lg:flex">
+      {links.map((link) => <Link key={link.href} href={link.href} aria-current={path === link.href ? "page" : undefined} className={cn("rounded-control px-3.5 py-1.5 text-sm font-semibold", path === link.href ? "bg-surface" : "text-ink-soft hover:text-ink")}>{say(link.label)}</Link>)}
     </nav>
   );
 }
